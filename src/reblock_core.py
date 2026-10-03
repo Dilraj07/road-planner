@@ -1,0 +1,145 @@
+"""Displacement-aware reblocking: core pipeline (starter version).
+
+Pipeline for one block:
+    buildings + block polygon
+      -> morphological tessellation (one cell per building)
+      -> planar graph of cell boundaries; block edge contracted into a ROAD node
+      -> one terminal per building (nearest vertex of its cell)
+      -> per-edge displacement: buildings hit by a road of width w along the edge
+      -> Steiner tree on cost = length + lam * displacement, for a sweep of lam
+      -> report (new road length, distinct buildings hit) per lam = tradeoff front
+
+Known simplifications (state them in the paper):
+  * One terminal per building. "Every parcel touches a road" is formally a group
+    Steiner problem; this reduction follows prclz / Soman et al. 2020.
+  * The optimisation penalty is edge-additive, so a building touching two chosen
+    edges is penalised twice. The REPORTED metric counts distinct buildings once.
+  * networkx Mehlhorn Steiner is a (2 - 2/l)-approximation, not exact.
+  * The buffer is centred on the edge. Test offset buffers as a sensitivity.
+
+Original code; algorithmic ideas follow Brelsford et al. (2018, 2019) and the
+prclz library (Mansueto Institute, GPL-3). No prclz code is copied.
+"""
+from __future__ import annotations
+
+import numpy as np
+import geopandas as gpd
+import networkx as nx
+import shapely
+from shapely import affinity
+from shapely.geometry import box
+from networkx.algorithms.approximation import steiner_tree
+import momepy
+
+ROAD = "ROAD"
+_KEY_DECIMALS = 2  # snap vertices to 1 cm in a metric CRS
+
+
+def synth_block(n: int, seed: int = 0, pitch: float = 12.0, crs: int = 32637):
+    """Synthetic dense block of n rotated rectangular structures (metres)."""
+    rng = np.random.default_rng(seed)
+    g = int(np.ceil(np.sqrt(n)))
+    cells = [(i, j) for i in range(g) for j in range(g)]
+    rng.shuffle(cells)
+    polys = []
+    for i, j in cells[:n]:
+        cx = (i + 0.5) * pitch + rng.uniform(-1, 1)
+        cy = (j + 0.5) * pitch + rng.uniform(-1, 1)
+        w, h = rng.uniform(3, 7, 2)
+        polys.append(affinity.rotate(box(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), rng.uniform(0, 30)))
+    side = g * pitch
+    return gpd.GeoDataFrame(geometry=polys, crs=crs), box(0, 0, side, side)
+
+
+def tessellate(buildings: gpd.GeoDataFrame, block) -> gpd.GeoDataFrame:
+    """One cell per building, clipped to the block. Requires a projected (metre) CRS."""
+    tess = momepy.morphological_tessellation(buildings, clip=block)
+    return tess.reindex(buildings.index)
+
+
+def _key(c):
+    return (round(c[0], _KEY_DECIMALS), round(c[1], _KEY_DECIMALS))
+
+
+def _rings(geom):
+    parts = geom.geoms if geom.geom_type == "MultiPolygon" else [geom]
+    for p in parts:
+        yield list(p.exterior.coords)
+
+
+def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap_tol: float = 0.05):
+    """Graph of tessellation boundaries. Vertices on the block edge connect to ROAD at zero cost."""
+    G = nx.Graph()
+    for geom in tess.geometry:
+        if geom is None or geom.is_empty:
+            continue
+        for ring in _rings(geom):
+            for a, b in zip(ring, ring[1:]):
+                ka, kb = _key(a), _key(b)
+                if ka != kb:
+                    G.add_edge(ka, kb, weight=float(np.hypot(a[0] - b[0], a[1] - b[1])))
+    boundary = block.exterior
+    for v in list(G.nodes):
+        if boundary.distance(shapely.Point(v)) < snap_tol:
+            G.add_edge(ROAD, v, weight=0.0)
+    terminals = {ROAD}
+    for bgeom, tgeom in zip(buildings.geometry, tess.geometry):
+        if tgeom is None or tgeom.is_empty:
+            continue
+        c = bgeom.centroid
+        verts = [_key(q) for ring in _rings(tgeom) for q in ring]
+        best = min(verts, key=lambda k: (k[0] - c.x) ** 2 + (k[1] - c.y) ** 2)
+        if best in G:
+            terminals.add(best)
+    return G, sorted(terminals, key=str)
+
+
+def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float):
+    """Attach 'disp' (buildings hit by a road of `width` metres) to every non-ROAD edge.
+
+    Returns (edges, edge_idx, bldg_idx): the spatial-join pairs, reused by `evaluate`
+    to count DISTINCT buildings for a chosen tree.
+    """
+    edges = [(u, v) for u, v in G.edges if ROAD not in (u, v)]
+    lines = shapely.linestrings([[u, v] for u, v in edges])
+    buffers = shapely.buffer(lines, width / 2.0, cap_style="flat")
+    tree = shapely.STRtree(buildings.geometry.values)
+    edge_idx, bldg_idx = tree.query(buffers, predicate="intersects")
+    counts = np.bincount(edge_idx, minlength=len(edges))
+    for (u, v), d in zip(edges, counts):
+        G[u][v]["disp"] = float(d)
+    for u, v in G.edges(ROAD):
+        G[u][v]["disp"] = 0.0
+    return edges, edge_idx, bldg_idx
+
+
+def plan(G: nx.Graph, terminals, lam: float):
+    """Steiner tree on cost = length + lam * displacement."""
+    for _, _, d in G.edges(data=True):
+        d["cost"] = d["weight"] + lam * d.get("disp", 0.0)
+    return steiner_tree(G, terminals, weight="cost")
+
+
+def evaluate(T: nx.Graph, edges, edge_idx, bldg_idx):
+    """New road length (m) and number of DISTINCT buildings inside the right-of-way."""
+    length = T.size(weight="weight")
+    chosen = np.array([T.has_edge(u, v) for u, v in edges])
+    hit = np.unique(bldg_idx[chosen[edge_idx]]) if len(edge_idx) else np.array([], dtype=int)
+    return float(length), int(hit.size)
+
+
+def tradeoff_front(buildings, block, width: float = 4.0, lams=None):
+    """Full pipeline for one block. Returns a list of dicts, one per lambda."""
+    if lams is None:
+        lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
+    tess = tessellate(buildings, block)
+    G, terms = build_graph(buildings, tess, block)
+    edges, ei, bi = edge_displacement(G, buildings, width)
+    rows = []
+    for lam in lams:
+        T = plan(G, terms, float(lam))
+        length, hit = evaluate(T, edges, ei, bi)
+        connected = all(t in T for t in terms)
+        rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
+                         n_buildings=len(buildings), width_m=width, all_terminals_connected=connected))
+    return rows
