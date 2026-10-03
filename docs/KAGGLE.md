@@ -29,6 +29,8 @@ carries our patch inside — **no dataset upload, no GitHub token**). Rebuild it
   `logs/smoke.txt` from Output and send it to the team.
 - Training prints one line per iteration with `ETA`. Epworth ≈ 100 iterations.
 - The notebook stops itself 20 min before 11 h, exports and saves — Kaggle's 12 h limit is never hit.
+- If training crashes (e.g. out of memory), it restarts from the last checkpoint automatically, up to
+  `MAX_RETRIES = 3` times. It gives up early if a crash repeats without new progress (a real bug).
 
 ## Results (version → Output tab)
 `results_<SLUM>_<CFG>_seed<SEED>.zip` contains everything:

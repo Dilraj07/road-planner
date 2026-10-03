@@ -42,6 +42,7 @@ SEED = 0                      # plan: seed 0 first, then 1 and 2 on Epworth
 TIME_BUDGET_HOURS = 11.0      # whole notebook; Kaggle hard limit is 12 h
 EXPORT_RESERVE_MIN = 20       # stop training this long before the budget to export + save
 RUN_SMOKE_TEST = True         # 2 tiny iterations + export; aborts early if anything is broken
+MAX_RETRIES = 3               # restart training from the last checkpoint after a crash
 RUN_ENV_PROBE = True          # ~1-2 min; per-step timings for docs/COMPUTE.md
 NUM_THREADS = 0               # 0 = all CPU cores (parallel episode sampling)
 FAST_UPDATE = False           # True = network update on all cores (~15-20% faster; still being tested)
@@ -150,15 +151,27 @@ RUNNER = r"""def run_logged(args, log_path, timeout_s, cwd=REPO):
         p = subprocess.Popen(list(map(str, args)), cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, bufsize=1, start_new_session=True)
         os.set_blocking(p.stdout.fileno(), False)
+        def readline():
+            try:
+                return p.stdout.readline() or ""
+            except (TypeError, BlockingIOError):   # non-blocking pipe with no data after a hard kill
+                return ""
         while True:
-            line = p.stdout.readline()
+            line = readline()
             if line:
                 log.write(line); log.flush()
                 print(line.rstrip()[:400], flush=True)
                 continue
             if p.poll() is not None:
-                rest = p.stdout.read() or ""
-                log.write(rest); print(rest.rstrip()[-4000:], flush=True)
+                while True:                        # drain what is left, then clear orphaned workers
+                    line = readline()
+                    if not line:
+                        break
+                    log.write(line); print(line.rstrip()[:400], flush=True)
+                try:
+                    os.killpg(p.pid, signal.SIGKILL)
+                except OSError:
+                    pass
                 break
             if time.time() - t0 > timeout_s:
                 timed_out = True
@@ -214,17 +227,28 @@ TRAIN = r"""MAX_IT = 100
 for line in open(os.path.join(REPO, "road_planning/cfg", CFG + ".yaml")):
     if line.startswith("max_num_iterations:"):
         MAX_IT = int(line.split(":")[1])
-budget_s = (TIME_BUDGET_HOURS - elapsed_h()) * 3600 - EXPORT_RESERVE_MIN * 60
-train_status = "already complete"
+train_log = os.path.join(WORK, "logs", f"train_{SLUM}_{CFG}_seed{SEED}.txt")
+train_status, crashes = "already complete", 0
 if START_IT >= MAX_IT:
     print(f"all {MAX_IT} iterations already done - skipping training")
-elif budget_s < 600:
-    train_status = "skipped: not enough time budget left"
-    print(train_status)
-else:
-    code, timed_out = run_logged(train_args(CFG, TRAIN_ROOT, str(START_IT)),
-                                 os.path.join(WORK, "logs", f"train_{SLUM}_{CFG}_seed{SEED}.txt"), budget_s)
-    train_status = "stopped at time budget" if timed_out else ("finished" if code == 0 else f"crashed (exit {code})")
+while START_IT < MAX_IT:
+    it0 = last_iteration(models)
+    budget_s = (TIME_BUDGET_HOURS - elapsed_h()) * 3600 - EXPORT_RESERVE_MIN * 60
+    if budget_s < 600:
+        train_status = "stopped: time budget used up"; break
+    code, timed_out = run_logged(train_args(CFG, TRAIN_ROOT, str(it0)), train_log, budget_s)
+    if timed_out:
+        train_status = "stopped at time budget"; break
+    if code == 0:
+        train_status = "finished"; break
+    crashes += 1
+    progressed = last_iteration(models) > it0
+    train_status = f"crashed (exit {code}) {crashes}x"
+    # retry from the last checkpoint; a crash that saved nothing new twice in a row is a real bug
+    if crashes > MAX_RETRIES or (not progressed and crashes >= 2):
+        print(f"\n[giving up after {crashes} crashes - send {train_log} to the team]"); break
+    print(f"\n[crash (exit {code}), new checkpoints this attempt: {progressed} - retry {crashes}/{MAX_RETRIES} "
+          f"from iteration {last_iteration(models)}]")
 DONE_IT = last_iteration(models)
 print(f"\nTRAINING: {train_status}; iterations saved: {DONE_IT}/{MAX_IT}")"""
 
