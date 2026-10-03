@@ -19,7 +19,8 @@ Everything needed to start the project in Claude Code.
 | `docs/TRAINING_LAPTOP.md` | Step-by-step DRL training on a Windows laptop (`tools/setup_drl.ps1`, `tools/train_drl.ps1`) |
 | `src/reblock_core.py` | Working pipeline: tessellate → graph → displacement → Steiner sweep (tested 3.11/3.12) |
 | `src/run_demo.py`, `tests/` | Demo and tests |
-| `patches/tsinghua_fixes.patch` | Fixes 3 blockers in the Tsinghua repo (verified) |
+| `notebooks/kaggle_drl_train.ipynb` | Kaggle notebook: trains the DRL baseline and exports its plan (Save Version, CPU) |
+| `patches/tsinghua_fixes.patch` | Fixes 4 blockers + 1 opt-in speedup in the Tsinghua repo (verified) |
 | `tools/` | `kaggle_check.sh`, `env_probe.py` (times the Tsinghua environment on CPU) |
 | `.claude/commands/` | Slash commands: `/weekly`, `/novelty-check`, `/gate` |
 | `research/` | Decision report (authoritative) + 8 research notes with sources |

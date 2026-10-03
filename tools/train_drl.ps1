@@ -35,6 +35,7 @@ if ($Resume) {
 }
 
 $env:OMP_NUM_THREADS = "1"
+$env:UPDATE_THREADS = [string][Environment]::ProcessorCount   # PPO update uses all cores (patch fix 5)
 $argsList = @("-m", "road_planning.train", "--slum_name", $Slum, "--cfg", $Cfg,
               "--global_seed", $Seed, "--num_threads", $Threads,
               "--root_dir", $OutRoot, "--iteration", $iteration)
@@ -53,5 +54,16 @@ try {
 } finally { Pop-Location }
 
 $mins = [math]::Round(((Get-Date) - $start).TotalMinutes, 1)
-if ($code -eq 0) { Write-Host "`nDone in $mins min. Checkpoints: $RunDir\models" -ForegroundColor Green }
-else { Write-Host "`nExited with code $code after $mins min. Send $console to the team." -ForegroundColor Red; exit $code }
+if ($code -ne 0) { Write-Host "`nExited with code $code after $mins min. Send $console to the team." -ForegroundColor Red; exit $code }
+
+# Export the trained plan (built roads + NR/AD/SC metrics) for R1 scoring
+$PlanOut = Join-Path $Root "plans\${Slum}_${Cfg}_seed${Seed}_ckpt-best"
+Push-Location $Repo
+try {
+    & $Py (Join-Path $Root "tools\drl_export_plan.py") --slum $Slum --cfg $Cfg --seed $Seed `
+        --root_dir $OutRoot --checkpoint best --out $PlanOut 2>&1 |
+        ForEach-Object { $line = "$_"; $line; Add-Content -Path $console -Value $line -Encoding UTF8 }
+    $ecode = $LASTEXITCODE
+} finally { Pop-Location }
+if ($ecode -ne 0) { Write-Host "`nTraining OK but plan export failed. Send $console to the team." -ForegroundColor Red; exit $ecode }
+Write-Host "`nDone in $mins min. Checkpoints: $RunDir\models   Plan: $PlanOut" -ForegroundColor Green

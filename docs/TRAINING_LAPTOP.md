@@ -50,7 +50,8 @@ powershell -ExecutionPolicy Bypass -File tools\train_drl.ps1 -Resume
 Continues from the last saved iteration.
 
 ## What to send back
-Zip and share (Drive): `train_data\Epworth_Demo\rl-ngnn\demo\0\` — contains `models\best.p`,
+Zip and share (Drive): `plans\Epworth_Demo_demo_seed0_ckpt-best\` (built roads `plan_edges.csv`, `metrics.json`
+with the paper's NR/AD/SC, `final.svg` — written automatically after training) and `train_data\Epworth_Demo\rl-ngnn\demo\0\` — contains `models\best.p`,
 `models\iteration_0100.p`, `log\`, `tb\` (TensorBoard curves) and the `console_*.txt` files.
 Also post in the team chat: laptop CPU/GPU model, smoke-test minutes, full-run hours.
 Do **not** upload these files publicly (data licence — see CLAUDE.md rule 5).

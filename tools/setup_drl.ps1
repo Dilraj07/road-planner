@@ -39,13 +39,12 @@ Step "2/6 Clone Tsinghua repo at commit $Commit"
 if (-not (Test-Path (Join-Path $Repo ".git"))) {
     git clone -q https://github.com/tsinghua-fib-lab/road-planning-for-slums.git $Repo; Check "git clone"
 } else { Write-Host "exists" }
-git -C $Repo checkout -q $Commit; Check "git checkout $Commit"
+# -f resets any earlier edits (e.g. an older version of our patch) so the current patch applies cleanly
+git -C $Repo checkout -q -f $Commit; Check "git checkout $Commit"
 
 Step "3/6 Apply our patch (patches/tsinghua_fixes.patch)"
 $Patch = Join-Path $Root "patches\tsinghua_fixes.patch"
-git -C $Repo apply --reverse --check $Patch 2>$null
-if ($LASTEXITCODE -eq 0) { Write-Host "already applied" }
-else { git -C $Repo apply $Patch; Check "git apply patch" ; Write-Host "applied" }
+git -C $Repo apply $Patch; Check "git apply patch"; Write-Host "applied"
 Copy-Item (Join-Path $Root "tools\drl_cfg\smoke.yaml") (Join-Path $Repo "road_planning\cfg\smoke.yaml") -Force
 
 Step "4/6 PyTorch ($Cuda)"

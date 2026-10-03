@@ -11,8 +11,33 @@ index ae4b665..0d0d04a 100755
      hostname = socket.gethostname()
      cwd = os.getcwd()
      if hostname == 'LAPTOP-V8NBPG91':
+diff --git a/road_planning/agents/road_planning_agent.py b/road_planning/agents/road_planning_agent.py
+index f1054df..0c24e42 100755
+--- a/road_planning/agents/road_planning_agent.py
++++ b/road_planning/agents/road_planning_agent.py
+@@ -1,4 +1,5 @@
+ import math
++import os
+ import pickle
+ import time
+ 
+@@ -276,7 +277,14 @@ class RoadPlanningAgent(AgentPPO):
+         batch, log = self.sample(num_samples)
+         """update networks"""
+         t1 = time.time()
++        # PATCH (speed only): optionally let the PPO update use several torch threads; sampling
++        # workers are forked afterwards with the 1-thread setting restored. Default: unchanged.
++        prev_threads = torch.get_num_threads()
++        update_threads = int(os.environ.get('UPDATE_THREADS', '0'))
++        if update_threads > 1:
++            torch.set_num_threads(update_threads)
+         self.update_params(batch, iteration)
++        torch.set_num_threads(prev_threads)
+         t2 = time.time()
+         """evaluate policy"""
+         log_eval = self.eval_agent(num_samples=1, mean_action=True,visualize=True)
 diff --git a/road_planning/envs/my_graph.py b/road_planning/envs/my_graph.py
-index d95b93d..669620f 100755
+index d95b93d..df50e84 100755
 --- a/road_planning/envs/my_graph.py
 +++ b/road_planning/envs/my_graph.py
 @@ -1,3 +1,4 @@
@@ -20,7 +45,17 @@ index d95b93d..669620f 100755
  import numpy as np
  from matplotlib import pyplot as plt
  import networkx as nx
-@@ -1027,7 +1028,10 @@ class MyGraph(object):
+@@ -948,7 +949,8 @@ class MyGraph(object):
+         return interior_etup
+ 
+     def build_road_from_action(self, action: List):
+-        e = self.edge_list[int(action)]
++        # PATCH: eval passes a 1-element array; int() on it is an error in NumPy >= 2.
++        e = self.edge_list[int(np.asarray(action).reshape(-1)[0])]
+         self.add_road_segment(e)
+ 
+     def road_update(self, edge):
+@@ -1027,7 +1029,10 @@ class MyGraph(object):
  # REWARD FUNCTIONS
  ############################
      def save_step_data(self):

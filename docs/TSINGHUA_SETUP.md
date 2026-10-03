@@ -3,7 +3,8 @@
 Repo: https://github.com/tsinghua-fib-lab/road-planning-for-slums (MIT, verified official, commit a3d86fb).
 
 ## Setup
-On a Windows laptop, follow `docs/TRAINING_LAPTOP.md` instead (scripts do all of this). Below is Linux/Kaggle.
+On Kaggle, use `notebooks/kaggle_drl_train.ipynb` (self-contained; also exports the plan for R1).
+On a Windows laptop, follow `docs/TRAINING_LAPTOP.md`. Below is the manual Linux route.
 
 ```bash
 git clone https://github.com/tsinghua-fib-lab/road-planning-for-slums.git
@@ -21,8 +22,15 @@ python -m road_planning.train --slum_name Epworth_Demo --cfg demo --global_seed 
    episode end. Now writes only if `STEP_DATA_CSV` is set.
 3. `road_planning/utils/config.py`: always loaded `demo.yaml`. Now loads `cfg/<--cfg>.yaml`
    (note the misspelt file `epwoth.yaml`).
+4. `road_planning/envs/my_graph.py` `build_road_from_action`: `int(action)` on a 1-element array is a
+   `TypeError` in NumPy 2.x, crashing the per-iteration eval. Found by the Kaggle-notebook test (3 Oct 2026).
+5. Speed only, opt-in: if `UPDATE_THREADS=n` is set, the PPO update uses n torch threads (default code
+   pins everything to 1 thread). Sampling is unchanged. Our notebook and `train_drl.ps1` set it.
 
 ## Not patched
+- Gradient clipping is effectively off after the first update: `policy_grad_clip` holds
+  `self.policy_net.parameters()` generators, which are exhausted after one use (hence the
+  "`parameters` is an empty generator" warning). Kept as-is to reproduce the paper's code faithfully.
 4. `eval.py` passes `Config` args in the wrong order and has no settlement flag → use `train.py --infer`.
 - `eval.py` default `root_dir` points at the authors' machine; always pass `--root_dir`.
 - Reward docstring lists parameters that no longer exist; trust the code.
