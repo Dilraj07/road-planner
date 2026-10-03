@@ -3,6 +3,8 @@
 Repo: https://github.com/tsinghua-fib-lab/road-planning-for-slums (MIT, verified official, commit a3d86fb).
 
 ## Setup
+On a Windows laptop, follow `docs/TRAINING_LAPTOP.md` instead (scripts do all of this). Below is Linux/Kaggle.
+
 ```bash
 git clone https://github.com/tsinghua-fib-lab/road-planning-for-slums.git
 cd road-planning-for-slums

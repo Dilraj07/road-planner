@@ -44,6 +44,7 @@ Targets: CUPUM 2027 (12 Feb 2027, confirmed), KDD 2027 Datasets & Benchmarks (~8
 - `tests/test_core.py` — `python -m pytest -q tests`.
 - `patches/tsinghua_fixes.patch` — fixes 3 blockers in the Tsinghua repo; see `docs/TSINGHUA_SETUP.md`.
 - `tools/env_probe.py` — times the Tsinghua environment on CPU without torch.
+- `tools/setup_drl.ps1`, `tools/train_drl.ps1` — Windows laptop DRL setup/training; guide in `docs/TRAINING_LAPTOP.md`.
 - `tools/kaggle_check.sh` — run first in every new Kaggle account; record output in `docs/COMPUTE.md`.
 
 ## Commands

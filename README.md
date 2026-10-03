@@ -16,6 +16,7 @@ Everything needed to start the project in Claude Code.
 | `docs/DATA.md` | Verified data stack, licences, recovered coordinate systems, risks |
 | `docs/COMPUTE.md` | Compute budget, Kaggle per-run times, environment log |
 | `docs/TSINGHUA_SETUP.md` | How to run the DRL baseline; what the patch fixes |
+| `docs/TRAINING_LAPTOP.md` | Step-by-step DRL training on a Windows laptop (`tools/setup_drl.ps1`, `tools/train_drl.ps1`) |
 | `src/reblock_core.py` | Working pipeline: tessellate → graph → displacement → Steiner sweep (tested 3.11/3.12) |
 | `src/run_demo.py`, `tests/` | Demo and tests |
 | `patches/tsinghua_fixes.patch` | Fixes 3 blockers in the Tsinghua repo (verified) |

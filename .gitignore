@@ -6,3 +6,4 @@ data/cache/
 train_data/
 road-planning-for-slums/
 .venv/
+train_data_smoke/
