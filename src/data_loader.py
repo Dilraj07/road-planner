@@ -25,6 +25,8 @@ import pathlib
 import re
 import urllib.parse
 import urllib.request
+import ssl
+ssl._create_default_https_context = ssl._create_unverified_context
 
 import geopandas as gpd
 import pandas as pd
