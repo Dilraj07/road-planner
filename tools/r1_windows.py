@@ -129,10 +129,15 @@ def main():
     ap.add_argument("--widths", type=float, nargs="+", default=[3.0, 4.0, 6.0])
     ap.add_argument("--out", default=str(ROOT / "results" / "r1" / "r1_windows.csv"))
     ap.add_argument("--time-limit", type=float, default=600.0, help="seconds per MILP; gap is reported")
+    ap.add_argument("--windows", nargs="+", default=list(WINDOWS), choices=list(WINDOWS))
+    ap.add_argument("--methods", nargs="+", default=["length", "clearance", "min_hit", "drl", "paper"],
+                    choices=["length", "clearance", "min_hit", "drl", "paper"])
+    ap.add_argument("--threads", type=int, default=0, help="HiGHS threads (0 = HiGHS default)")
     a = ap.parse_args()
     import_tsinghua(a.repo)
     rows = []
-    for slum, (shp, has_struct, merc) in WINDOWS.items():
+    for slum in a.windows:
+        shp, has_struct, merc = WINDOWS[slum]
         mg = load_mg(slum)
         polys = read_shp(shp)
         s, t, rms = fit_transform(mg, polys)
@@ -170,25 +175,41 @@ def main():
                   f"{row['length_m']:7.1f} m (conn {conn_m:6.1f} m)  hit {row.get('structures_hit', '-')}"
                   f"/{row.get('n_structures', '-')}  reach {row.get('share_reach_45m', '-')}  {extra.get('status', '')}")
 
-        t0 = time.time()                                       # length-only optimum does not depend on width
-        sol_len = solve_group_steiner([e.nodes for e in cand], lengths_m, roots, groups, time_limit=a.time_limit)
-        len_extra = dict(status=sol_len["status"], gap=round(sol_len["gap"], 4), solve_s=round(time.time() - t0, 1))
+        solve = lambda L, **kw: solve_group_steiner([e.nodes for e in cand], L, roots, groups,
+                                                    time_limit=a.time_limit, threads=a.threads, **kw)
+        if {"length", "clearance"} & set(a.methods):            # length-only optimum does not depend on width
+            t0 = time.time()
+            sol_len = solve(lengths_m)
+            len_extra = dict(status=sol_len["status"], gap=round(sol_len["gap"], 4), solve_s=round(time.time() - t0, 1))
+        if "clearance" in a.methods and has_struct:             # prclz-style: cost = length / max(clearance, 0.5 m)
+            seg_lines = shapely.linestrings([[to_m(*p), to_m(*q)] for p, q in xy])
+            _, clear = stree.query_nearest(seg_lines, return_distance=True, all_matches=False)
+            if np.all(clear < 0.5):                            # places ARE the structures: no gaps to prefer
+                sol_clr, clr_extra = sol_len, dict(len_extra, note="zero clearance on every edge: equals steiner_length")
+            else:
+                t0 = time.time()
+                sol_clr = solve([L / max(c, 0.5) for L, c in zip(lengths_m, clear)])
+                clr_extra = dict(status=sol_clr["status"], gap=round(sol_clr["gap"], 4), solve_s=round(time.time() - t0, 1))
         for w in a.widths:
             hits = [structure_hits([(to_m(*p), to_m(*q))], structures, w, stree) for p, q in xy] if has_struct else None
-            score("steiner_length", [xy[k] for k in sol_len["chosen"]], False, w, len_extra)
-            if has_struct:
+            if "length" in a.methods:
+                score("steiner_length", [xy[k] for k in sol_len["chosen"]], False, w, len_extra)
+            if "clearance" in a.methods and has_struct:
+                score("steiner_clearance", [xy[k] for k in sol_clr["chosen"]], False, w, clr_extra)
+            if has_struct and "min_hit" in a.methods:
                 t0 = time.time()
-                sol = solve_group_steiner([e.nodes for e in cand], lengths_m, roots, groups,
-                                          lam=sum(lengths_m) + 1.0, edge_hits=hits, time_limit=a.time_limit)
+                sol = solve(lengths_m, lam=sum(lengths_m) + 1.0, edge_hits=hits)
                 score("steiner_min_hit", [xy[k] for k in sol["chosen"]], False, w,
                       dict(status=sol["status"], gap=round(sol["gap"], 4), solve_s=round(time.time() - t0, 1)))
-            for f in sorted(glob.glob(str(ROOT / "results" / "drl" / f"{slum}_demo_seed*" / "plans" / "*ckpt-best" / "plan_edges.csv"))):
+            drl_files = glob.glob(str(ROOT / "results" / "drl" / f"{slum}_demo_seed*" / "plans" / "*ckpt-best" / "plan_edges.csv"))
+            for f in sorted(drl_files) if "drl" in a.methods else []:
                 seed = pathlib.Path(f).parts[-4].split("seed")[-1]
                 built = sorted((int(r["build_order"]), ((float(r["x0"]), float(r["y0"])), (float(r["x1"]), float(r["y1"]))))
                                for r in csv.DictReader(open(f)) if r["build_order"])
                 score(f"drl_rerun_seed{seed}", [b[1] for b in built], True, w, {})
             nr, ad, sc = PAPER_DRL[slum]
-            rows.append(dict(window=slum, method="drl_paper_reported", width_m=w, NR=nr, AD=ad, SC=sc,
+            if "paper" in a.methods:
+                rows.append(dict(window=slum, method="drl_paper_reported", width_m=w, NR=nr, AD=ad, SC=sc,
                              AD_m=round(ad * scale_m, 2), length_m=round(sc * scale_m, 1),
                              scale_m_per_unit=round(scale_m, 3)))
     out = pathlib.Path(a.out)

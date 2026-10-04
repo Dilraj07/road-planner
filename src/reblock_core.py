@@ -166,14 +166,27 @@ def plan_distinct(G: nx.Graph, terminals, lam: float, edges, edge_idx, bldg_idx,
     return cands
 
 
+def edge_clearance(edges, buildings: gpd.GeoDataFrame) -> np.ndarray:
+    """Distance (m) from each candidate edge to the nearest building footprint."""
+    if not edges or len(buildings) == 0:
+        return np.full(len(edges), np.inf)
+    lines = shapely.linestrings([[u, v] for u, v in edges])
+    _, dist = shapely.STRtree(buildings.geometry.values).query_nearest(lines, return_distance=True,
+                                                                         all_matches=False)
+    return np.asarray(dist)
+
+
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
-                   penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0):
+                   penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0,
+                   min_clearance: float = 0.5):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
     for each lambda, the one minimising length + lam * distinct buildings hit is reported. Picking
     from one fixed pool makes buildings_hit non-increasing in lambda.
     penalty="additive": the plain edge-additive Steiner tree per lambda (double counts; for comparison).
+    penalty="clearance": prclz-style baseline, cost = length / max(clearance, min_clearance), where
+    clearance is the edge's distance to the nearest building; one plan, reported with lam = NaN.
     """
     if lams is None:
         lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
@@ -181,6 +194,13 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
     G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible)
     edges, ei, bi = edge_displacement(G, buildings, width)
     n_term = len(terms) - 1  # minus ROAD
+    if penalty == "clearance":                    # one plan, lambda does not apply
+        lams = [float("nan")]
+        clear = edge_clearance(edges, buildings)
+        for (u, v), c in zip(edges, clear):
+            G[u][v]["cost"] = G[u][v]["weight"] / max(c, min_clearance)
+        for u, v in G.edges(ROAD):
+            G[u][v]["cost"] = 0.0
     pool = {}
     if n_term and penalty == "distinct":
         for lam in lams:
@@ -198,7 +218,8 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
         elif penalty == "distinct":
             length, hit, mask, connected = min(pool.values(), key=lambda c: (c[0] + lam * c[1], c[1]))
         else:
-            T = plan(G, terms, float(lam))
+            T = (steiner_tree(G, terms, weight="cost") if penalty == "clearance"
+                 else plan(G, terms, float(lam)))
             length, hit = evaluate(T, edges, ei, bi)
             mask = np.array([T.has_edge(u, v) for u, v in edges], dtype=bool)
             connected = all(t in T for t in terms)

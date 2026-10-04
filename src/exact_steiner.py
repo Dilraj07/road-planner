@@ -18,7 +18,7 @@ import numpy as np
 
 
 def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
-                        time_limit: float = 600.0, mip_gap: float = 0.0):
+                        time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0):
     import highspy
     from scipy.sparse import coo_matrix
 
@@ -86,6 +86,8 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     h.setOptionValue("output_flag", False)
     h.setOptionValue("time_limit", float(time_limit))
     h.setOptionValue("mip_rel_gap", float(mip_gap))
+    if threads:
+        h.setOptionValue("threads", int(threads))
     h.passModel(lp)
     h.run()
     status = h.modelStatusToString(h.getModelStatus())

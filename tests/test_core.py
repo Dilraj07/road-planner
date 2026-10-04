@@ -68,3 +68,11 @@ def test_reach_counts_planned_roads_only_if_wide_enough():
     wide = tradeoff_front(bld, block, width=4.0, lams=[0.0])[0]
     assert narrow["share_reach"] == narrow["share_reach_before"] < 1.0
     assert wide["share_reach"] > wide["share_reach_before"]
+
+
+def test_clearance_baseline_single_connected_plan():
+    bld, block = synth_block(120, seed=3)
+    rows = tradeoff_front(bld, block, width=4.0, penalty="clearance")
+    assert len(rows) == 1 and rows[0]["all_terminals_connected"]
+    base = tradeoff_front(bld, block, width=4.0, lams=[0.0], penalty="additive")[0]
+    assert rows[0]["length_m"] >= base["length_m"] * 0.99      # detours for clearance never shorten the tree much
