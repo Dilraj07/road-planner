@@ -43,8 +43,10 @@ def osm_buildings(poly):
     ox = osmnx_setup()
     try:
         g = ox.features_from_polygon(poly, tags={"building": True})
-    except Exception:                                          # osmnx raises when nothing is found
+    except ox._errors.InsufficientResponseError:               # query worked, no buildings mapped
         return gpd.GeoDataFrame(geometry=[], crs=4326)
+    except Exception:                                          # server/network failure: unknown, not zero
+        return None
     return g[g.geometry.geom_type.isin(["Polygon", "MultiPolygon"])][["geometry"]]
 
 
@@ -76,7 +78,8 @@ def main():
         poly = s.geometry
         epsg = utm_epsg(poly.centroid.x, poly.centroid.y)
         vida = inside(load_buildings(tuple(poly.bounds), iso="IND"), poly)
-        osm = inside(osm_buildings(poly), poly) if len(rows) < a.osm_limit else None
+        osm_raw = osm_buildings(poly) if len(rows) < a.osm_limit else None
+        osm = inside(osm_raw, poly) if osm_raw is not None else None
         if csv_counts.get(s.k, 0) == 1 and poly_counts.get(s.k, 0) == 1:
             m = hh[hh.k == s.k].iloc[0]; hh_n, pop, why = m.hh, m["pop"], "unique"
         else:

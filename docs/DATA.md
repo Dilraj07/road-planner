@@ -36,3 +36,13 @@ User-Agent header (default Python UA gets 403). Test bbox in Koramangala (77.615
 - Query VIDA GeoParquet with DuckDB using a bounding box; never download whole countries.
 - Read Million Neighborhoods per country. Cache intermediates as a private Kaggle dataset.
 - Always reproject to a metric UTM CRS before tessellating or buffering (Bengaluru: EPSG:32643).
+
+## Bengaluru slum footprint audit (4 Oct 2026; `tools/slum_audit.py` → `results/r3/bengaluru_slum_audit.csv`)
+- BBMP polygons (OpenCity): 509 slums, 1,057 ha. VIDA footprints inside: 84,050 (99% Google), median 82/ha, median 49 m².
+- KSDB 2011 households join by name is weak: 157 duplicated names; 15 unique matches, 13 with plausible density.
+  On those, footprints per household: median 0.24 (IQR 0.16–0.73) — about 4 households per footprint.
+- OSM buildings in Bengaluru slums are far from complete (e.g. Rajgopal Nagar 79 OSM vs 1,184 VIDA) → not a referee.
+- Kibera core (36.782–36.795 E, 1.308–1.316 S; 128 ha, community-mapped OSM): VIDA 8,163 vs OSM 5,285 (1.54×),
+  median 55 vs 65 m²; some compounds blobbed in VIDA, no systematic undercount.
+- Gate implication: count criterion (sources within 2×) passes where a referee exists; footprint ≠ household. Needs the
+  imagery check on 3 slums before week 6; report households (KSDB allocated over footprints) alongside structures.
