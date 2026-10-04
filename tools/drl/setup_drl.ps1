@@ -1,7 +1,7 @@
 <#
 One-time setup of the Tsinghua DRL baseline on a Windows laptop (R1).
 Run from the repo root:
-    powershell -ExecutionPolicy Bypass -File tools\setup_drl.ps1
+    powershell -ExecutionPolicy Bypass -File tools\drl\setup_drl.ps1
 Optional:  -Cuda cpu   (no NVIDIA GPU / old driver)      -Cuda cu126  (older driver)
 Safe to re-run: every step skips itself if already done.
 #>
@@ -9,7 +9,7 @@ param(
     [string]$Cuda = "cu128"
 )
 
-$Root = Split-Path -Parent $PSScriptRoot
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # tools\drl -> repo root
 $Repo = Join-Path $Root "road-planning-for-slums"
 $Py = Join-Path $Root ".venv\Scripts\python.exe"
 $Commit = "a3d86fb"
@@ -45,7 +45,7 @@ git -C $Repo checkout -q -f $Commit; Check "git checkout $Commit"
 Step "3/6 Apply our patch (patches/tsinghua_fixes.patch)"
 $Patch = Join-Path $Root "patches\tsinghua_fixes.patch"
 git -C $Repo apply $Patch; Check "git apply patch"; Write-Host "applied"
-Copy-Item (Join-Path $Root "tools\drl_cfg\smoke.yaml") (Join-Path $Repo "road_planning\cfg\smoke.yaml") -Force
+Copy-Item (Join-Path $Root "tools\drl\smoke.yaml") (Join-Path $Repo "road_planning\cfg\smoke.yaml") -Force
 
 Step "4/6 PyTorch ($Cuda)"
 & $Py -c "import torch" 2>$null
@@ -60,6 +60,6 @@ Step "5/6 Remaining packages (ours + Tsinghua's)"
 Step "6/6 Checks"
 & $Py -c "import torch;print('torch', torch.__version__, '| CUDA GPU:', torch.cuda.is_available(), '|', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none (CPU training still works)')"; Check "torch import"
 & $Py -m pytest -q (Join-Path $Root "tests"); Check "our tests"
-& $Py (Join-Path $Root "tools\env_probe.py") $Repo; Check "env probe"
+& $Py (Join-Path $Root "tools\drl\env_probe.py") $Repo; Check "env probe"
 
-Write-Host "`nSetup OK. Next: powershell -ExecutionPolicy Bypass -File tools\train_drl.ps1 -Smoke" -ForegroundColor Green
+Write-Host "`nSetup OK. Next: powershell -ExecutionPolicy Bypass -File tools\drl\train_drl.ps1 -Smoke" -ForegroundColor Green

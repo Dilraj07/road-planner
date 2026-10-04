@@ -37,7 +37,7 @@ User-Agent header (default Python UA gets 403). Test bbox in Koramangala (77.615
 - Read Million Neighborhoods per country. Cache intermediates as a private Kaggle dataset.
 - Always reproject to a metric UTM CRS before tessellating or buffering (Bengaluru: EPSG:32643).
 
-## Bengaluru slum footprint audit (4 Oct 2026; `tools/slum_audit.py` → `results/r3/bengaluru_slum_audit.csv`)
+## Bengaluru slum footprint audit (4 Oct 2026; `scripts/slum_audit.py` → `results/r3/bengaluru_slum_audit.csv`)
 - BBMP polygons (OpenCity): 509 slums, 1,057 ha. VIDA footprints inside: 84,050 (99% Google), median 82/ha, median 49 m².
 - KSDB 2011 households join by name is weak: 157 duplicated names; 15 unique matches, 13 with plausible density.
   On those, footprints per household: median 0.24 (IQR 0.16–0.73) — about 4 households per footprint.

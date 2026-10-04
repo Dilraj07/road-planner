@@ -1,6 +1,6 @@
 """R3: universal street access in Bengaluru's BBMP slums at widths 3, 3.7, 4, 6, 6.1 m.
 
-    python tools/r3_slums.py --limit 20 --out results/r3/bengaluru_r3_blocks.csv
+    python scripts/r3_slums.py --limit 20 --out results/r3/bengaluru_r3_blocks.csv
 
 For each slum polygon: OSM drive-street blocks around it (src/data_loader.py), keep blocks lying mostly
 inside the slum (>= --min-inside of the block's area), then run the planner on each kept block at every

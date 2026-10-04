@@ -1,6 +1,6 @@
 """Footprint audit of Bengaluru slums for the week-6 data gate (docs/PLAN.md) and R3 block selection.
 
-    python tools/slum_audit.py --limit 40 --out results/r3/bengaluru_slum_audit.csv
+    python scripts/slum_audit.py --limit 40 --out results/r3/bengaluru_slum_audit.csv
 
 For each BBMP slum polygon (OpenCity, "Other (Public Domain)"), counts building footprints inside it from
   * VIDA Google+Microsoft (src/data_loader.py), split by source, and

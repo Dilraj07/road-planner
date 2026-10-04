@@ -1,15 +1,21 @@
+# Python
 __pycache__/
 .pytest_cache/
-data/raw/
-data/cache/
-*.parquet
-train_data/
-road-planning-for-slums/
 .venv/
+
+# Downloads and caches (rebuilt by the loaders)
+data/
+cache/
+*.parquet
+
+# Tsinghua repo clone and DRL outputs (no data licence: never re-host)
+road-planning-for-slums/
+train_data/
 train_data_smoke/
 plans/
-kaggle_working/
 results/drl/
-cache/
 results/r1/plans/
+
+# Generated locally
 reports/
+kaggle_working/

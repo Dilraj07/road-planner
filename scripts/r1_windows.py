@@ -1,6 +1,6 @@
 """R1 benchmark on the four Tsinghua windows: DRL vs exact Steiner variants, one evaluator.
 
-    python tools/r1_windows.py [--widths 3 4 6] [--repo road-planning-for-slums]
+    python scripts/r1_windows.py [--widths 3 4 6] [--repo road-planning-for-slums]
 
 For each window (.mg graph shipped with Zheng et al. 2023, plus its .shp in metres):
   * fits the .mg -> metres map (similarity transform by matching graph vertices to shapefile vertices;

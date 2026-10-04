@@ -1,32 +1,45 @@
-# Displacement-aware reblocking — starter kit
+# What does a street cost? Displacement-aware reblocking for informal settlements
 
-Everything needed to start the project in Claude Code.
+When every home in a slum is given street access, how many structures end up inside the new roads, and how
+much of that can smarter routing avoid, for how much extra road length? Research project, RVCE Bengaluru,
+Oct 2026 – Jan 2027. Project rules and status: [`CLAUDE.md`](CLAUDE.md). Plan and gates: [`docs/PLAN.md`](docs/PLAN.md).
 
-## Start
-1. Unzip, `cd` into the folder, run `claude`. Claude Code reads `CLAUDE.md` automatically.
-2. `pip install -r requirements.txt && python -m pytest -q tests && python src/run_demo.py`
-3. Ask Claude: *"Read CLAUDE.md and docs/PLAN.md, then tell me this week's tasks."*
+## Quick start
+```bash
+pip install -r requirements.txt
+python -m pytest -q tests
+python scripts/run_demo.py --buildings 200 --width 4
+```
 
-## Contents
-| Path | What it is |
+## Repository layout
+| Path | Contents |
 |---|---|
-| `CLAUDE.md` | Project brain: question, results, rules, code map. Read first. |
-| `docs/PLAN.md` | 16-week plan, gates and pivots, roles, venues and deadlines |
-| `docs/CLAIMS.md` | Exact novelty wording, forbidden phrases, must-cite list, open checks + search log |
-| `docs/DATA.md` | Verified data stack, licences, recovered coordinate systems, risks |
-| `docs/COMPUTE.md` | Compute budget, Kaggle per-run times, environment log |
-| `docs/TSINGHUA_SETUP.md` | How to run the DRL baseline; what the patch fixes |
-| `docs/TRAINING_LAPTOP.md` | Step-by-step DRL training on a Windows laptop (`tools/setup_drl.ps1`, `tools/train_drl.ps1`) |
-| `src/reblock_core.py` | Working pipeline: tessellate → graph → displacement → Steiner sweep (tested 3.11/3.12) |
-| `src/run_demo.py`, `tests/` | Demo and tests |
-| `notebooks/kaggle_drl_train.ipynb` | Kaggle notebook: trains the DRL baseline and exports its plan (Save Version, CPU) |
-| `patches/tsinghua_fixes.patch` | Fixes 4 blockers + 1 opt-in speedup in the Tsinghua repo (verified) |
-| `tools/` | `kaggle_check.sh`, `env_probe.py` (times the Tsinghua environment on CPU) |
-| `.claude/commands/` | Slash commands: `/weekly`, `/novelty-check`, `/gate` |
-| `research/` | Decision report (authoritative) + 8 research notes with sources |
-| `reference/` | Earlier Phase 1 dossier and validation report (PDF). Where they differ, the research report wins. |
+| `src/` | Library: road planner (`reblock_core.py`), real-data loader (`data_loader.py`), exact solver (`exact_steiner.py`) |
+| `scripts/` | One script per experiment: R1 benchmark, R3 Bengaluru slums, slum footprint audit, any-area run, demo |
+| `tools/drl/` | Baseline AI planner (Zheng et al. 2023): laptop setup/training, plan export, summary page |
+| `tools/kaggle/` | Builders for the Kaggle notebooks, account check script |
+| `tools/reporting/` | Progress-report PDF and the shareable R3 preview page |
+| `notebooks/` | Generated Kaggle notebooks (DRL training, exact R1 solves); guide in `docs/KAGGLE.md` |
+| `patches/` | Fixes applied to the Tsinghua code before training |
+| `results/` | `r1/`, `r3/` metric tables (committed); `drl/` training runs (local only) |
+| `tests/` | Automated tests for the library |
+| `docs/` | Plan, novelty claims, data sources, compute log, Kaggle and laptop guides |
+| `research/` | Decision report, research notes, earlier dossier PDFs (`research/reference/`) |
 
-## Urgent this week
-- AAAI-27 Undergraduate Consortium closes **5 Oct 2026** (individual application).
-- Email SDI, the Brelsford group and the SCIP-Jack maintainer (permissions and licence take weeks).
-- Agree the project framing with your mentor before week 1.
+Local only (git-ignored): `data/` downloads and caches, `reports/` generated PDFs, `results/drl/`,
+`road-planning-for-slums/` (Tsinghua clone), `.venv/`.
+
+## Main commands
+| Task | Command |
+|---|---|
+| R1 benchmark on the 4 Tsinghua windows | `python scripts/r1_windows.py --widths 3 4 6` |
+| R3 on all Bengaluru slums (resumable) | `python scripts/r3_slums.py` (add `--max-k 2` for the k ≤ 2 target) |
+| Footprint audit (data gate) | `python scripts/slum_audit.py --osm-limit 0` |
+| Progress report PDF | `python tools/reporting/make_progress_report.py` |
+| R3 preview page | `python tools/reporting/make_r3_preview.py` |
+| Rebuild Kaggle notebooks | `python tools/kaggle/build_kaggle_notebook.py` · `python tools/kaggle/build_kaggle_r1_notebook.py` |
+
+## Data and licences
+Bengaluru slum boundaries: BBMP via OpenCity (public domain). Building footprints: Google and Microsoft via
+VIDA (ODbL). Streets: OpenStreetMap (ODbL). The Tsinghua/Brelsford windows have no data licence: they are used
+for research but never re-hosted, so `results/drl/` and anything drawn from them stay out of this repository.

@@ -1,6 +1,6 @@
 """Build the R3 preview page from results/r3/bengaluru_r3_blocks.csv (+ one slum re-planned for the map).
 
-    python tools/make_r3_preview.py --slum 2901215039 --out results/r3/preview.html
+    python tools/reporting/make_r3_preview.py --slum 2901215039 --out results/r3/preview.html
 
 Data: BBMP slum polygons (OpenCity, public domain), VIDA footprints and OSM streets (ODbL), so the page
 may be shared. Every number on it comes from the CSV or from the re-plan below (same code as r3_slums).
@@ -17,12 +17,12 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import shapely  # noqa: E402
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from data_loader import load_area  # noqa: E402
 from reblock_core import tradeoff_front  # noqa: E402
 
-TEMPLATE = ROOT / "tools" / "r3_preview_template.html"
+TEMPLATE = pathlib.Path(__file__).with_name("r3_preview_template.html")
 
 
 def coords(geom, ox, oy):

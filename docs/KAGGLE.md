@@ -2,7 +2,7 @@
 
 Notebook: `notebooks/kaggle_drl_train.ipynb` (self-contained: it downloads the Tsinghua code itself and
 carries our patch inside — **no dataset upload, no GitHub token**). Rebuild it with
-`python tools/build_kaggle_notebook.py` after changing the patch or `tools/drl_*`.
+`python tools/kaggle/build_kaggle_notebook.py` after changing the patch or `tools/drl/`.
 
 ## One-time account setup
 - Verify your phone number (Kaggle → Settings → Phone verification). Without it, Internet stays off.
@@ -52,4 +52,4 @@ Long HiGHS runs for the two hard windows (CapeTown2, india) so R1 can report pro
 certified gap. Same settings: Accelerator **None**, Internet **On**, Private, *Save & Run All (Commit)*.
 No input or dataset. ~11 h; 4 solves run in parallel (one per core). Smoke test on CapeTown1 first.
 Output: `r1_windows_kaggle.csv` (download → put in `kaggle_results/`); `gap` = 0 means proven optimal.
-Rebuild with `python tools/build_kaggle_r1_notebook.py` (run from `tools/`) after changing the solver.
+Rebuild with `python tools/kaggle/build_kaggle_r1_notebook.py` after changing the solver or the R1 script.

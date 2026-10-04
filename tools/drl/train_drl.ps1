@@ -1,8 +1,8 @@
 <#
 Train the Tsinghua DRL planner on one window (R1). Run from the repo root.
-    powershell -ExecutionPolicy Bypass -File tools\train_drl.ps1 -Smoke            # 2-5 min test
-    powershell -ExecutionPolicy Bypass -File tools\train_drl.ps1                   # full Epworth run
-    powershell -ExecutionPolicy Bypass -File tools\train_drl.ps1 -Resume           # continue after a restart
+    powershell -ExecutionPolicy Bypass -File tools\drl\train_drl.ps1 -Smoke            # 2-5 min test
+    powershell -ExecutionPolicy Bypass -File tools\drl\train_drl.ps1                   # full Epworth run
+    powershell -ExecutionPolicy Bypass -File tools\drl\train_drl.ps1 -Resume           # continue after a restart
 Results: train_data\<Slum>\rl-ngnn\<Cfg>\<Seed>\ (models\, log\, tb\, plan\)
 #>
 param(
@@ -15,11 +15,11 @@ param(
     [switch]$Cpu
 )
 
-$Root = Split-Path -Parent $PSScriptRoot
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # tools\drl -> repo root
 $Repo = Join-Path $Root "road-planning-for-slums"
 $Py = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path $Py) -or -not (Test-Path $Repo)) {
-    Write-Host "Run tools\setup_drl.ps1 first." -ForegroundColor Red; exit 1
+    Write-Host "Run tools\drl\setup_drl.ps1 first." -ForegroundColor Red; exit 1
 }
 
 $OutRoot = Join-Path $Root "train_data"
@@ -60,7 +60,7 @@ if ($code -ne 0) { Write-Host "`nExited with code $code after $mins min. Send $c
 $PlanOut = Join-Path $Root "plans\${Slum}_${Cfg}_seed${Seed}_ckpt-best"
 Push-Location $Repo
 try {
-    & $Py (Join-Path $Root "tools\drl_export_plan.py") --slum $Slum --cfg $Cfg --seed $Seed `
+    & $Py (Join-Path $Root "tools\drl\drl_export_plan.py") --slum $Slum --cfg $Cfg --seed $Seed `
         --root_dir $OutRoot --checkpoint best --out $PlanOut 2>&1 |
         ForEach-Object { $line = "$_"; $line; Add-Content -Path $console -Value $line -Encoding UTF8 }
     $ecode = $LASTEXITCODE

@@ -1,6 +1,6 @@
 """Run the reblocking pipeline on every block of a real area (machinery for R2/R3).
 
-    python src/run_area.py --bbox 77.615 12.935 77.622 12.942 --widths 3 4 6 --out results/area_test.csv
+    python scripts/run_area.py --bbox 77.615 12.935 77.622 12.942 --widths 3 4 6 --out results/area_test.csv
 
 One row per (block, width, lambda). Edge blocks (cut by the bbox) and blocks where every building
 already has street frontage are skipped; blocks above --max-buildings are skipped and counted.
@@ -8,9 +8,12 @@ already has street frontage are skipped; blocks above --max-buildings are skippe
 import argparse
 import pathlib
 import time
+import pathlib
+import sys
 import warnings
 
 warnings.filterwarnings("ignore")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 import pandas as pd  # noqa: E402
 

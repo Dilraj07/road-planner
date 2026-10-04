@@ -1,4 +1,4 @@
-"""Usage: python tools/env_probe.py path/to/road-planning-for-slums
+"""Usage: python tools/drl/env_probe.py path/to/road-planning-for-slums
 
 Probe the shipped RoadEnv logic without torch, to measure CPU cost per step
 and check dossier claims. Replicates road.py step/reward logic verbatim."""

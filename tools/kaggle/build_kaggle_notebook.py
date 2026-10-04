@@ -1,10 +1,10 @@
 """Build notebooks/kaggle_drl_train.ipynb from the repo's own files (single source of truth).
 
-    python tools/build_kaggle_notebook.py
-    python tools/build_kaggle_notebook.py --out test.ipynb --set TIME_BUDGET_HOURS=0.1 --set INPUT_ROOT='"x"'
+    python tools/kaggle/build_kaggle_notebook.py
+    python tools/kaggle/build_kaggle_notebook.py --out test.ipynb --set TIME_BUDGET_HOURS=0.1 --set INPUT_ROOT='"x"'
 
-The notebook embeds patches/tsinghua_fixes.patch, tools/drl_cfg/smoke.yaml, tools/drl_export_plan.py
-and tools/env_probe.py, so it needs nothing from this (private) repo on Kaggle. Re-run after editing any
+The notebook embeds patches/tsinghua_fixes.patch, tools/drl/smoke.yaml, tools/drl/drl_export_plan.py
+and tools/drl/env_probe.py, so it needs nothing from this (private) repo on Kaggle. Re-run after editing any
 of them. --set overrides a line `NAME = ...` in the config cell (used for local testing).
 """
 import argparse
@@ -12,17 +12,17 @@ import json
 import pathlib
 import re
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 EMBED = {
     "PATCH": "patches/tsinghua_fixes.patch",
-    "SMOKE_YAML": "tools/drl_cfg/smoke.yaml",
-    "EXPORTER": "tools/drl_export_plan.py",
-    "ENV_PROBE": "tools/env_probe.py",
+    "SMOKE_YAML": "tools/drl/smoke.yaml",
+    "EXPORTER": "tools/drl/drl_export_plan.py",
+    "ENV_PROBE": "tools/drl/env_probe.py",
 }
 
 INTRO = """# DRL baseline training on Kaggle — R1, row "DRL planner"
 Trains Zheng et al. (KDD 2023) unchanged on one window, then exports its road plan for R1 scoring.
-Built by `tools/build_kaggle_notebook.py` — edit the repo files and rebuild rather than editing here.
+Built by `tools/kaggle/build_kaggle_notebook.py` — edit the repo files and rebuild rather than editing here.
 
 **Kaggle settings (right panel):** Accelerator **None (CPU)** · Internet **On** · Persistence **No persistence**.
 **Run:** *Save Version* → *Save & Run All (Commit)*. You can close the browser; it runs up to 12 h.
@@ -96,7 +96,7 @@ if env["nproc"] and env["nproc"] < 4:
 if env["cuda"]:
     print("NOTE: GPU session detected. Not needed (training is CPU-bound); prefer Accelerator = None.")"""
 
-FILES = """# Files embedded from the repo by tools/build_kaggle_notebook.py
+FILES = """# Files embedded from the repo by tools/kaggle/build_kaggle_notebook.py
 EMBEDDED = {
 %s
 }

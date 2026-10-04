@@ -1,4 +1,4 @@
-# Smoke test only: demo.yaml with 2 iterations x 24 episodes. Copied into the Tsinghua repo by tools/setup_drl.ps1.
+# Smoke test only: demo.yaml with 2 iterations x 24 episodes. Copied into the Tsinghua repo by tools/drl/setup_drl.ps1.
 # reward
 reward_specs:
   dis_weight: 0.5

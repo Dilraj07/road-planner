@@ -1,6 +1,6 @@
 """One-page HTML summary of a DRL baseline run (R1, row "DRL planner").
 
-    python tools/make_drl_summary.py results/drl/Epworth_Demo_demo_seed0
+    python tools/drl/make_drl_summary.py results/drl/Epworth_Demo_demo_seed0
 
 Reads the run's plan export, metrics and training logs; writes <run>/summary.html (git-ignored with
 the run: it draws Tsinghua/SDI-derived geometry, so do not publish it). Paper numbers are typed from

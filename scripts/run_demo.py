@@ -1,12 +1,15 @@
 """Demo: displacement tradeoff front on a synthetic block.
 
-    python src/run_demo.py --buildings 200 --width 4
+    python scripts/run_demo.py --buildings 200 --width 4
 """
 import argparse
 import time
+import pathlib
+import sys
 import warnings
 
 warnings.filterwarnings("ignore")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 
 from reblock_core import synth_block, tradeoff_front
 

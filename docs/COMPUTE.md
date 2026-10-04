@@ -21,7 +21,7 @@ save output as a dataset, attach next session. Use "Save Version" for background
 ## Measured on Kaggle (3–4 Oct 2026) — replaces the env-only estimate above
 Epworth seed 0, `demo` cfg, 4 sampling workers: ~6.8 min/iteration (sampling ~280 s + PPO update ~130 s)
 → **~11.5 h wall ≈ 46 core-h per run**, 5× the env-only estimate (that table omits the network's forward
-passes and the update). Source: `results/drl/Epworth_Demo_demo_seed0/logs/`, `tools/make_drl_summary.py`.
+passes and the update). Source: `results/drl/Epworth_Demo_demo_seed0/logs/`, `tools/drl/make_drl_summary.py`.
 
 Projected per run (scaled by episode length × ms/step from env_probe; rough):
 | Window | Core-h | Kaggle sessions | Decision (DRL cap ~280 core-h) |
@@ -34,7 +34,7 @@ This is the RL-gate pivot in `docs/PLAN.md` applied up front for the two large w
 `FAST_UPDATE=True` in the notebook (untested) could cut ~20–25% if needed.
 
 ## Rules
-- Run `tools/kaggle_check.sh` at the start of each account's first session and log it below.
+- Run `tools/kaggle/kaggle_check.sh` at the start of each account's first session and log it below.
   If `nproc` = 2, halve every throughput figure.
 - Use CPU sessions (work is CPU-bound); keep the 30 GPU-hours/week for nothing in particular.
 - Do NOT use prclz's Steiner loop: 93.6 s at 500 buildings vs 0.11 s with networkx Mehlhorn.
