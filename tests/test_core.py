@@ -76,3 +76,12 @@ def test_clearance_baseline_single_connected_plan():
     assert len(rows) == 1 and rows[0]["all_terminals_connected"]
     base = tradeoff_front(bld, block, width=4.0, lams=[0.0], penalty="additive")[0]
     assert rows[0]["length_m"] >= base["length_m"] * 0.99      # detours for clearance never shorten the tree much
+
+
+def test_hit_definitions_are_nested():
+    bld, block = synth_block(150, seed=6)
+    for r in tradeoff_front(bld, block, width=4.0, lams=[0.0, 100.0]):
+        assert r["hit_any"] == r["buildings_hit"]                  # default optimiser definition = any overlap
+        assert r["hit_any"] >= r["hit_10pct"] >= r["hit_50pct"]
+    r10 = tradeoff_front(bld, block, width=4.0, lams=[100.0], hit_share=0.10)[0]
+    assert r10["buildings_hit"] == r10["hit_10pct"]

@@ -106,8 +106,12 @@ def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap
     return G, sorted(terminals, key=str)
 
 
-def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float):
+def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float, min_share: float = 0.0,
+                      with_share: bool = False):
     """Attach 'disp' (buildings hit by a road of `width` metres) to every non-ROAD edge.
+
+    Hit = the edge's right-of-way intersects the footprint (min_share = 0) or covers at least
+    `min_share` of its area. with_share=True also returns each pair's covered share.
 
     Returns (edges, edge_idx, bldg_idx): the spatial-join pairs, reused by `evaluate`
     to count DISTINCT buildings for a chosen tree.
@@ -115,14 +119,24 @@ def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float):
     edges = [(u, v) for u, v in G.edges if ROAD not in (u, v)]
     lines = shapely.linestrings([[u, v] for u, v in edges])
     buffers = shapely.buffer(lines, width / 2.0, cap_style="flat")
-    tree = shapely.STRtree(buildings.geometry.values)
+    geoms = buildings.geometry.values
+    tree = shapely.STRtree(geoms)
     edge_idx, bldg_idx = tree.query(buffers, predicate="intersects")
+    share = (shapely.area(shapely.intersection(buffers[edge_idx], geoms[bldg_idx]))
+             / np.maximum(shapely.area(geoms[bldg_idx]), 1e-9)) if len(edge_idx) else np.zeros(0)
+    if min_share > 0:  # a building counts as hit only if the right-of-way covers >= min_share of it
+        keep = share >= min_share
+        edge_idx, bldg_idx, share = edge_idx[keep], bldg_idx[keep], share[keep]
+    _set_disp(G, edges, edge_idx)
+    return (edges, edge_idx, bldg_idx, share) if with_share else (edges, edge_idx, bldg_idx)
+
+
+def _set_disp(G: nx.Graph, edges, edge_idx):
     counts = np.bincount(edge_idx, minlength=len(edges))
     for (u, v), d in zip(edges, counts):
         G[u][v]["disp"] = float(d)
     for u, v in G.edges(ROAD):
         G[u][v]["disp"] = 0.0
-    return edges, edge_idx, bldg_idx
 
 
 def plan(G: nx.Graph, terminals, lam: float):
@@ -178,7 +192,7 @@ def edge_clearance(edges, buildings: gpd.GeoDataFrame) -> np.ndarray:
 
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
                    penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0,
-                   min_clearance: float = 0.5):
+                   min_clearance: float = 0.5, hit_share: float = 0.0):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
@@ -187,12 +201,17 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
     penalty="additive": the plain edge-additive Steiner tree per lambda (double counts; for comparison).
     penalty="clearance": prclz-style baseline, cost = length / max(clearance, min_clearance), where
     clearance is the edge's distance to the nearest building; one plan, reported with lam = NaN.
+    hit_share: definition of "hit" used by the optimiser (0 = any overlap; 0.1 = right-of-way covers >= 10%
+    of the footprint). Every row also reports the plan under all three definitions (hit_any/10pct/50pct).
     """
     if lams is None:
         lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
     tess = tessellate(buildings, block)
     G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible)
-    edges, ei, bi = edge_displacement(G, buildings, width)
+    edges, ei_all, bi_all, share = edge_displacement(G, buildings, width, with_share=True)
+    sel = share >= hit_share if hit_share > 0 else np.ones(len(share), dtype=bool)
+    ei, bi = ei_all[sel], bi_all[sel]
+    _set_disp(G, edges, ei)                       # optimiser sees the chosen hit definition
     n_term = len(terms) - 1  # minus ROAD
     if penalty == "clearance":                    # one plan, lambda does not apply
         lams = [float("nan")]
@@ -224,8 +243,11 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
             mask = np.array([T.has_edge(u, v) for u, v in edges], dtype=bool)
             connected = all(t in T for t in terms)
         roads = [block.exterior] + (list(edge_lines[mask]) if width >= min_passable_width else [])
+        on = mask[ei_all] if len(ei_all) else np.zeros(0, dtype=bool)
+        n_hit = lambda t: int(np.unique(bi_all[on & (share >= t)]).size) if t > 0 else int(np.unique(bi_all[on]).size)
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
                          n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
+                         hit_any=n_hit(0), hit_10pct=n_hit(0.10), hit_50pct=n_hit(0.50), hit_share=hit_share,
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
                          penalty=penalty, all_terminals_connected=connected))

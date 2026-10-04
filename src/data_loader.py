@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import re
 import urllib.parse
@@ -33,6 +34,7 @@ from shapely.geometry import box
 VIDA_BASE = "https://data.source.coop/vida/google-microsoft-open-buildings/geoparquet/by_country_s2"
 VIDA_LIST = "https://data.source.coop/vida?list-type=2&prefix=google-microsoft-open-buildings/geoparquet/by_country_s2/country_iso={iso}/"
 CACHE = pathlib.Path(__file__).resolve().parents[1] / "data" / "cache"
+VIDA_LOCAL = pathlib.Path(__file__).resolve().parents[1] / "data" / "raw" / "vida"
 
 
 # ---------------------------------------------------------------- CRS
@@ -106,8 +108,46 @@ def clean_buildings(gdf: gpd.GeoDataFrame, min_area: float = 2.0) -> gpd.GeoData
     return g.reset_index(drop=True)
 
 
-def load_buildings(bbox, iso: str = "IND", sources=None, cache: bool = True) -> gpd.GeoDataFrame:
-    """VIDA footprints intersecting bbox (WGS84). `sources`: None (both) or e.g. ["Google"]."""
+_AREAS: dict = {}          # in-memory copies of downloaded areas: (iso, bbox) -> GeoDataFrame with sindex
+
+
+def _from_area_cache(bbox, iso):
+    """Footprints for bbox cut from a previously downloaded area that contains it (memory, then disk)."""
+    index = CACHE / "vida_areas.json"
+    areas = json.loads(index.read_text()) if index.exists() else []
+    x0, y0, x1, y1 = bbox
+    for a in areas:
+        ax0, ay0, ax1, ay1 = a["bbox"]
+        if a["iso"] == iso and ax0 <= x0 and ay0 <= y0 and ax1 >= x1 and ay1 >= y1:
+            k = (iso, tuple(a["bbox"]))
+            if k not in _AREAS:
+                _AREAS[k] = gpd.read_parquet(CACHE / a["file"])
+            g = _AREAS[k]
+            return g.iloc[g.sindex.query(box(*bbox), predicate="intersects")].copy()
+    return None
+
+
+def download_area(bbox, iso: str = "IND") -> gpd.GeoDataFrame:
+    """Download all VIDA footprints in a large bbox once (e.g. a whole city); later load_buildings calls
+    inside it are served locally. One remote query is far faster than many small ones (each re-reads
+    remote row groups: ~5 min per slum vs one city-wide pull)."""
+    gdf = load_buildings(bbox, iso, cache=True, use_areas=False)
+    index = CACHE / "vida_areas.json"
+    areas = json.loads(index.read_text()) if index.exists() else []
+    key = hashlib.md5(json.dumps([list(bbox), iso, None]).encode()).hexdigest()[:12]
+    if not any(a["bbox"] == list(bbox) and a["iso"] == iso for a in areas):
+        areas.append(dict(bbox=list(bbox), iso=iso, file=f"vida_{iso}_{key}.parquet", n=len(gdf)))
+        index.write_text(json.dumps(areas, indent=1))
+    return gdf
+
+
+def load_buildings(bbox, iso: str = "IND", sources=None, cache: bool = True,
+                   use_areas: bool = True) -> gpd.GeoDataFrame:
+    """VIDA footprints intersecting bbox (WGS84). `sources`: None (both) or e.g. ["google"]."""
+    if use_areas and not sources:
+        hit = _from_area_cache(bbox, iso)
+        if hit is not None:
+            return hit.reset_index(drop=True)
     key = hashlib.md5(json.dumps([list(bbox), iso, sources]).encode()).hexdigest()[:12]
     path = CACHE / f"vida_{iso}_{key}.parquet"
     if cache and path.exists():
@@ -116,7 +156,12 @@ def load_buildings(bbox, iso: str = "IND", sources=None, cache: bool = True) -> 
     files = s2_files_for_bbox(bbox, list_vida_files(iso))
     if not files:
         raise RuntimeError(f"bbox {bbox} not covered by any VIDA {iso} partition (wrong country?)")
-    urls = ", ".join(f"'{VIDA_BASE}/country_iso={iso}/{f}.parquet'" for f in files)
+    # Prefer a fully downloaded local copy (data/raw/vida/<ISO>/<S2>.parquet): on a slow link one sequential
+    # download (~35 min for Bengaluru's 783 MB file at 0.4 MB/s) beats remote range reads (~9 h estimated).
+    local = lambda f: VIDA_LOCAL / iso / f"{f}.parquet"
+    complete = lambda f: local(f).exists() and not (VIDA_LOCAL / iso / f"{f}.parquet.part").exists()
+    urls = ", ".join(f"'{local(f).as_posix()}'" if complete(f) else f"'{VIDA_BASE}/country_iso={iso}/{f}.parquet'"
+                     for f in files)
     x0, y0, x1, y1 = bbox
     src = "" if not sources else "AND bf_source IN (" + ", ".join(f"'{s}'" for s in sources) + ")"
     con = duckdb.connect()
@@ -148,10 +193,46 @@ def polygonize_blocks(streets: gpd.GeoSeries, frame) -> gpd.GeoDataFrame:
     return blocks
 
 
-def load_streets(bbox, network_type: str = "drive") -> gpd.GeoDataFrame:
-    """OSM street centrelines in bbox (WGS84), as undirected unique edges."""
+def osmnx_setup():
     import osmnx as ox
     ox.settings.cache_folder = str(CACHE / "osmnx")  # keep HTTP cache out of the repo root
+    # overpass-api.de resolves to two servers; one (65.109.112.52) refused connections on 4 Oct 2026.
+    # z.overpass-api.de points at the working one. Override with the OVERPASS_URL environment variable.
+    ox.settings.overpass_url = os.environ.get("OVERPASS_URL", "https://z.overpass-api.de/api")
+    return ox
+
+
+_STREETS: dict = {}
+
+
+def download_streets(bbox, network_type: str = "drive") -> gpd.GeoDataFrame:
+    """Fetch a whole city's street network once; later load_streets calls inside bbox are cut locally."""
+    path = CACHE / f"streets_{network_type}_{hashlib.md5(json.dumps(list(bbox)).encode()).hexdigest()[:12]}.parquet"
+    if not path.exists():
+        streets = load_streets(bbox, network_type, use_areas=False)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        streets.assign(highway=streets["highway"].astype(str)).to_parquet(path)
+    index = CACHE / "street_areas.json"
+    areas = json.loads(index.read_text()) if index.exists() else []
+    if not any(a["bbox"] == list(bbox) and a["network_type"] == network_type for a in areas):
+        areas.append(dict(bbox=list(bbox), network_type=network_type, file=path.name))
+        index.write_text(json.dumps(areas, indent=1))
+    return gpd.read_parquet(path)
+
+
+def load_streets(bbox, network_type: str = "drive", use_areas: bool = True) -> gpd.GeoDataFrame:
+    """OSM street centrelines in bbox (WGS84), as undirected unique edges."""
+    index = CACHE / "street_areas.json"
+    if use_areas and index.exists():
+        x0, y0, x1, y1 = bbox
+        for a in json.loads(index.read_text()):
+            ax0, ay0, ax1, ay1 = a["bbox"]
+            if a["network_type"] == network_type and ax0 <= x0 and ay0 <= y0 and ax1 >= x1 and ay1 >= y1:
+                if a["file"] not in _STREETS:
+                    _STREETS[a["file"]] = gpd.read_parquet(CACHE / a["file"])
+                s = _STREETS[a["file"]]
+                return s.iloc[s.sindex.query(box(*bbox), predicate="intersects")].reset_index(drop=True)
+    ox = osmnx_setup()
     G = ox.graph_from_bbox(tuple(bbox), network_type=network_type, simplify=True, retain_all=True,
                            truncate_by_edge=True)
     edges = ox.graph_to_gdfs(ox.convert.to_undirected(G), nodes=False)
