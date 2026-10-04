@@ -240,7 +240,8 @@ def edge_clearance(edges, buildings: gpd.GeoDataFrame) -> np.ndarray:
 
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
                    penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0,
-                   min_clearance: float = 0.5, hit_share: float = 0.0, max_k: int = 1):
+                   min_clearance: float = 0.5, hit_share: float = 0.0, max_k: int = 1,
+                   return_geoms: bool = False):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
@@ -304,6 +305,10 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
                          penalty=penalty, all_terminals_connected=connected))
+        if return_geoms:  # planned road lines and the buildings they hit (any overlap), for maps
+            rows[-1]["roads"] = list(edge_lines[mask]) if len(edges) else []
+            rows[-1]["hit_ids"] = sorted({int(b) for b in bi_all[on]})
+            rows[-1]["hit50_ids"] = sorted({int(b) for b in bi_all[on & (share >= 0.5)]})
     return rows
 
 
