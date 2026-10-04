@@ -56,8 +56,21 @@ def synth_block(n: int, seed: int = 0, pitch: float = 12.0, crs: int = 32637):
 
 def tessellate(buildings: gpd.GeoDataFrame, block) -> gpd.GeoDataFrame:
     """One cell per building, clipped to the block. Requires a projected (metre) CRS."""
-    tess = momepy.morphological_tessellation(buildings, clip=block)
-    return tess.reindex(buildings.index)
+    try:
+        tess = momepy.morphological_tessellation(buildings, clip=block)
+    except TypeError:
+        # momepy >= 0.10 runs shapely.coverage_simplify on the cells; some layouts (e.g. axis-aligned
+        # rectangles on an exact grid) yield a cell type it rejects. Simplification only drops vertices,
+        # so retry without it.
+        tess = momepy.morphological_tessellation(buildings, clip=block, simplify=False)
+    tess = tess.reindex(buildings.index)
+    # Clipping can leave a cell as a GeometryCollection (polygon + stray line); keep its polygonal part.
+    bad = tess.geom_type == "GeometryCollection"
+    if bad.any():
+        tess.loc[bad, "geometry"] = [shapely.union_all([p for p in shapely.get_parts(g)
+                                                       if p.geom_type in ("Polygon", "MultiPolygon")])
+                                     for g in tess.geometry[bad]]
+    return tess
 
 
 def _key(c):
@@ -70,13 +83,50 @@ def _rings(geom):
         yield list(p.exterior.coords)
 
 
+def parcel_depth(tess: gpd.GeoDataFrame, block, snap_tol: float = 0.05, min_frontage: float = 1.0) -> np.ndarray:
+    """Block-complexity layer of each cell: 1 = shares >= min_frontage m with the block edge (street
+    frontage), d+1 = shares >= min_frontage m with a layer-d cell. The block's k is the maximum.
+    (Layer peeling on the parcel dual graph, the k-complexity idea of Brelsford et al. 2018; prclz.)"""
+    geoms = tess.geometry.values
+    n = len(geoms)
+    depth = np.full(n, np.inf)
+    valid = np.array([g is not None and not g.is_empty for g in geoms])
+    if not valid.any():
+        return depth
+    zone = block.exterior.buffer(snap_tol)
+    front = np.zeros(n)
+    front[valid] = shapely.length(shapely.intersection(shapely.boundary(geoms[valid]), zone))
+    depth[valid & (front >= min_frontage)] = 1
+    idx = np.flatnonzero(valid)
+    i, j = shapely.STRtree(geoms[idx]).query(geoms[idx], predicate="intersects")
+    i, j = idx[i], idx[j]
+    keep = i < j
+    i, j = i[keep], j[keep]
+    shared = shapely.length(shapely.intersection(shapely.boundary(geoms[i]), shapely.boundary(geoms[j])))
+    nbrs = [[] for _ in range(n)]
+    for a, b in zip(i[shared >= min_frontage], j[shared >= min_frontage]):
+        nbrs[a].append(b); nbrs[b].append(a)
+    frontier = list(np.flatnonzero(depth == 1))
+    while frontier:
+        nxt = []
+        for a in frontier:
+            for b in nbrs[a]:
+                if depth[b] == np.inf:
+                    depth[b] = depth[a] + 1; nxt.append(b)
+        frontier = nxt
+    return depth
+
+
 def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap_tol: float = 0.05,
-                skip_accessible: bool = True, min_frontage: float = 1.0):
+                skip_accessible: bool = True, min_frontage: float = 1.0, max_k: int = 1):
     """Graph of tessellation boundaries. Vertices on the block edge connect to ROAD at zero cost.
 
-    Terminals are buildings without street access: cells sharing < `min_frontage` m with the block
-    edge. With skip_accessible=False every building is a terminal (the old behaviour).
+    Terminals are buildings whose cell lies deeper than `max_k` layers from the street (parcel_depth):
+    max_k = 1 -> every building gets frontage; max_k = 2 -> Soman et al. (2020)'s k <= 2 target, where
+    buildings one parcel behind a street-front parcel are left as they are.
+    With skip_accessible=False every building is a terminal (the old behaviour).
     """
+    depth = parcel_depth(tess, block, snap_tol, min_frontage) if skip_accessible else None
     G = nx.Graph()
     for geom in tess.geometry:
         if geom is None or geom.is_empty:
@@ -91,12 +141,10 @@ def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap
         if boundary.distance(shapely.Point(v)) < snap_tol:
             G.add_edge(ROAD, v, weight=0.0)
     terminals = {ROAD}
-    frontage_zone = boundary.buffer(snap_tol)
-    for bgeom, tgeom in zip(buildings.geometry, tess.geometry):
+    for i, (bgeom, tgeom) in enumerate(zip(buildings.geometry, tess.geometry)):
         if tgeom is None or tgeom.is_empty:
             continue
-        # A cell with street frontage is already accessible (k = 1) and needs no new road.
-        if skip_accessible and tgeom.boundary.intersection(frontage_zone).length >= min_frontage:
+        if skip_accessible and depth[i] <= max_k:   # already within the access target: no new road
             continue
         c = bgeom.centroid
         verts = [_key(q) for ring in _rings(tgeom) for q in ring]
@@ -192,7 +240,7 @@ def edge_clearance(edges, buildings: gpd.GeoDataFrame) -> np.ndarray:
 
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
                    penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0,
-                   min_clearance: float = 0.5, hit_share: float = 0.0):
+                   min_clearance: float = 0.5, hit_share: float = 0.0, max_k: int = 1):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
@@ -201,13 +249,17 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
     penalty="additive": the plain edge-additive Steiner tree per lambda (double counts; for comparison).
     penalty="clearance": prclz-style baseline, cost = length / max(clearance, min_clearance), where
     clearance is the edge's distance to the nearest building; one plan, reported with lam = NaN.
+    max_k: access target (1 = every building gets street frontage; 2 = Soman et al.'s k <= 2).
     hit_share: definition of "hit" used by the optimiser (0 = any overlap; 0.1 = right-of-way covers >= 10%
     of the footprint). Every row also reports the plan under all three definitions (hit_any/10pct/50pct).
     """
     if lams is None:
         lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
     tess = tessellate(buildings, block)
-    G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible)
+    G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible, max_k=max_k)
+    depth = parcel_depth(tess, block)
+    finite = depth[np.isfinite(depth)]
+    block_k = int(finite.max()) if finite.size else 0
     edges, ei_all, bi_all, share = edge_displacement(G, buildings, width, with_share=True)
     sel = share >= hit_share if hit_share > 0 else np.ones(len(share), dtype=bool)
     ei, bi = ei_all[sel], bi_all[sel]
@@ -247,6 +299,7 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
         n_hit = lambda t: int(np.unique(bi_all[on & (share >= t)]).size) if t > 0 else int(np.unique(bi_all[on]).size)
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
                          n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
+                         max_k=max_k, block_k=block_k, n_k1=int((depth == 1).sum()),
                          hit_any=n_hit(0), hit_10pct=n_hit(0.10), hit_50pct=n_hit(0.50), hit_share=hit_share,
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),

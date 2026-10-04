@@ -5,7 +5,7 @@
 For each slum polygon: OSM drive-street blocks around it (src/data_loader.py), keep blocks lying mostly
 inside the slum (>= --min-inside of the block's area), then run the planner on each kept block at every
 width (length-only lambda = 0 and displacement-aware, distinct penalty). One row per (slum, block, width,
-lambda). Target here is k = 1 (every structure gets street frontage); k <= 2 is not implemented yet.
+lambda). Access target --max-k: 1 = every structure gets street frontage; 2 = Soman et al. (2020) k <= 2.
 Footprints come from the city-wide VIDA cache (data_loader.download_area) when present.
 """
 import argparse
@@ -27,7 +27,8 @@ WIDTHS = [3.0, 3.7, 4.0, 6.0, 6.1]
 LAMS = [0.0, 1.0, 10.0, 100.0]
 COLUMNS = ["slum_code", "slum_name", "slum_type", "slum_cover", "block_id", "block_area_m2", "width_m", "lam",
            "length_m", "buildings_hit", "hit_any", "hit_10pct", "hit_50pct", "hit_share", "n_buildings",
-           "n_inaccessible", "share_reach_before", "share_reach", "penalty", "all_terminals_connected",
+           "n_inaccessible", "max_k", "block_k", "n_k1", "share_reach_before", "share_reach", "penalty",
+           "all_terminals_connected",
            "error", "note"]
 
 
@@ -42,6 +43,7 @@ def main():
     ap.add_argument("--min-inside", type=float, default=0.5, help="share of block area inside the slum")
     ap.add_argument("--pad", type=float, default=0.003, help="degrees added around the slum for whole blocks")
     ap.add_argument("--max-buildings", type=int, default=600)
+    ap.add_argument("--max-k", type=int, default=1, help="access target: 1 = frontage for all; 2 = k <= 2 (Soman et al.)")
     ap.add_argument("--out", default=str(ROOT / "results" / "r3" / "bengaluru_r3_blocks.csv"))
     a = ap.parse_args()
 
@@ -70,7 +72,7 @@ def main():
             b = bld[bld.block_id == bid].reset_index(drop=True)
             for w in WIDTHS:
                 try:
-                    for r in tradeoff_front(b, blk.geometry, width=w, lams=LAMS):
+                    for r in tradeoff_front(b, blk.geometry, width=w, lams=LAMS, max_k=a.max_k):
                         rows.append(dict(slum_code=s.Slum_Code, slum_name=s.Slum_Name, slum_type=s.Slum_Type,
                                          slum_cover=round(cover, 3), block_id=bid,
                                          block_area_m2=round(blk.area_m2, 1), **r))
