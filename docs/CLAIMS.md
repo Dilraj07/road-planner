@@ -50,7 +50,7 @@ bound, proven optima on a sample, and is scored on displacement metrics no basel
 - "first automated footprint-to-road-plan pipeline" (prclz exists)
 
 ## Must-cite
-All: Zheng et al. 2023; Brelsford et al. 2018 (Sci. Adv.) and 2019 (EPB 46(2):303–321); prclz;
+All: Zheng et al. 2023; Brelsford et al. 2018 (Sci. Adv.) and 2019 (EPB 46(2):303–321); prclz; Open Reblock (openreblock.org, SFI/UC 2015);
 Soman et al. 2020 (IJGI 9(11):685); Bettencourt & Marchio 2025 (Nature 645:399–406).
 A: Yun et al. WSDM 2026; networkx Mehlhorn/Kou; PACE 2018 / SCIP-Jack if exact optima reported.
 B: Jha & Schonfeld 2000; Kang, Jha & Schonfeld 2012; Kang et al. 2010; Jiang et al. 2022;
@@ -61,15 +61,28 @@ Kahanji, Walls & Cicione 2019; UNHCR site planning.
 Full links: `research/Reblocking project novelty and feasibility.md`.
 
 ## Still unverified — close in weeks 1–2 (log results here)
-- [ ] 3 of 16 OpenAlex-counted citers of Zheng et al. unidentified; Google Scholar "cited by" not checked.
+- [~] OpenAlex citers of Zheng et al.: all 16 now resolved (4 Oct 2026); none plans slum streets or uses Steiner/displacement.
+      Open: Guo & vanden Broucke 2026 (CCIS, "Intelligent Road Design: Exploring Autonomous Agent Approaches for
+      Infrastructure Planning") has no public abstract — read via library. Google Scholar "cited by" not checked.
 - [ ] Scopus / Web of Science / CNKI search not run (use RVCE library).
-- [ ] Yun et al. WSDM 2026 experiments section (download PDF; check baselines).
+- [~] Yun et al. WSDM 2026: abstract verified — diffusion-based traffic-network layout for congestion/emergency routing in
+      formal cities; no slums, Steiner or displacement in abstract. Experiments/baselines still paywalled (RVCE ACM access).
 - [ ] Full texts of Brelsford 2018 and 2019; Nature 2025 supplementary; Soman Figs 8b/9b (per-city km).
-- [ ] Scientific Data 2025 street-blocks dataset for 985 cities (doi 10.1038/s41597-025-04704-7): overlap + data source.
-- [ ] Wang et al. 2017 multi-objective road network design (CACAIE).
-- [ ] Indian NBC 2016 fire-tender access width — read the code text before citing.
+- [x] Scientific Data 2025 MSDCW (doi 10.1038/s41597-025-04704-7): OSM (May 2022) street-block polygons at 5 levels, one
+      `index` field only — no buildings, access, complexity or planning. No overlap. CC BY 4.0; optional block-source sensitivity.
+- [x] Wang & Szeto 2017 (CACAIE 32(11):964–987): bi-level capacity expansion minimising travel time, emissions and noise
+      (Pareto, chemical-reaction optimisation). No structures/displacement, formal networks. Fits B's network-design sentence.
+- [~] Indian NBC 2016 Part 4: secondary sources give 6.0 m clear (5.0 m low-rise residential <= 15 m), Cl. 4.7.1.1;
+      9 m turning circle. Primary BIS text still to be read before citing (supports the 6 m width in R3).
 
 ### Search log
 | Date | Who | Query / source | Result |
 |---|---|---|---|
-| | | | |
+| 2026-10-04 | Claude | WebSearch "Urban Traffic Network Layout Optimization with Guided Discrete Diffusion Models"; ACM DL abstract; github dbsxodud-11/traffic_layout | Yun et al. WSDM 2026: formal-city traffic layout. Not A/B/C/D (abstract level). |
+| 2026-10-04 | Claude | PMC11923264 (MSDCW, Sci. Data 2025) | OSM street blocks only; no overlap. |
+| 2026-10-04 | Claude | Wiley doi 10.1111/mice.12305 | Wang & Szeto 2017: emissions/noise network design; not B. |
+| 2026-10-04 | Claude | OpenAlex `cites:W4378776022` (16 works) | No citer plans slum streets with Steiner/displacement; Guo & vanden Broucke 2026 abstract unavailable. |
+| 2026-10-04 | Claude | arXiv 2512.02190 (Hafner et al., road access deprivation SSA) | Measures existing access; plans nothing, no right-of-way counts. Not A–D. |
+| 2026-10-04 | Claude | openreblock.org | SFI/UC 2015 tool of Brelsford's reblocking; "minimally disruptive" = shortest path, no width or structure counts. Not B; added to must-cite. |
+| 2026-10-04 | Claude | WebSearch reblocking/Steiner + displacement/right-of-way/width (2025–26) | Nothing counts structures in a planned access network's right-of-way. A–D stand. |
+| 2026-10-04 | Claude | infralens.in NBC 2016 fire engine access (secondary) | 6.0 m / 5.0 m low-rise, Cl. 4.7.1.1 — confirm in BIS text. |
