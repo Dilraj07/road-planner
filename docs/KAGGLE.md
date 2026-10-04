@@ -46,3 +46,10 @@ Then **Save Version** again. It finds the newest checkpoint and continues.
 ## After Epworth seed 0
 Seeds 1 and 2: change `SEED` and Save Version (one session each). Other windows need a config decision
 first (`docs/TRAINING_LAPTOP.md`, "Known caveats") — ask before starting them.
+
+## R1 exact solves (`notebooks/kaggle_r1_exact.ipynb`)
+Long HiGHS runs for the two hard windows (CapeTown2, india) so R1 can report proven optima or a small
+certified gap. Same settings: Accelerator **None**, Internet **On**, Private, *Save & Run All (Commit)*.
+No input or dataset. ~11 h; 4 solves run in parallel (one per core). Smoke test on CapeTown1 first.
+Output: `r1_windows_kaggle.csv` (download → put in `kaggle_results/`); `gap` = 0 means proven optimal.
+Rebuild with `python tools/build_kaggle_r1_notebook.py` (run from `tools/`) after changing the solver.
