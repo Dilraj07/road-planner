@@ -4,7 +4,8 @@ Pipeline for one block:
     buildings + block polygon
       -> morphological tessellation (one cell per building)
       -> planar graph of cell boundaries; block edge contracted into a ROAD node
-      -> one terminal per building (nearest vertex of its cell)
+      -> one terminal per building WITHOUT street frontage (nearest vertex of its cell);
+         buildings whose cell already touches the block edge (k = 1) need no new road
       -> per-edge displacement: buildings hit by a road of width w along the edge
       -> Steiner tree on cost = length + lam * displacement, for a sweep of lam
       -> report (new road length, distinct buildings hit) per lam = tradeoff front
@@ -67,8 +68,13 @@ def _rings(geom):
         yield list(p.exterior.coords)
 
 
-def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap_tol: float = 0.05):
-    """Graph of tessellation boundaries. Vertices on the block edge connect to ROAD at zero cost."""
+def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap_tol: float = 0.05,
+                skip_accessible: bool = True, min_frontage: float = 1.0):
+    """Graph of tessellation boundaries. Vertices on the block edge connect to ROAD at zero cost.
+
+    Terminals are buildings without street access: cells sharing < `min_frontage` m with the block
+    edge. With skip_accessible=False every building is a terminal (the old behaviour).
+    """
     G = nx.Graph()
     for geom in tess.geometry:
         if geom is None or geom.is_empty:
@@ -83,8 +89,12 @@ def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap
         if boundary.distance(shapely.Point(v)) < snap_tol:
             G.add_edge(ROAD, v, weight=0.0)
     terminals = {ROAD}
+    frontage_zone = boundary.buffer(snap_tol)
     for bgeom, tgeom in zip(buildings.geometry, tess.geometry):
         if tgeom is None or tgeom.is_empty:
+            continue
+        # A cell with street frontage is already accessible (k = 1) and needs no new road.
+        if skip_accessible and tgeom.boundary.intersection(frontage_zone).length >= min_frontage:
             continue
         c = bgeom.centroid
         verts = [_key(q) for ring in _rings(tgeom) for q in ring]
@@ -128,18 +138,23 @@ def evaluate(T: nx.Graph, edges, edge_idx, bldg_idx):
     return float(length), int(hit.size)
 
 
-def tradeoff_front(buildings, block, width: float = 4.0, lams=None):
+def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True):
     """Full pipeline for one block. Returns a list of dicts, one per lambda."""
     if lams is None:
         lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
     tess = tessellate(buildings, block)
-    G, terms = build_graph(buildings, tess, block)
+    G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible)
     edges, ei, bi = edge_displacement(G, buildings, width)
+    n_term = len(terms) - 1  # minus ROAD
     rows = []
     for lam in lams:
-        T = plan(G, terms, float(lam))
-        length, hit = evaluate(T, edges, ei, bi)
-        connected = all(t in T for t in terms)
+        if n_term == 0:  # every building already has street frontage: no new road needed
+            length, hit, connected = 0.0, 0, True
+        else:
+            T = plan(G, terms, float(lam))
+            length, hit = evaluate(T, edges, ei, bi)
+            connected = all(t in T for t in terms)
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
-                         n_buildings=len(buildings), width_m=width, all_terminals_connected=connected))
+                         n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
+                         all_terminals_connected=connected))
     return rows

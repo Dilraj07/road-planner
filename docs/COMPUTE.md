@@ -18,6 +18,21 @@ Memory: ~0.7–1.6 GB stored experience per iteration; peak RAM ~2–5 GB; forwa
 Resume: checkpoints every iteration (demo.yaml); `train.py --iteration <n|best>`; write to `/kaggle/working`,
 save output as a dataset, attach next session. Use "Save Version" for background runs.
 
+## Measured on Kaggle (3–4 Oct 2026) — replaces the env-only estimate above
+Epworth seed 0, `demo` cfg, 4 sampling workers: ~6.8 min/iteration (sampling ~280 s + PPO update ~130 s)
+→ **~11.5 h wall ≈ 46 core-h per run**, 5× the env-only estimate (that table omits the network's forward
+passes and the update). Source: `results/drl/Epworth_Demo_demo_seed0/logs/`, `tools/make_drl_summary.py`.
+
+Projected per run (scaled by episode length × ms/step from env_probe; rough):
+| Window | Core-h | Kaggle sessions | Decision (DRL cap ~280 core-h) |
+|---|---|---|---|
+| Epworth ×3 seeds | ~140 | 2 each | run (seed 0 done) |
+| CapeTown1 | ~60 | 2 | run after Epworth seeds, once its cfg is decided |
+| CapeTown2 | ~330 | ~8 | do not train: score Steiner against the paper's published DRL numbers |
+| india | ~830 | ~20 | do not train: same |
+This is the RL-gate pivot in `docs/PLAN.md` applied up front for the two large windows.
+`FAST_UPDATE=True` in the notebook (untested) could cut ~20–25% if needed.
+
 ## Rules
 - Run `tools/kaggle_check.sh` at the start of each account's first session and log it below.
   If `nproc` = 2, halve every throughput figure.
@@ -28,4 +43,4 @@ save output as a dataset, attach next session. Use "Save Version" for background
 ## Kaggle environment log
 | Date | Account | nproc | RAM | Python | Notes |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-10-03 | dilraj07 | 4 | 32.9 GB | 3.13.15 | torch 2.11.0+cpu, no GPU. Epworth seed 0: 100 it in 2 sessions (10.67 h + 0.83 h). env_probe ms/step: Epworth 10.8, CapeTown1 12.3, CapeTown2 34.9, india 73.8 |

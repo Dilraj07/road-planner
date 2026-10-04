@@ -24,6 +24,13 @@
 - Upstream Brelsford data predates July 2015; Open Buildings imagery is years later (temporal confound).
 - No public GIS dataset of human "after" reblocking plans exists. Do not design anything that needs one.
 
+## VIDA layout (verified 4 Oct 2026)
+`https://data.source.coop/vida/google-microsoft-open-buildings/geoparquet/by_country_s2/country_iso={ISO}/{S2_ID}.parquet`
+(signed 64-bit S2 ids; India = 198 files). Columns: `bf_source` (`google`/`microsoft`), `confidence`,
+`area_in_meters`, `geometry` (EPSG:4326), `bbox` struct → DuckDB reads only matching row groups. Listing needs a
+User-Agent header (default Python UA gets 403). Test bbox in Koramangala (77.615–77.622 E, 12.935–12.942 N):
+2,030 footprints (1,951 Google, 22 Microsoft after cleaning), 106 OSM drive blocks.
+
 ## Pulling data on Kaggle
 - Turn on Internet in notebook settings. Working disk ~20 GB; 12 h sessions.
 - Query VIDA GeoParquet with DuckDB using a bounding box; never download whole countries.

@@ -40,6 +40,8 @@ Targets: CUPUM 2027 (12 Feb 2027, confirmed), KDD 2027 Datasets & Benchmarks (~8
 ## Code layout
 - `src/reblock_core.py` — tessellate → boundary graph → per-edge displacement → Steiner sweep → front.
   Tested on Python 3.11 (momepy 0.11) and 3.12 (momepy 1.0). Read its docstring for the stated simplifications.
+- `src/data_loader.py` — `load_area(bbox)`: VIDA footprints (DuckDB, S2 file + bbox pushdown) + OSM blocks
+  (`drive` streets), UTM metres, buildings assigned/clipped to blocks. `src/run_area.py` runs every block → CSV.
 - `src/run_demo.py` — `python src/run_demo.py --buildings 200 --width 4` (~1 s).
 - `tests/test_core.py` — `python -m pytest -q tests`.
 - `patches/tsinghua_fixes.patch` — fixes 4 blockers + 1 opt-in speedup in the Tsinghua repo; see `docs/TSINGHUA_SETUP.md`.
@@ -57,8 +59,8 @@ python src/run_demo.py --buildings 500 --width 4
 ```
 
 ## Next code to write (in order)
-1. Real-data loader: buildings (VIDA/Open Buildings GeoParquet via DuckDB bbox) + OSM blocks (osmnx),
-   reprojected to a metric UTM CRS.
+1. ~~Real-data loader~~ — done 4 Oct 2026 (`src/data_loader.py`). Terminals are now only buildings without
+   street frontage (k = 1 buildings need no road). Open: definition of "hit" (any overlap vs a minimum share).
 2. Distinct-building penalty variant (avoid double counting) and offset-buffer sensitivity.
 3. 45 m emergency-reach metric.
 4. Adapter: run the Steiner pipeline on the Tsinghua windows' plot polygons (each place ≈ one structure
