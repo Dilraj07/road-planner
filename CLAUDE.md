@@ -61,7 +61,8 @@ python src/run_demo.py --buildings 500 --width 4
 ## Next code to write (in order)
 1. ~~Real-data loader~~ — done 4 Oct 2026 (`src/data_loader.py`). Terminals are now only buildings without
    street frontage (k = 1 buildings need no road). Open: definition of "hit" (any overlap vs a minimum share).
-2. Distinct-building penalty variant (avoid double counting) and offset-buffer sensitivity.
+2. ~~Distinct-building penalty~~ — done 4 Oct 2026 (`plan_distinct`, default `penalty="distinct"`; candidates
+   pooled across lambda so hits are non-increasing). Still open: offset-buffer sensitivity.
 3. 45 m emergency-reach metric.
 4. Adapter: run the Steiner pipeline on the Tsinghua windows' plot polygons (each place ≈ one structure
    in Cape Town and Mumbai windows) so R1 compares like with like.

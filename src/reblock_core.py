@@ -13,8 +13,10 @@ Pipeline for one block:
 Known simplifications (state them in the paper):
   * One terminal per building. "Every parcel touches a road" is formally a group
     Steiner problem; this reduction follows prclz / Soman et al. 2020.
-  * The optimisation penalty is edge-additive, so a building touching two chosen
-    edges is penalised twice. The REPORTED metric counts distinct buildings once.
+  * Distinct-building objective (length + lam * buildings hit, each building once) is
+    handled heuristically: edge-additive Steiner, then re-planning with already-hit
+    buildings made free, and pooling candidates across lambda (see plan_distinct).
+    penalty="additive" keeps the plain double-counting version for comparison.
   * networkx Mehlhorn Steiner is a (2 - 2/l)-approximation, not exact.
   * The buffer is centred on the edge. Test offset buffers as a sensitivity.
 
@@ -138,23 +140,63 @@ def evaluate(T: nx.Graph, edges, edge_idx, bldg_idx):
     return float(length), int(hit.size)
 
 
-def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True):
-    """Full pipeline for one block. Returns a list of dicts, one per lambda."""
+def plan_distinct(G: nx.Graph, terminals, lam: float, edges, edge_idx, bldg_idx, iters: int = 2):
+    """Candidate trees for the DISTINCT-building objective  length + lam * |buildings hit|.
+
+    Starts from the edge-additive tree, then re-plans with buildings the current tree already hits
+    made free for other edges (a building is displaced at most once), up to `iters` times.
+    Returns [(length, n_hit, chosen_mask, connected)]; the caller picks by the true objective.
+    """
+    lengths = np.array([G[u][v]["weight"] for u, v in edges])
+    disp = np.bincount(edge_idx, minlength=len(edges)).astype(float)
+    for u, v in G.edges(ROAD):
+        G[u][v]["cost"] = 0.0
+    cands = []
+    for _ in range(iters + 1):
+        for (u, v), d, w in zip(edges, disp, lengths):
+            G[u][v]["cost"] = w + lam * d
+        T = steiner_tree(G, terminals, weight="cost")
+        mask = np.array([T.has_edge(u, v) for u, v in edges], dtype=bool)
+        hit = np.unique(bldg_idx[mask[edge_idx]]) if len(edge_idx) else np.array([], dtype=int)
+        cands.append((float(lengths[mask].sum()), int(hit.size), mask, all(t in T for t in terminals)))
+        new_disp = np.bincount(edge_idx[~np.isin(bldg_idx, hit)], minlength=len(edges)).astype(float)
+        if np.array_equal(new_disp, disp):
+            break
+        disp = new_disp
+    return cands
+
+
+def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
+                   penalty: str = "distinct"):
+    """Full pipeline for one block. Returns a list of dicts, one per lambda.
+
+    penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
+    for each lambda, the one minimising length + lam * distinct buildings hit is reported. Picking
+    from one fixed pool makes buildings_hit non-increasing in lambda.
+    penalty="additive": the plain edge-additive Steiner tree per lambda (double counts; for comparison).
+    """
     if lams is None:
         lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
     tess = tessellate(buildings, block)
     G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible)
     edges, ei, bi = edge_displacement(G, buildings, width)
     n_term = len(terms) - 1  # minus ROAD
+    pool = {}
+    if n_term and penalty == "distinct":
+        for lam in lams:
+            for c in plan_distinct(G, terms, float(lam), edges, ei, bi):
+                pool[c[2].tobytes()] = c
     rows = []
     for lam in lams:
         if n_term == 0:  # every building already has street frontage: no new road needed
             length, hit, connected = 0.0, 0, True
+        elif penalty == "distinct":
+            length, hit, _, connected = min(pool.values(), key=lambda c: (c[0] + lam * c[1], c[1]))
         else:
             T = plan(G, terms, float(lam))
             length, hit = evaluate(T, edges, ei, bi)
             connected = all(t in T for t in terms)
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
                          n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
-                         all_terminals_connected=connected))
+                         penalty=penalty, all_terminals_connected=connected))
     return rows
