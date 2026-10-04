@@ -151,6 +151,7 @@ def polygonize_blocks(streets: gpd.GeoSeries, frame) -> gpd.GeoDataFrame:
 def load_streets(bbox, network_type: str = "drive") -> gpd.GeoDataFrame:
     """OSM street centrelines in bbox (WGS84), as undirected unique edges."""
     import osmnx as ox
+    ox.settings.cache_folder = str(CACHE / "osmnx")  # keep HTTP cache out of the repo root
     G = ox.graph_from_bbox(tuple(bbox), network_type=network_type, simplify=True, retain_all=True,
                            truncate_by_edge=True)
     edges = ox.graph_to_gdfs(ox.convert.to_undirected(G), nodes=False)
