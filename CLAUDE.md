@@ -63,7 +63,8 @@ python src/run_demo.py --buildings 500 --width 4
    street frontage (k = 1 buildings need no road). Open: definition of "hit" (any overlap vs a minimum share).
 2. ~~Distinct-building penalty~~ — done 4 Oct 2026 (`plan_distinct`, default `penalty="distinct"`; candidates
    pooled across lambda so hits are non-increasing). Still open: offset-buffer sensitivity.
-3. 45 m emergency-reach metric.
+3. ~~45 m emergency-reach metric~~ — done 4 Oct 2026 (`emergency_reach_share`; farthest footprint vertex within
+   45 m straight-line of an existing street or a planned road >= 4 m; rows carry share_reach[_before]).
 4. Adapter: run the Steiner pipeline on the Tsinghua windows' plot polygons (each place ≈ one structure
    in Cape Town and Mumbai windows) so R1 compares like with like.
 5. HiGHS exact Steiner for blocks with ≤ ~20 terminals; SCIP-Jack if the licence arrives.

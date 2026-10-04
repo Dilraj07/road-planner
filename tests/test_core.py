@@ -50,3 +50,21 @@ def test_distinct_front_is_monotone_and_no_worse_than_additive():
             assert rd["all_terminals_connected"]
             j = lambda r: r["length_m"] + r["lam"] * r["buildings_hit"]
             assert j(rd) <= j(ra) + 0.2                                    # true objective (rounding slack)
+
+
+def test_emergency_reach_uses_farthest_point():
+    import geopandas as gpd
+    from shapely.geometry import LineString, box
+    from reblock_core import emergency_reach_share
+    road = LineString([(-100, 0), (100, 0)])
+    bld = gpd.GeoDataFrame(geometry=[box(0, 10, 5, 20), box(0, 40, 5, 50)], crs=32637)
+    assert emergency_reach_share(bld, [road], 45.0) == 0.5   # 2nd: near wall 40 m, far wall 50 m -> out
+    assert emergency_reach_share(bld, [road], 50.0) == 1.0
+
+
+def test_reach_counts_planned_roads_only_if_wide_enough():
+    bld, block = synth_block(400, seed=4)                       # ~240 m block: interior beyond 45 m
+    narrow = tradeoff_front(bld, block, width=3.0, lams=[0.0])[0]
+    wide = tradeoff_front(bld, block, width=4.0, lams=[0.0])[0]
+    assert narrow["share_reach"] == narrow["share_reach_before"] < 1.0
+    assert wide["share_reach"] > wide["share_reach_before"]

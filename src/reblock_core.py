@@ -167,7 +167,7 @@ def plan_distinct(G: nx.Graph, terminals, lam: float, edges, edge_idx, bldg_idx,
 
 
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
-                   penalty: str = "distinct"):
+                   penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
@@ -186,17 +186,45 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
         for lam in lams:
             for c in plan_distinct(G, terms, float(lam), edges, ei, bi):
                 pool[c[2].tobytes()] = c
+    edge_lines = shapely.linestrings([[u, v] for u, v in edges]) if edges else np.array([])
+    # Existing streets are assumed emergency-passable (OSM rarely tags width); planned roads count
+    # only if their width meets the standard.
+    reach_before = emergency_reach_share(buildings, [block.exterior], reach_m)
     rows = []
     for lam in lams:
+        mask = np.zeros(len(edges), dtype=bool)
         if n_term == 0:  # every building already has street frontage: no new road needed
             length, hit, connected = 0.0, 0, True
         elif penalty == "distinct":
-            length, hit, _, connected = min(pool.values(), key=lambda c: (c[0] + lam * c[1], c[1]))
+            length, hit, mask, connected = min(pool.values(), key=lambda c: (c[0] + lam * c[1], c[1]))
         else:
             T = plan(G, terms, float(lam))
             length, hit = evaluate(T, edges, ei, bi)
+            mask = np.array([T.has_edge(u, v) for u, v in edges], dtype=bool)
             connected = all(t in T for t in terms)
+        roads = [block.exterior] + (list(edge_lines[mask]) if width >= min_passable_width else [])
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
                          n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
+                         share_reach_before=round(reach_before, 4),
+                         share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
                          penalty=penalty, all_terminals_connected=connected))
     return rows
+
+
+def emergency_reach_share(buildings: gpd.GeoDataFrame, roads, reach_m: float = 45.0) -> float:
+    """Share of buildings whose ENTIRE footprint lies within `reach_m` of an emergency-passable road.
+
+    Follows IFC 503.1.1 ("all portions of the exterior walls" within 150 ft = 45.7 m; we use 45 m):
+    the farthest footprint vertex must be within reach. Straight-line distance, so it is an upper
+    bound on hose-path reach (a network-distance version is a sensitivity case).
+    """
+    if len(buildings) == 0:
+        return 1.0
+    net = shapely.unary_union([r for r in roads if r is not None and not r.is_empty])
+    if net.is_empty:
+        return 0.0
+    coords, owner = shapely.get_coordinates(buildings.geometry.exterior.values, return_index=True)
+    d = shapely.distance(shapely.points(coords), net)
+    farthest = np.zeros(len(buildings))
+    np.maximum.at(farthest, owner, d)
+    return float((farthest <= reach_m).mean())
