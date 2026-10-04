@@ -109,20 +109,54 @@ def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap
 def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float):
     """Attach 'disp' (buildings hit by a road of `width` metres) to every non-ROAD edge.
 
+    Uses Intelligent Offset Buffers: evaluates Left, Right, and Centered buffers for each
+    candidate edge and picks the one that minimizes displacement.
+
     Returns (edges, edge_idx, bldg_idx): the spatial-join pairs, reused by `evaluate`
     to count DISTINCT buildings for a chosen tree.
     """
     edges = [(u, v) for u, v in G.edges if ROAD not in (u, v)]
     lines = shapely.linestrings([[u, v] for u, v in edges])
-    buffers = shapely.buffer(lines, width / 2.0, cap_style="flat")
+    
+    buf_c = shapely.buffer(lines, width / 2.0, cap_style="flat")
+    buf_l = shapely.buffer(lines, width, cap_style="flat", single_sided=True)
+    lines_rev = shapely.linestrings([[v, u] for u, v in edges])
+    buf_r = shapely.buffer(lines_rev, width, cap_style="flat", single_sided=True)
+    
     tree = shapely.STRtree(buildings.geometry.values)
-    edge_idx, bldg_idx = tree.query(buffers, predicate="intersects")
-    counts = np.bincount(edge_idx, minlength=len(edges))
-    for (u, v), d in zip(edges, counts):
-        G[u][v]["disp"] = float(d)
+    
+    idx_c, bld_c = tree.query(buf_c, predicate="intersects")
+    idx_l, bld_l = tree.query(buf_l, predicate="intersects")
+    idx_r, bld_r = tree.query(buf_r, predicate="intersects")
+    
+    count_c = np.bincount(idx_c, minlength=len(edges))
+    count_l = np.bincount(idx_l, minlength=len(edges))
+    count_r = np.bincount(idx_r, minlength=len(edges))
+    
+    best_counts = np.minimum(count_c, np.minimum(count_l, count_r))
+    
+    final_edge_idx = []
+    final_bldg_idx = []
+    for i in range(len(edges)):
+        if best_counts[i] == count_c[i]:
+            mask = (idx_c == i)
+            final_edge_idx.extend(idx_c[mask])
+            final_bldg_idx.extend(bld_c[mask])
+        elif best_counts[i] == count_l[i]:
+            mask = (idx_l == i)
+            final_edge_idx.extend(idx_l[mask])
+            final_bldg_idx.extend(bld_l[mask])
+        else:
+            mask = (idx_r == i)
+            final_edge_idx.extend(idx_r[mask])
+            final_bldg_idx.extend(bld_r[mask])
+            
+    for i, (u, v) in enumerate(edges):
+        G[u][v]["disp"] = float(best_counts[i])
     for u, v in G.edges(ROAD):
         G[u][v]["disp"] = 0.0
-    return edges, edge_idx, bldg_idx
+        
+    return edges, np.array(final_edge_idx, dtype=int), np.array(final_bldg_idx, dtype=int)
 
 
 def plan(G: nx.Graph, terminals, lam: float):
@@ -224,10 +258,12 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
             mask = np.array([T.has_edge(u, v) for u, v in edges], dtype=bool)
             connected = all(t in T for t in terms)
         roads = [block.exterior] + (list(edge_lines[mask]) if width >= min_passable_width else [])
+        chosen_edges = [edges[i] for i, m in enumerate(mask) if m]
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
                          n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
+                         share_network_reach=round(network_reach_share(G, terms, chosen_edges, reach_m), 4),
                          penalty=penalty, all_terminals_connected=connected))
     return rows
 
@@ -249,3 +285,29 @@ def emergency_reach_share(buildings: gpd.GeoDataFrame, roads, reach_m: float = 4
     farthest = np.zeros(len(buildings))
     np.maximum.at(farthest, owner, d)
     return float((farthest <= reach_m).mean())
+
+
+def network_reach_share(G: nx.Graph, terminals, chosen_edges, reach_m: float = 45.0) -> float:
+    """Share of terminal buildings within walking distance of the road network on the cell graph."""
+    if len(terminals) <= 1:
+        return 1.0
+    H = G.copy()
+    for u, v in chosen_edges:
+        if H.has_edge(u, v):
+            H[u][v]["weight"] = 0.0
+    for u, v in H.edges(ROAD):
+        H[u][v]["weight"] = 0.0
+        
+    try:
+        lengths = nx.single_source_dijkstra_path_length(H, ROAD, weight="weight")
+    except nx.NodeNotFound:
+        return 0.0
+        
+    n_reached = 0
+    for t in terminals:
+        if t == ROAD:
+            continue
+        if lengths.get(t, float("inf")) <= reach_m:
+            n_reached += 1
+            
+    return float(n_reached / (len(terminals) - 1))
