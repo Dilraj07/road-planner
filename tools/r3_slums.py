@@ -25,6 +25,14 @@ from reblock_core import tradeoff_front  # noqa: E402
 
 WIDTHS = [3.0, 3.7, 4.0, 6.0, 6.1]
 LAMS = [0.0, 1.0, 10.0, 100.0]
+COLUMNS = ["slum_code", "slum_name", "slum_type", "slum_cover", "block_id", "block_area_m2", "width_m", "lam",
+           "length_m", "buildings_hit", "hit_any", "hit_10pct", "hit_50pct", "hit_share", "n_buildings",
+           "n_inaccessible", "share_reach_before", "share_reach", "penalty", "all_terminals_connected",
+           "error", "note"]
+
+
+def append(out, rows):
+    pd.DataFrame(rows).reindex(columns=COLUMNS).to_csv(out, mode="a", header=not out.exists(), index=False)
 
 
 def main():
@@ -40,13 +48,19 @@ def main():
     slums = gpd.read_file(a.slums).sort_values("Slum_Area_Hectares", ascending=False)
     if a.limit:
         slums = slums.head(a.limit)
-    rows, t0 = [], time.time()
+    out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
+    done = set(pd.read_csv(out, usecols=["slum_code"]).slum_code.astype(str)) if out.exists() else set()
+    t0 = time.time()
     for _, s in slums.iterrows():
+        if str(s.Slum_Code) in done:                          # resumable: skip slums already written
+            continue
+        rows = []
         x0, y0, x1, y1 = s.geometry.bounds
         try:
             blocks, bld = load_area((x0 - a.pad, y0 - a.pad, x1 + a.pad, y1 + a.pad))
         except Exception as e:
-            rows.append(dict(slum_code=s.Slum_Code, slum_name=s.Slum_Name, error=f"load: {e}")); continue
+            append(out, [dict(slum_code=s.Slum_Code, slum_name=s.Slum_Name, error=f"load: {e}")])
+            continue
         poly = gpd.GeoSeries([s.geometry], crs=4326).to_crs(blocks.crs).iloc[0]
         inside = blocks.geometry.intersection(poly).area / blocks.area_m2
         keep = blocks[(~blocks.edge_block) & (inside >= a.min_inside) & (blocks.n_buildings >= 2)
@@ -63,10 +77,12 @@ def main():
                 except Exception as e:
                     rows.append(dict(slum_code=s.Slum_Code, slum_name=s.Slum_Name, block_id=bid, width_m=w,
                                      error=f"{type(e).__name__}: {e}"))
+        if not rows:                                           # record slums with no runnable block too
+            rows = [dict(slum_code=s.Slum_Code, slum_name=s.Slum_Name, slum_type=s.Slum_Type,
+                         slum_cover=round(cover, 3), note="no runnable block")]
+        append(out, rows)
         print(f"{s.Slum_Name[:28]:28s} blocks kept {len(keep):3d}, slum area covered {cover:5.1%}  "
               f"({time.time() - t0:.0f}s)", flush=True)
-    out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_csv(out, index=False)
     print("wrote", out)
 
 
