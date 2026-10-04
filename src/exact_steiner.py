@@ -1,0 +1,99 @@
+"""Exact group Steiner tree with a distinct-building penalty, as a MILP solved by HiGHS.
+
+    sol = solve_group_steiner(edges, lengths, roots, groups, lam=0.0, edge_hits=None)
+
+Problem: choose edges so that every group (e.g. a landlocked parcel's vertex set) has at least one
+vertex connected to the existing road (`roots`), minimising  sum(length) + lam * |buildings hit|,
+where a building is hit if any chosen edge's right-of-way touches it (`edge_hits[k]` = its ids).
+
+Formulation (multi-commodity flow, whose LP relaxation matches the directed-cut bound): all root
+vertices are contracted into one source; commodity g carries one unit from the source to any vertex
+of group g; f^g_uv + f^g_vu <= y_k on every edge;  z_b >= y_k for every building b hit by edge k.
+Sized for the R1 windows and blocks of a few hundred edges. Status and gap are returned so a
+time-limited, non-optimal solve is visible rather than silent.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+
+def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
+                        time_limit: float = 600.0, mip_gap: float = 0.0):
+    import highspy
+    from scipy.sparse import coo_matrix
+
+    roots = set(roots)
+    groups = [set(g) for g in groups if not (set(g) & roots)]          # already-connected groups need nothing
+    lengths = np.asarray(lengths, dtype=float)
+    if not groups:
+        return dict(chosen=[], length=0.0, n_hit=0, status="trivial", gap=0.0, objective=0.0)
+    R = "__ROOT__"
+    key = lambda v: R if v in roots else v
+    E = [(key(u), key(v)) for u, v in edges]
+    nodes = sorted({x for e in E for x in e} - {R}, key=str)
+    nid = {v: i for i, v in enumerate(nodes)}
+    G, nE, nN = len(groups), len(E), len(nodes)
+    use_hits = edge_hits is not None and lam > 0
+    buildings = sorted({b for hs in edge_hits for b in hs}) if use_hits else []
+    bid = {b: i for i, b in enumerate(buildings)}
+
+    # columns: y[k] | f[g, k, dir] | x[g, member] | z[b]
+    f0 = nE
+    fcol = lambda g, k, d: f0 + (g * nE + k) * 2 + d
+    members = [[nid[key(v)] for v in grp if key(v) in nid] for grp in groups]
+    x_start = np.cumsum([0] + [len(m) for m in members])
+    x0 = f0 + 2 * G * nE
+    z0 = x0 + int(x_start[-1])
+    nvar = z0 + len(buildings)
+    cost = np.zeros(nvar); cost[:nE] = lengths; cost[z0:] = lam
+    ub = np.ones(nvar)
+
+    rows, cols, vals, rlo, rhi = [], [], [], [], []
+    r = 0
+    tail = np.array([nid.get(u, -1) for u, _ in E]); head = np.array([nid.get(v, -1) for _, v in E])
+    for g in range(G):
+        # conservation at each non-root vertex: inflow - outflow - absorbed = 0
+        for k in range(nE):
+            for d, (s, t) in enumerate(((tail[k], head[k]), (head[k], tail[k]))):
+                if s >= 0: rows.append(r + s); cols.append(fcol(g, k, d)); vals.append(-1.0)
+                if t >= 0: rows.append(r + t); cols.append(fcol(g, k, d)); vals.append(1.0)
+        for j, v in enumerate(members[g]):
+            rows.append(r + v); cols.append(x0 + x_start[g] + j); vals.append(-1.0)
+        rlo += [0.0] * nN; rhi += [0.0] * nN; r += nN
+        # commodity g is absorbed exactly once
+        for j in range(len(members[g])):
+            rows.append(r); cols.append(x0 + x_start[g] + j); vals.append(1.0)
+        rlo.append(1.0); rhi.append(1.0); r += 1
+        # capacity: f^g_uv + f^g_vu - y_k <= 0
+        for k in range(nE):
+            rows += [r, r, r]; cols += [fcol(g, k, 0), fcol(g, k, 1), k]; vals += [1.0, 1.0, -1.0]
+            rlo.append(-np.inf); rhi.append(0.0); r += 1
+    if use_hits:
+        for k, hs in enumerate(edge_hits):
+            for b in hs:
+                rows += [r, r]; cols += [z0 + bid[b], k]; vals += [1.0, -1.0]
+                rlo.append(0.0); rhi.append(np.inf); r += 1
+
+    A = coo_matrix((vals, (rows, cols)), shape=(r, nvar)).tocsc()
+    lp = highspy.HighsLp()
+    lp.num_col_, lp.num_row_ = nvar, r
+    lp.col_cost_, lp.col_lower_, lp.col_upper_ = cost, np.zeros(nvar), ub
+    lp.row_lower_, lp.row_upper_ = np.array(rlo), np.array(rhi)
+    lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
+    lp.a_matrix_.start_, lp.a_matrix_.index_, lp.a_matrix_.value_ = A.indptr, A.indices, A.data
+    lp.integrality_ = [highspy.HighsVarType.kInteger] * nE + [highspy.HighsVarType.kContinuous] * (nvar - nE)
+    h = highspy.Highs()
+    h.setOptionValue("output_flag", False)
+    h.setOptionValue("time_limit", float(time_limit))
+    h.setOptionValue("mip_rel_gap", float(mip_gap))
+    h.passModel(lp)
+    h.run()
+    status = h.modelStatusToString(h.getModelStatus())
+    sol = np.asarray(h.getSolution().col_value)
+    if sol.size == 0:
+        return dict(chosen=[], length=np.nan, n_hit=None, status=status, gap=np.nan, objective=np.nan)
+    chosen = [k for k in range(nE) if sol[k] > 0.5]
+    hit = {b for k in chosen for b in (edge_hits[k] if edge_hits is not None else [])}
+    info = h.getInfo()
+    return dict(chosen=chosen, length=float(lengths[chosen].sum()), n_hit=len(hit), status=status,
+                gap=float(getattr(info, "mip_gap", np.nan)), objective=float(info.objective_function_value))
