@@ -1,9 +1,11 @@
 # Roadmap to a publishable paper (written 7 Oct 2026, week 1)
 
-What this document is: the plan from today to the finish line (24 Jan 2027), with what to do, how, who, and what
-could stop publication. It works inside the rules of `CLAUDE.md` and the gates in `docs/PLAN.md`; the evidence for
-every constraint below is in `research/notes/publication_constraints.md`. Every task names the result cell it fills
-(rule 3). Nothing here adds a fourth result.
+What this document is: the detailed plan from today to a submitted paper, with what to do, how, who, and what could
+stop publication. It follows the team's decision in `docs/PLAN.md` (PR #2, 5 Oct): **journal first (Environment and
+Planning B or CEUS)**, conferences optional. The evidence for every constraint is in
+`research/notes/publication_constraints.md`. Every task names the result cell it fills (CLAUDE.md rule 3); nothing
+here adds a fourth result. Section 2b reviews the 5 Oct methodology changes; section 7 lists decisions only the team
+can make.
 
 ---
 
@@ -22,20 +24,22 @@ claim (E, the public benchmark) is drafted in `CLAIMS.md` for the team to approv
 | Their four windows' data | No data licence (from Brelsford/SDI) | Use, cite, publish metrics; never re-host geometry (rule 5); ask SDI/Brelsford before printing window maps |
 | Indian map rules | Since Feb 2021 Indian entities need no approval to make and publish geospatial data (except a negative list of sensitive sites) | Keep maps at slum/ward scale; no national outline |
 | Ethics | Building-level "inside the road" layers could be misread as demolition lists | Publish aggregates only; frame as the cost of in-situ access; ethics statement |
-| Money and travel | KDD needs an in-person author in San Jose (US visa waits in India: 6.5–12 months) plus registration and an article fee; CUPUM papers need an author in Sydney (posters can be virtual) | Decide venues and presenters by end of October (section 5) |
+| Money and travel | The journal route (team decision) needs neither: EPB charges no fees. Conferences would: KDD needs an author in San Jose (US visa waits in India: 6.5–12 months) plus fees; CUPUM papers need an author in Sydney (posters can be virtual) | Add conferences only where travel is funded or virtual (section 5) |
 | arXiv preprint | First-time submitters need an endorser (since Jan 2026) | Mentor finds an endorser by December |
 
 **The five things that matter most now**
 1. **Train the DRL model on CapeTown1** (one run, ~60 core-hours, must start before week 7). Without it, R1 has no
    DRL plan on a window with structures, so "how many structures does the learned planner put inside the road?" stays
    unanswered. Budget allows it: ~185 of 280 DRL core-hours used.
-2. **Finish R3 on Kaggle, not the laptop** (full disk). Bengaluru: 417 slums left at k = 1, then all at k ≤ 2.
-   Then Freetown.
+2. **Fix the buffer rule, then redo R3 from scratch on Kaggle** (the laptop disk is full). The 92 finished slums
+   used centred buffers; the 5 Oct offset buffers change every hit count, so they must not be resumed into the same
+   file (section 2b). Then all 509 slums at k = 1 and k ≤ 2, then Freetown.
 3. **Exact answers everywhere they are cheap.** The new solver formulation proves R1 optima in minutes; use it for
    exact trade-off fronts (R2) on a sample of real blocks.
-4. **Residents and the data check** (R3 + data gate, week 6): convert structures to households, and check 3 slums
-   against imagery.
-5. **Fix venues and money early**: ACM Open status of RVCE, travel grants, and visa decision (section 5).
+4. **The imagery check** (R3 + data checkpoint, week 6): trace 3 slums and compare with the satellite footprints, so
+   reviewers cannot dismiss the structure counts. (Households: the team chose geometric displacement only; see 2b.)
+5. **Settle the open decisions in section 7** (buffer rule, claims wording, gates and freeze) and find an arXiv
+   endorser.
 
 ---
 
@@ -51,7 +55,7 @@ claim (E, the public benchmark) is drafted in `CLAIMS.md` for the team to approv
 | R1 · residents | not possible on the windows (no population data); report structures only, say so | — |
 | R2 · λ sweep | λ = 0, 1, 10, 100 on 91 Bengaluru slums at 5 widths | `results/r3/bengaluru_r3_blocks.csv` |
 | R2 · exact fronts on a sample | not started (now feasible) | — |
-| R3 · Bengaluru k = 1 | 92 of 509 slums | same CSV |
+| R3 · Bengaluru k = 1 | 92 of 509 slums, computed **before** the offset-buffer change (centred buffers) → preview only; recompute after the buffer decision | same CSV |
 | R3 · Bengaluru k ≤ 2 | code done (`--max-k 2`), not run | `scripts/r3_slums.py` |
 | R3 · Freetown | not started (download failed: full disk) | — |
 | R3 · residents in right-of-way | not started | — |
@@ -59,6 +63,31 @@ claim (E, the public benchmark) is drafted in `CLAIMS.md` for the team to approv
 
 We are in week 1, but much of the weeks 3–5 work is already done. Use the slack for the strengtheners in section 3,
 not for new results.
+
+## 2b. Review of the 5 Oct methodology changes (PR #2): please read before the next R3 run
+
+Tests pass on the merged code. Four points need a team decision; none was changed in this review.
+
+1. **Offset buffers: tie order.** `edge_displacement` picks, per candidate edge, the centred, left or right buffer
+   with the fewest buildings touched, but on a tie it prefers left, then right, over centred. On synthetic blocks
+   (8,125 candidate edges, 80–400 buildings) the centred road was among the best on 99 % of edges, yet an offset was
+   chosen on 59 % of those ties; an offset was strictly better on only 1 %. So most offsets come from the tie order,
+   not from fewer hits. Fix (one line): keep centred unless an offset is strictly better.
+2. **Offset buffers: method.** Each edge chooses its side independently, so consecutive edges of one road can jump
+   between sides, and maps draw the centreline while hits use the offset buffer. Choosing by raw intersection counts
+   also does not minimise hits under the ≥ 10 % / ≥ 50 % definitions. Recommendation: centred as the default (it is
+   what the claims describe), "best side per road" as a sensitivity (S9). Either way, record the buffer mode in every
+   results row and **rerun R3 from scratch** with one mode.
+3. **Network reach is always 1.0 here.** `network_reach_share` zeroes the planned edges and measures path length
+   from the road; every plan connects all terminals, so every row gets 1.0 (checked on synthetic blocks at
+   λ = 0, 10, 100). The 45 m straight-line emergency reach (`share_reach`) remains the informative access metric.
+4. **TLS certificate checks are switched off for the whole process** (`ssl._create_default_https_context =
+   ssl._create_unverified_context` in `src/data_loader.py`). Downloads could then be silently altered. Fix: use the
+   `certifi` CA bundle for the failing request (or set `SSL_CERT_FILE`) and remove the global switch.
+
+Also decided in PR #2: report geometric (structure) displacement only, because footprints do not match household
+counts. That is consistent with the audit, but claims B and C in `CLAIMS.md` still say "structures and residents" /
+"modelled residents": their wording must change with that decision (team sign-off, rule 1).
 
 ---
 
@@ -78,7 +107,7 @@ Strengtheners, ranked by value for effort:
 | S1 | DRL plan on CapeTown1 scored for structures | R1 | Only way to compare learned vs Steiner on displacement | 2 Kaggle sessions |
 | S2 | Proven optima at 3/4/6 m on all windows: done for shortest (seconds). Fewest-structures is the hard case: 15 min leaves 20–42 % gaps; only CapeTown2 at 4 m is proven (Kaggle, 10 h) | R1 | "Is your baseline weak?" is the first question | done / see below |
 | S3 | Exact fronts (ε-constraint: min length s.t. ≤ H structures) on ~200 sampled Bengaluru blocks; heuristic gap per block | R2 | Turns "our heuristic" into "within X % of optimal" | 1–2 weeks |
-| S4 | Households/residents next to structures (KSDB 2011 households allocated by footprint area; WorldPop as cross-check); "affected" ≠ "relocated" (rule 7) | R3 | Footprints are not households (≈ 4 households per footprint) | 1 week |
+| S4 | *Optional (team chose structures only, 5 Oct):* a households range as context (KSDB 2011 households allocated by footprint area; WorldPop cross-check); "affected" ≠ "relocated" (rule 7) | R3 | Reviewers will ask what a structure means in people (≈ 4 households per footprint) | 1 week |
 | S5 | Imagery check of 3 slums + footprint-source sensitivity (Google vs Microsoft footprints; traced footprints) | R3 / data gate | ML footprints merge shack roofs | 2–3 person-days |
 | S6 | Width standards tied to sources: 3 m, 3.7 m, 4 m (Cape Town by-law s.12), 6 m (NBC 2016, primary text still to read), 6.1 m (IFC 503.2.1) | R3 | Makes the width curve a policy result | done in code; cite |
 | S7 | k ≤ 2 vs k = 1 (Soman et al.'s target vs full frontage) | R3 | Direct comparison with prior targets | Kaggle hours |
@@ -94,13 +123,15 @@ is never on the critical path.
 
 ## 4. Week-by-week plan
 
-Week 1 starts Mon 5 Oct 2026. Gates are evaluated with `/gate <name>` and are not softened.
+Week 1 starts Mon 5 Oct 2026. The journal plan in `PLAN.md` no longer lists the gates; until the team decides
+(section 7), the old gates are kept below as internal checkpoints, evaluated with `/gate <name>`. A journal has no
+deadline, so the dates are milestones the team sets for itself; the 24 Jan freeze is the one in `CLAUDE.md`.
 
 | Week (dates) | Tasks → cell | Output | Gate |
 |---|---|---|---|
 | **1** (5–11 Oct) | Exact re-run of R1 at 3/4/6 m (R1) ✓; file Kaggle R1 run as cross-check ✓; DRL seeds 1–2 resume (R1); team reads this roadmap; mentor actions M1–M4 (section 5) | `results/r1/`, docs | — |
 | **2** (12–18 Oct) | **Start DRL CapeTown1, session 1** (R1-3); build `kaggle_r3` notebook and run remaining Bengaluru slums at k = 1 (R3); Scopus/WoS search in the RVCE library (novelty gate); placeholder abstract with XX if not yet written; follow up the SDI/Brelsford emails | DRL checkpoint; R3 CSV | **Novelty gate** (wk 2) |
-| **3** (19–25 Oct) | CapeTown1 session 2 + plan export → structures hit by DRL (R1); Bengaluru k ≤ 2 (R3); residents allocation (R3); exact ε-fronts on the 3 windows with structures (R2) | R1 table complete | — |
+| **3** (19–25 Oct) | CapeTown1 session 2 + plan export → structures hit by DRL (R1); Bengaluru k ≤ 2 (R3); exact ε-fronts on the 3 windows with structures (R2) | R1 table complete | — |
 | **4** (26 Oct–1 Nov) | Freetown pull + k = 1 and k ≤ 2 on Kaggle (R3); stratified block sample + exact fronts (R2); imagery check, slums 1–2 (data gate) | R2 sample CSV | Decide venues + presenters (sec. 5) |
 | **5** (2–8 Nov) | Fronts on Epworth_Before (gate requirement); clearance baseline on Bengaluru blocks (R1/R2); imagery check, slum 3 | | **Pipeline gate** (wk 5) |
 | **6** (9–15 Nov) | Data-gate evidence: imagery vs VIDA counts, merged roofs, households; decide Bengaluru = primary or sensitivity case (R3) | `docs/DATA.md` update | **Data gate** (wk 6) |
@@ -140,7 +171,7 @@ Week 1 starts Mon 5 Oct 2026. Gates are evaluated with `/gate <name>` and are no
   H = H*, …, hits of the shortest plan (ε-constraint) with `solve_group_steiner`; compare with the λ-sweep front.
 - Report per-block gap of the heuristic front and the share of blocks solved to optimality.
 
-**S4 · residents**
+**S4 · households range (optional)**
 - Allocate each slum's KSDB 2011 households to its footprints by area; households in the right-of-way = sum over hit
   footprints. Cross-check with WorldPop 100 m (CC BY 4.0). State clearly: 2011 counts, 2023–24 buildings.
 
@@ -153,28 +184,28 @@ Week 1 starts Mon 5 Oct 2026. Gates are evaluated with `/gate <name>` and are no
 
 ## 5. Publication plan
 
-**Recommended path** (no travel needed for the core outputs, travel only where funded):
-1. **24 Jan: arXiv preprint** of the frozen paper (claims timestamped; needs an endorser) + public code + ODbL
-   benchmark with a Zenodo DOI.
-2. **12 Feb: CUPUM 2027** (confirmed). Conference paper if one author can travel to Sydney (check Australian
-   visitor-visa processing times when deciding; fees are announced in Feb), otherwise the poster track (virtual
-   presentation allowed).
-3. **~8 Feb: KDD 2027 Datasets & Benchmarks**: only if (a) a presenting author holds or can obtain a US visa in time
-   (book an appointment in October; waits are 6.5–12 months), and (b) registration at the standard rate and the
-   article fee ($500/$750, possibly 50 % off for India, $0 if RVCE is in ACM Open) are funded.
-4. **Journal extension (no fees, no travel):** Environment and Planning B (no fees; Urban Data/Code article for the
-   benchmark) or CEUS (subscription route has no fee).
-5. **Optional early feedback:** an AAAI-27 workshop (20 Nov; Canada visa ~1 month) if a matching workshop is listed.
-   Later: NeurIPS 2027 E&D (~May, Europe), which welcomes negative and reproduction results.
+**Path, following the team's journal-first decision** (no travel or fees needed for the core outputs):
+1. **Journal (primary): Environment and Planning B: Urban Analytics and City Science** (no fees; double-anonymised;
+   original manuscripts about 8,000 words, each figure or table counting 250–500 words; an *Urban Data/Code* article
+   of 3,000 words can describe the benchmark separately). Alternative: **CEUS** (free subscription route; median about
+   169 days to acceptance). Submit when the paper is ready; the internal freeze stays 24 Jan.
+2. **arXiv preprint** at freeze, to timestamp the claims (needs an endorser; check the journal's preprint policy).
+3. **Optional conference visibility:** CUPUM 2027 (12 Feb): poster (virtual presentation allowed), or a conference
+   paper if someone can travel to Sydney (check Australian visa times; fees are announced in Feb). NeurIPS 2027
+   Evaluations & Datasets (about May, Europe) suits the benchmark and the reproduction results. An AAAI-27 workshop
+   (20 Nov; Canada visa about 1 month) only if a matching workshop is listed.
+4. **Not recommended: KDD 2027 D&B.** It needs an author in San Jose at the standard registration rate (US visa
+   appointments in India: 6.5–12 months) and an article fee unless RVCE is in ACM Open.
 
 **Mentor actions (please start this month)**
-- **M1:** check whether RVCE is in ACM Open (the participants list); if not, ask about funding for one article fee.
+- **M1:** only if an ACM venue is added later: check whether RVCE is in ACM Open (the participants list).
 - **M2:** find an arXiv endorser (any faculty member with arXiv papers in cs.* or physics.soc-ph).
-- **M3:** travel funding: RVCE, ACM India–IARCS travel grants; decide who would present where.
+- **M3:** only if an in-person conference is added: travel funding (RVCE; ACM India–IARCS travel grants).
 - **M4:** approve the ethics approach (aggregated release) and, if possible, one contact with a residents'
   organisation or urban-research institute for feedback (needed anyway for IJCAI AI4SG).
 
 **Paper package checklist**
+- [ ] Format: EPB original manuscript (about 8,000 words incl. figures) as the main text; an 8-page ACM cut only if a conference is chosen
 - [ ] Claims only in `CLAIMS.md` wording; no forbidden phrases; must-cite list complete (incl. 7 Oct additions)
 - [ ] Every number from a script + commit (a table in the appendix maps figure → script → commit)
 - [ ] "Structures affected" vs "households relocated" kept distinct (rule 7)
@@ -210,10 +241,14 @@ Week 1 starts Mon 5 Oct 2026. Gates are evaluated with `/gate <name>` and are no
 | Headline "hit" definition | Report two levels: *affected* (any overlap) and *largely inside* (≥ 50 % of footprint); ≥ 10 % in sensitivity | week 3 |
 | Start CapeTown1 DRL now | Yes: fills R1's missing displacement comparison, fits the compute cap | week 2 |
 | R3 location | Kaggle notebook (and free the laptop disk anyway) | week 2 |
-| Venues and presenter | Section 5 path; KDD only with a visa plan | end of Oct |
+| Conference add-ons to the journal | CUPUM poster (virtual) if wanted; no KDD | end of Oct |
 | Claim E | Approve after the benchmark DOI exists | week 13 |
 | Release granularity | Instances + evaluator public; per-slum results only aggregated; no per-building hit flags | week 12 |
 | Monrovia | Only after Bengaluru + Freetown are complete | week 11 |
+| Offset-buffer default and tie order (2b, points 1–2) | Centred default, offset only when strictly better; "best side per road" as a sensitivity; buffer mode recorded per row | before the next R3 run |
+| Claims B/C wording after "geometric displacement only" (2b) | Replace "structures and residents" / "modelled residents" with structure counts, or keep a households range as context | week 3 |
+| Gates and the 24 Jan freeze vs the journal plan | Keep 24 Jan as the internal freeze and the week-7 DRL cutoff (CLAUDE.md rule 6); keep the gates as checkpoints; update CLAUDE.md (rule 4 and the finish line) to match the journal plan | week 2 |
+| TLS fix in `data_loader.py` (2b, point 4) | certifi bundle instead of the global switch | week 2 |
 
 ---
 
