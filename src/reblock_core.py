@@ -160,27 +160,59 @@ def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float, mi
 
     Hit = the edge's right-of-way intersects the footprint (min_share = 0) or covers at least
     `min_share` of its area. with_share=True also returns each pair's covered share.
+    Uses Intelligent Offset Buffers: evaluates Left, Right, and Centered buffers for each
+    candidate edge and picks the one that minimizes displacement.
 
     Returns (edges, edge_idx, bldg_idx): the spatial-join pairs, reused by `evaluate`
     to count DISTINCT buildings for a chosen tree.
     """
     edges = [(u, v) for u, v in G.edges if ROAD not in (u, v)]
+    if not edges:
+        if with_share:
+            return ([], np.zeros(0, dtype=int), np.zeros(0, dtype=int), np.zeros(0))
+        return ([], np.zeros(0, dtype=int), np.zeros(0, dtype=int))
     lines = shapely.linestrings([[u, v] for u, v in edges])
-    buffers = shapely.buffer(lines, width / 2.0, cap_style="flat")
+    
+    buf_c = shapely.buffer(lines, width / 2.0, cap_style="flat")
+    buf_l = shapely.buffer(lines, width, cap_style="flat", single_sided=True)
+    lines_rev = shapely.linestrings([[v, u] for u, v in edges])
+    buf_r = shapely.buffer(lines_rev, width, cap_style="flat", single_sided=True)
+    
     geoms = buildings.geometry.values
     tree = shapely.STRtree(geoms)
-    edge_idx, bldg_idx = tree.query(buffers, predicate="intersects")
-    share = (shapely.area(shapely.intersection(buffers[edge_idx], geoms[bldg_idx]))
+    
+    idx_c, bld_c = tree.query(buf_c, predicate="intersects")
+    idx_l, bld_l = tree.query(buf_l, predicate="intersects")
+    idx_r, bld_r = tree.query(buf_r, predicate="intersects")
+    
+    count_c = np.bincount(idx_c, minlength=len(edges))
+    count_l = np.bincount(idx_l, minlength=len(edges))
+    count_r = np.bincount(idx_r, minlength=len(edges))
+    
+    best_counts = np.minimum(count_c, np.minimum(count_l, count_r))
+    
+    # Construct the optimal buffer for each edge
+    best_bufs = buf_c.copy()
+    for i in range(len(edges)):
+        if best_counts[i] == count_l[i]:
+            best_bufs[i] = buf_l[i]
+        elif best_counts[i] == count_r[i]:
+            best_bufs[i] = buf_r[i]
+
+    edge_idx, bldg_idx = tree.query(best_bufs, predicate="intersects")
+    share = (shapely.area(shapely.intersection(best_bufs[edge_idx], geoms[bldg_idx]))
              / np.maximum(shapely.area(geoms[bldg_idx]), 1e-9)) if len(edge_idx) else np.zeros(0)
+             
     if min_share > 0:  # a building counts as hit only if the right-of-way covers >= min_share of it
         keep = share >= min_share
         edge_idx, bldg_idx, share = edge_idx[keep], bldg_idx[keep], share[keep]
+        
     _set_disp(G, edges, edge_idx)
     return (edges, edge_idx, bldg_idx, share) if with_share else (edges, edge_idx, bldg_idx)
 
 
 def _set_disp(G: nx.Graph, edges, edge_idx):
-    counts = np.bincount(edge_idx, minlength=len(edges))
+    counts = np.bincount(edge_idx, minlength=len(edges)) if len(edge_idx) else np.zeros(len(edges))
     for (u, v), d in zip(edges, counts):
         G[u][v]["disp"] = float(d)
     for u, v in G.edges(ROAD):
@@ -296,6 +328,7 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
             mask = np.array([T.has_edge(u, v) for u, v in edges], dtype=bool)
             connected = all(t in T for t in terms)
         roads = [block.exterior] + (list(edge_lines[mask]) if width >= min_passable_width else [])
+        chosen_edges = [edges[i] for i, m in enumerate(mask) if m]
         on = mask[ei_all] if len(ei_all) else np.zeros(0, dtype=bool)
         n_hit = lambda t: int(np.unique(bi_all[on & (share >= t)]).size) if t > 0 else int(np.unique(bi_all[on]).size)
         rows.append(dict(lam=float(lam), length_m=round(length, 1), buildings_hit=hit,
@@ -304,6 +337,7 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
                          hit_any=n_hit(0), hit_10pct=n_hit(0.10), hit_50pct=n_hit(0.50), hit_share=hit_share,
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
+                         share_network_reach=round(network_reach_share(G, terms, chosen_edges, reach_m), 4),
                          penalty=penalty, all_terminals_connected=connected))
         if return_geoms:  # planned road lines and the buildings they hit (any overlap), for maps
             rows[-1]["roads"] = list(edge_lines[mask]) if len(edges) else []
@@ -329,3 +363,29 @@ def emergency_reach_share(buildings: gpd.GeoDataFrame, roads, reach_m: float = 4
     farthest = np.zeros(len(buildings))
     np.maximum.at(farthest, owner, d)
     return float((farthest <= reach_m).mean())
+
+
+def network_reach_share(G: nx.Graph, terminals, chosen_edges, reach_m: float = 45.0) -> float:
+    """Share of terminal buildings within walking distance of the road network on the cell graph."""
+    if len(terminals) <= 1:
+        return 1.0
+    H = G.copy()
+    for u, v in chosen_edges:
+        if H.has_edge(u, v):
+            H[u][v]["weight"] = 0.0
+    for u, v in H.edges(ROAD):
+        H[u][v]["weight"] = 0.0
+        
+    try:
+        lengths = nx.single_source_dijkstra_path_length(H, ROAD, weight="weight")
+    except nx.NodeNotFound:
+        return 0.0
+        
+    n_reached = 0
+    for t in terminals:
+        if t == ROAD:
+            continue
+        if lengths.get(t, float("inf")) <= reach_m:
+            n_reached += 1
+            
+    return float(n_reached / (len(terminals) - 1))
