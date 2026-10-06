@@ -95,7 +95,7 @@ counts. That is consistent with the audit, but claims B and C in `CLAIMS.md` sti
 
 The paper's argument, with placeholders to fill (every XX comes from a script + commit, rule 2):
 > At w = 4 m, giving every structure street frontage in Bengaluru's XX notified slums needs XX km of new road and
-> puts XX structures (about XX households) inside the right-of-way; routing around structures avoids XX % of them
+> puts XX structures inside the right-of-way; routing around structures avoids XX % of them
 > for XX % more road. At 6 m, the Indian fire-access width, the count rises to XX. On the four benchmark windows the
 > learned planner builds XX× more road than the proven-shortest network, buys XX % shorter trips, and puts XX
 > structures inside the road where the fewest-structures plan puts XX.
@@ -114,7 +114,7 @@ Strengtheners, ranked by value for effort:
 | S8 | Freetown at the same widths, set against Soman et al.'s "several additional hundreds of kilometers" (read their Figs 8b/9b for km) | R3 | Extends the closest prior art on its own city | 1–2 weeks |
 | S9 | Sensitivity: hit definition (any / ≥ 10 % / ≥ 50 %), road offset, street definition (drivable vs all OSM ways) | R2/R3 | Robustness of the headline numbers | days (Kaggle) |
 | S10 | Clearance-weighted baseline on Bengaluru blocks | R1/R2 | Completes the baseline set where it is meaningful | 1 day |
-| S11 | Public benchmark (instances + evaluator + datasheet + Croissant + DOI) | R3 → claim E | Needed for KDD D&B / NeurIPS E&D | 1–2 weeks |
+| S11 | Public benchmark (instances + evaluator + datasheet + Croissant + DOI) | R3 → claim E | Needed for an EPB Urban Data/Code article and NeurIPS E&D | 1–2 weeks |
 
 Cut order if time runs short (from `PLAN.md`): cut widths before cities; cut S9 variants before S4/S5; Monrovia
 is never on the critical path.
@@ -130,18 +130,18 @@ deadline, so the dates are milestones the team sets for itself; the 24 Jan freez
 | Week (dates) | Tasks → cell | Output | Gate |
 |---|---|---|---|
 | **1** (5–11 Oct) | Exact re-run of R1 at 3/4/6 m (R1) ✓; file Kaggle R1 run as cross-check ✓; DRL seeds 1–2 resume (R1); team reads this roadmap; mentor actions M1–M4 (section 5) | `results/r1/`, docs | — |
-| **2** (12–18 Oct) | **Start DRL CapeTown1, session 1** (R1-3); build `kaggle_r3` notebook and run remaining Bengaluru slums at k = 1 (R3); Scopus/WoS search in the RVCE library (novelty gate); placeholder abstract with XX if not yet written; follow up the SDI/Brelsford emails | DRL checkpoint; R3 CSV | **Novelty gate** (wk 2) |
+| **2** (12–18 Oct) | **Start DRL CapeTown1, session 1** (R1-3); team decides the buffer rule (section 2b), then build the `kaggle_r3` notebook and rerun **all** Bengaluru slums at k = 1 into a fresh CSV (R3); Scopus/WoS search in the RVCE library (novelty gate); placeholder abstract with XX if not yet written; follow up the SDI/Brelsford emails | DRL checkpoint; R3 CSV | **Novelty gate** (wk 2) |
 | **3** (19–25 Oct) | CapeTown1 session 2 + plan export → structures hit by DRL (R1); Bengaluru k ≤ 2 (R3); exact ε-fronts on the 3 windows with structures (R2) | R1 table complete | — |
-| **4** (26 Oct–1 Nov) | Freetown pull + k = 1 and k ≤ 2 on Kaggle (R3); stratified block sample + exact fronts (R2); imagery check, slums 1–2 (data gate) | R2 sample CSV | Decide venues + presenters (sec. 5) |
+| **4** (26 Oct–1 Nov) | Freetown pull + k = 1 and k ≤ 2 on Kaggle (R3); stratified block sample + exact fronts (R2); imagery check, slums 1–2 (data gate) | R2 sample CSV | Decide conference add-ons (sec. 5) |
 | **5** (2–8 Nov) | Fronts on Epworth_Before (gate requirement); clearance baseline on Bengaluru blocks (R1/R2); imagery check, slum 3 | | **Pipeline gate** (wk 5) |
-| **6** (9–15 Nov) | Data-gate evidence: imagery vs VIDA counts, merged roofs, households; decide Bengaluru = primary or sensitivity case (R3) | `docs/DATA.md` update | **Data gate** (wk 6) |
+| **6** (9–15 Nov) | Data-gate evidence: imagery vs VIDA counts and merged roofs; decide Bengaluru = primary or sensitivity case (R3) | `docs/DATA.md` update | **Data gate** (wk 6) |
 | **7** (16–22 Nov) | No DRL run may start after this week; AAAI-27 workshop paper (due 20 Nov) only if a matching workshop is listed | 4-page cut (optional) | **RL gate** (wk 7) |
 | **8** (23–29 Nov) | R1 table and R2 fronts final; all figures drafted; related work written (must-cite list) | figures in `reports/` | **Midpoint gate** |
 | **9–11** (30 Nov–20 Dec) | R3 final: 5 widths × k ≤ 2 / k = 1 × Bengaluru + Freetown; sensitivities S9; exact-optimum sample; Freetown vs Soman | `results/r3/` final | cut widths before cities |
-| **12–13** (21 Dec–3 Jan) | Full draft (8-page ACM two-column); 4-page cut; benchmark packaged (ODbL, datasheet, Croissant, Zenodo DOI); arXiv endorser confirmed | draft PDF | WWW workshop (4 Jan) if matching |
+| **12–13** (21 Dec–3 Jan) | Full draft in EPB format (about 8,000 words); a short conference cut only if one is added; benchmark packaged (ODbL, datasheet, Croissant, Zenodo DOI); arXiv endorser confirmed | draft PDF | WWW workshop (4 Jan) if matching |
 | **14–15** (4–17 Jan) | Faculty review and revision; ethics statement; reproducibility check from a clean clone | revised draft | IJCAI AI4SG only with a written partner |
 | **16** (18–24 Jan) | **Freeze**; code + data public; arXiv preprint; CUPUM paper/poster drafted | frozen PDF, DOI | finish line |
-| after | KDD D&B Feb cycle (~8 Feb, only if section 5 says yes) · CUPUM (12 Feb) · NeurIPS E&D (~May) · journal extension (EPB or CEUS) | | |
+| after | Journal submission (EPB, or CEUS) when the draft is ready · optional CUPUM poster (12 Feb, virtual) · optional NeurIPS E&D (~May) | | |
 
 ### How to do the main tasks
 
@@ -156,7 +156,8 @@ deadline, so the dates are milestones the team sets for itself; the 24 Jan freez
 **R3 on Kaggle** (to build in week 2; mirrors the R1 notebook)
 - Embed `src/` and `scripts/r3_slums.py`; download the BBMP slum polygons from OpenCity; read VIDA by bounding box
   with DuckDB; attach the cached Bengaluru street network as a private Kaggle dataset (avoids Overpass limits).
-- Run slums in parallel (4 cores), resumable (the script already skips finished slums), 11 h per session.
+- Run slums in parallel (4 cores), resumable (the script already skips finished slums), 11 h per session. Start a
+  fresh CSV after the buffer decision and record the buffer mode in every row, so no file mixes two methods.
 - Same notebook with Freetown settings (VIDA `country_iso=SLE`, OSM streets, Million Neighborhoods blocks for
   comparison).
 
