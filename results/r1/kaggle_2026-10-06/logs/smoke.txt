@@ -1,0 +1,4 @@
+CapeTown1: 74 candidate edges, 15 landlocked places, 16.33 m/unit (fit rms 0.13 m)
+   steiner_length   w=4.0: NR  14  AD 2.551  SC 2.67     43.8 m (conn   43.8 m)  hit 17/34  reach 1.0  Optimal
+   steiner_min_hit  w=4.0: NR  13  AD 2.469  SC 3.09     50.2 m (conn   50.2 m)  hit 13/34  reach 1.0  Optimal
+wrote /tmp/smoke.csv

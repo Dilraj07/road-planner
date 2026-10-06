@@ -37,7 +37,7 @@ this notebook's previous version. Then *Save Version* again. It finds the checkp
 
 CONFIG = """# ---- settings: change these only ----
 SLUM = "Epworth_Demo"         # Epworth_Demo | CapeTown1 | CapeTown2 | india  (start with Epworth_Demo)
-CFG = "demo"                  # demo for Epworth (see docs/TRAINING_LAPTOP.md before other windows)
+CFG = "demo"                  # demo for Epworth_Demo, capetown1 for CapeTown1 (the repo's own configs)
 SEED = 0                      # plan: seed 0 first, then 1 and 2 on Epworth
 TIME_BUDGET_HOURS = 11.0      # whole notebook; Kaggle hard limit is 12 h
 EXPORT_RESERVE_MIN = 20       # stop training this long before the budget to export + save
@@ -120,6 +120,13 @@ if not os.path.isdir(os.path.join(REPO, ".git")):
 sh(f"git -C {REPO} checkout -q -f {COMMIT}")        # -f: reset any earlier edits, then patch fresh
 sh(f"git -C {REPO} apply /tmp/rb_tools/tsinghua_fixes.patch")
 shutil.copy("/tmp/rb_tools/smoke.yaml", os.path.join(REPO, "road_planning/cfg/smoke.yaml"))
+# checkpoint every iteration (capetown1.yaml saves every 10) so a session cut-off loses at most one
+# iteration on resume; this changes only how often weights are saved, not the training itself
+import re as _re
+_cfg = os.path.join(REPO, "road_planning/cfg", CFG + ".yaml")
+if os.path.exists(_cfg):
+    _txt = open(_cfg).read()
+    open(_cfg, "w").write(_re.sub(r"(?m)^save_model_interval:.*$", "save_model_interval: 1", _txt))
 assert os.path.exists(os.path.join(REPO, f"data/{SLUM}.mg")), f"no data/{SLUM}.mg - check SLUM spelling"
 
 # install only what the training code imports and the image lacks

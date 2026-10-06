@@ -3,6 +3,11 @@
 Week 1 starts Monday 5 Oct 2026. In week 0, draft the paper abstract with XX placeholders for every
 number — every task afterwards fills a placeholder or is out of scope.
 
+**Re-baselined 7 Oct 2026 (week 1):** most pipeline items of weeks 3–5 are already done (real-data loader,
+distinct-building penalty, 45 m reach, R1 adapter, exact solver with proven R1 optima, 92 Bengaluru slums). The
+week-by-week tasks, venue strategy and publication constraints now live in `docs/ROADMAP.md`. The gates and pivots
+below are unchanged.
+
 | Weeks (dates) | Deliverable | Gate → pivot if it fails |
 |---|---|---|
 | 0 (30 Sep–4 Oct) | AAAI-27 Undergraduate Consortium applications (closes **5 Oct**); emails to SDI (info@sdinet.org), Brelsford group, SCIP-Jack maintainer; placeholder abstract | — |
@@ -29,12 +34,13 @@ CUPUM, NeurIPS 2027 Evaluations & Datasets (~May 2027). Cannot release a dataset
 ## Venues (confirmed vs estimate)
 | Venue | Deadline | Status |
 |---|---|---|
-| AAAI-27 Undergraduate Consortium | 5 Oct 2026 | confirmed (individual application) |
+| AAAI-27 Undergraduate Consortium | 5 Oct 2026 | closed |
+| AAAI-27 workshops (Montréal, 22–23 Feb) | 20 Nov 2026 | confirmed generic date; workshop list not yet found; Canada visa ~1 month |
 | WWW 2027 workshops | 4 Jan 2027 | confirmed; list not out |
 | IJCAI-27 AI for Social Good | ~12/19 Jan 2027 | estimate; needs stakeholder partner |
 | ICLR 2027 workshops | late Jan–early Feb 2027 | estimate; non-archival |
-| KDD 2027 Datasets & Benchmarks (Feb cycle) | ~1 Feb abstract / ~8 Feb paper | cycle confirmed, date estimate |
-| **CUPUM 2027** | **12 Feb 2027** | **confirmed** |
+| KDD 2027 Datasets & Benchmarks (Feb cycle) | ~1 Feb abstract / ~8 Feb paper | cycle confirmed, date estimate; needs an author in San Jose (US visa wait 6.5–12 months), standard registration, APC $500/$750 unless RVCE is in ACM Open |
+| **CUPUM 2027** | **12 Feb 2027** | **confirmed**; papers need an author in Sydney, posters may be virtual |
 | ACM COMPASS 2027 | ~mid/late Mar 2027 | estimate |
 | NeurIPS 2027 Evaluations & Datasets | ~4/6 May 2027 | estimate; welcomes negative results |
 | Environment and Planning B (incl. Urban Data/Code) | rolling | no fees |

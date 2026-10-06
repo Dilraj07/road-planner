@@ -1,0 +1,9 @@
+window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m,note
+CapeTown2,steiner_length,4.0,31,3.719733790849273,6.375655412246189,0,31,104.7,104.7,62.04,16.677,0.25,Time limit reached,0.1434,36000.3,35,59,1.0,
+CapeTown2,steiner_clearance,4.0,31,3.719733790849273,6.375655412246189,0,31,104.7,104.7,62.04,16.677,0.25,Time limit reached,0.1434,36000.3,35,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,4.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,
+CapeTown2,steiner_min_hit,4.0,32,3.1480548125140206,7.119373634429881,0,32,115.6,115.6,52.5,16.677,0.25,Optimal,0.0,828.8,25,59,1.0,
+india,steiner_length,4.0,29,3.6307389877836553,6.908018431491749,0,29,66.8,66.8,34.95,9.626,0.03,Time limit reached,0.1588,36000.1,54,88,1.0,
+india,steiner_clearance,4.0,29,3.6307389877836553,6.908018431491749,0,29,66.8,66.8,34.95,9.626,0.03,Time limit reached,0.1588,36000.1,54,88,1.0,zero clearance on every edge: equals steiner_length
+india,drl_paper_reported,4.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,
+india,steiner_min_hit,4.0,30,3.5299253466328233,8.567306779693569,0,30,82.4,82.4,33.98,9.626,0.03,Time limit reached,0.1431,36000.4,35,88,1.0,

@@ -6,9 +6,14 @@ Problem: choose edges so that every group (e.g. a landlocked parcel's vertex set
 vertex connected to the existing road (`roots`), minimising  sum(length) + lam * |buildings hit|,
 where a building is hit if any chosen edge's right-of-way touches it (`edge_hits[k]` = its ids).
 
-Formulation (multi-commodity flow, whose LP relaxation matches the directed-cut bound): all root
-vertices are contracted into one source; commodity g carries one unit from the source to any vertex
-of group g; f^g_uv + f^g_vu <= y_k on every edge;  z_b >= y_k for every building b hit by edge k.
+Formulation (bidirected multi-commodity flow, whose LP relaxation matches the directed-cut bound): all
+root vertices are contracted into one source; each edge k gets two arc variables a_uv + a_vu <= y_k;
+commodity g carries one unit from the source to any vertex of group g with f^g_uv <= a_uv;
+z_b >= y_k for every building b hit by edge k. (The undirected variant f^g_uv + f^g_vu <= y_k has the
+weaker undirected-cut bound: on the R1 windows it left 14-16 % gaps after 10 h on the shortest network, which
+the bidirected form proves optimal in seconds. With a large lam the structure count dominates and neither bound is
+tight (15 min on 2 threads: bidirected gaps 20 % / 42 % vs undirected 26 % / 46 % on CapeTown2 / india);
+`directed=False` keeps the undirected form to reproduce the 6 Oct Kaggle run.)
 Sized for the R1 windows and blocks of a few hundred edges. Status and gap are returned so a
 time-limited, non-optimal solve is visible rather than silent.
 """
@@ -18,7 +23,8 @@ import numpy as np
 
 
 def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
-                        time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0):
+                        time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0,
+                        directed: bool = True):
     import highspy
     from scipy.sparse import coo_matrix
 
@@ -37,8 +43,10 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     buildings = sorted({b for hs in edge_hits for b in hs}) if use_hits else []
     bid = {b: i for i, b in enumerate(buildings)}
 
-    # columns: y[k] | f[g, k, dir] | x[g, member] | z[b]
-    f0 = nE
+    # columns: y[k] | a[k, dir] (directed only) | f[g, k, dir] | x[g, member] | z[b]
+    a0 = nE
+    acol = lambda k, d: a0 + 2 * k + d
+    f0 = a0 + (2 * nE if directed else 0)
     fcol = lambda g, k, d: f0 + (g * nE + k) * 2 + d
     members = [[nid[key(v)] for v in grp if key(v) in nid] for grp in groups]
     x_start = np.cumsum([0] + [len(m) for m in members])
@@ -64,9 +72,17 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
         for j in range(len(members[g])):
             rows.append(r); cols.append(x0 + x_start[g] + j); vals.append(1.0)
         rlo.append(1.0); rhi.append(1.0); r += 1
-        # capacity: f^g_uv + f^g_vu - y_k <= 0
         for k in range(nE):
-            rows += [r, r, r]; cols += [fcol(g, k, 0), fcol(g, k, 1), k]; vals += [1.0, 1.0, -1.0]
+            if directed:     # capacity per direction: f^g_uv - a_uv <= 0
+                for d in (0, 1):
+                    rows += [r, r]; cols += [fcol(g, k, d), acol(k, d)]; vals += [1.0, -1.0]
+                    rlo.append(-np.inf); rhi.append(0.0); r += 1
+            else:            # undirected capacity: f^g_uv + f^g_vu - y_k <= 0
+                rows += [r, r, r]; cols += [fcol(g, k, 0), fcol(g, k, 1), k]; vals += [1.0, 1.0, -1.0]
+                rlo.append(-np.inf); rhi.append(0.0); r += 1
+    if directed:             # each chosen edge is used in at most one direction: a_uv + a_vu - y_k <= 0
+        for k in range(nE):
+            rows += [r, r, r]; cols += [acol(k, 0), acol(k, 1), k]; vals += [1.0, 1.0, -1.0]
             rlo.append(-np.inf); rhi.append(0.0); r += 1
     if use_hits:
         for k, hs in enumerate(edge_hits):

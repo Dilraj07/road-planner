@@ -1,0 +1,2 @@
+window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m
+CapeTown2,steiner_min_hit,4.0,32,3.1480548125140206,7.119373634429881,0,32,115.6,115.6,52.5,16.677,0.25,Optimal,0.0,828.8,25,59,1.0

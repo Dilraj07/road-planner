@@ -11,7 +11,7 @@ For each window (.mg graph shipped with Zheng et al. 2023, plus its .shp in metr
       - steiner_min_hit:  fewest structures inside the w-metre right-of-way, then minimum length
   * scores every plan with the Tsinghua MyGraph code itself (NR, AD, SC exactly as the paper defines
     them) plus our metrics: structures in the right-of-way and the 45 m emergency-reach share
-  * adds the DRL rerun's plan (results/drl/<window>_demo_seed*/plans/*ckpt-best/plan_edges.csv) when
+  * adds the DRL rerun's plan (results/drl/<window>_<cfg>_seed*/plans/*ckpt-best/plan_edges.csv) when
     present, and the paper's reported DRL-GNN numbers.
 Structures = the window's place polygons for CapeTown1/2 and india (each place ~ one structure);
 Epworth places are plots, so structure metrics are left empty there.
@@ -133,6 +133,9 @@ def main():
     ap.add_argument("--methods", nargs="+", default=["length", "clearance", "min_hit", "drl", "paper"],
                     choices=["length", "clearance", "min_hit", "drl", "paper"])
     ap.add_argument("--threads", type=int, default=0, help="HiGHS threads (0 = HiGHS default)")
+    ap.add_argument("--min-hit-formulation", choices=["directed", "undirected"], default="directed",
+                    help="fewest-structures solves; 'undirected' reproduces the 6 Oct Kaggle run (shortest and "
+                         "clearance always use the bidirected form)")
     a = ap.parse_args()
     import_tsinghua(a.repo)
     rows = []
@@ -177,6 +180,7 @@ def main():
 
         solve = lambda L, **kw: solve_group_steiner([e.nodes for e in cand], L, roots, groups,
                                                     time_limit=a.time_limit, threads=a.threads, **kw)
+        min_hit_directed = a.min_hit_formulation == "directed"
         if {"length", "clearance"} & set(a.methods):            # length-only optimum does not depend on width
             t0 = time.time()
             sol_len = solve(lengths_m)
@@ -198,10 +202,10 @@ def main():
                 score("steiner_clearance", [xy[k] for k in sol_clr["chosen"]], False, w, clr_extra)
             if has_struct and "min_hit" in a.methods:
                 t0 = time.time()
-                sol = solve(lengths_m, lam=sum(lengths_m) + 1.0, edge_hits=hits)
+                sol = solve(lengths_m, lam=sum(lengths_m) + 1.0, edge_hits=hits, directed=min_hit_directed)
                 score("steiner_min_hit", [xy[k] for k in sol["chosen"]], False, w,
                       dict(status=sol["status"], gap=round(sol["gap"], 4), solve_s=round(time.time() - t0, 1)))
-            drl_files = glob.glob(str(ROOT / "results" / "drl" / f"{slum}_demo_seed*" / "plans" / "*ckpt-best" / "plan_edges.csv"))
+            drl_files = glob.glob(str(ROOT / "results" / "drl" / f"{slum}_*_seed*" / "plans" / "*ckpt-best" / "plan_edges.csv"))
             for f in sorted(drl_files) if "drl" in a.methods else []:
                 seed = pathlib.Path(f).parts[-4].split("seed")[-1]
                 built = sorted((int(r["build_order"]), ((float(r["x0"]), float(r["y0"])), (float(r["x1"]), float(r["y1"]))))

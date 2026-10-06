@@ -19,3 +19,6 @@ results/r1/plans/
 # Generated locally
 reports/
 kaggle_working/
+
+# Kaggle output archives (contents are extracted next to them)
+results/r1/kaggle_*/*.zip

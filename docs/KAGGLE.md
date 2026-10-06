@@ -44,12 +44,26 @@ Open the notebook → **Add Input → Your Work → Notebooks →** this noteboo
 Then **Save Version** again. It finds the newest checkpoint and continues.
 
 ## After Epworth seed 0
-Seeds 1 and 2: change `SEED` and Save Version (one session each). Other windows need a config decision
-first (`docs/TRAINING_LAPTOP.md`, "Known caveats") — ask before starting them.
+Seeds 1 and 2: change `SEED` and Save Version (one session each, then one resume each).
+**Resume check:** about 5 minutes into a resumed run the log must say
+`loading model from checkpoint: …iteration_00NN.p` with the iteration where the last session stopped. If it says
+`start iteration: 0`, cancel: the notebook's own output was not attached as an input (seed 1 lost a session this way
+on 6 Oct).
+
+## CapeTown1 (R1: the only DRL plan on a window with structures; see docs/ROADMAP.md)
+Use a **separate copy** of the notebook so its outputs never mix with the Epworth runs. First code cell:
+`SLUM = "CapeTown1"`, `CFG = "capetown1"` (the Tsinghua repo's own config), `SEED = 0`, `RUN_SMOKE_TEST = True`
+(session 1 only). The notebook saves a checkpoint every iteration (the repo config saves every 10).
+Expect ~8–9 min per iteration, ~14–15 h in total: two sessions with the resume step above. Must start
+before week 7 (no DRL run starts after it; CLAUDE.md rule 6). Download `results_CapeTown1_capetown1_seed0.zip`
+into `results/` when finished.
 
 ## R1 exact solves (`notebooks/kaggle_r1_exact.ipynb`)
 Long HiGHS runs for the two hard windows (CapeTown2, india) so R1 can report proven optima or a small
 certified gap. Same settings: Accelerator **None**, Internet **On**, Private, *Save & Run All (Commit)*.
 No input or dataset. ~11 h; 4 solves run in parallel (one per core). Smoke test on CapeTown1 first.
-Output: `r1_windows_kaggle.csv` (download → put in `kaggle_results/`); `gap` = 0 means proven optimal.
+Output: `r1_windows_kaggle.csv`; `gap` = 0 means proven optimal.
 Rebuild with `python tools/kaggle/build_kaggle_r1_notebook.py` after changing the solver or the R1 script.
+**Status (7 Oct 2026): no longer needed.** The 6 Oct run (filed in `results/r1/kaggle_2026-10-06/`) used the
+undirected formulation and stopped at 14–16 % gaps after 10 h; the bidirected formulation now proves the same
+problems on a laptop in minutes. Keep the notebook only for the rare fewest-structures solve that does not finish.

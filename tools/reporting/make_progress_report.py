@@ -292,11 +292,23 @@ def build(out, slum_code):
         hit = "plots only" if pd.isna(r.get("structures_hit")) else f"{r['structures_hit']:.0f} / {r['n_structures']:.0f}"
         rows.append([names[r.window], meth[r.method], f"{r.length_m:.0f}", hit, f"{r.AD:.2f}", opt])
     table(rows, [2.6 * cm, 3.4 * cm, 2.4 * cm, 3.6 * cm, 1.4 * cm, 2.4 * cm], num_from=2)
-    fig(figs["r1"], 15, "Routing around structures (amber) puts 24–30% fewer structures inside a 4 m road for 6–18% more road.")
+    pick = lambda w, m, c: r1[(r1.window == w) & (r1.method == m)][c].iloc[0]
+    wins = ["CapeTown1", "CapeTown2", "india"]
+    cut = [100 * (1 - pick(w, "steiner_min_hit", "structures_hit") / pick(w, "steiner_length", "structures_hit")) for w in wins]
+    more = [100 * (pick(w, "steiner_min_hit", "length_m") / pick(w, "steiner_length", "length_m") - 1) for w in wins]
+    fig(figs["r1"], 15, f"Routing around structures (amber) puts {min(cut):.0f}–{max(cut):.0f}% fewer structures inside a 4 m "
+                        f"road for {min(more):.0f}–{max(more):.0f}% more road.")
+    st = r1[r1.method.isin(["steiner_length", "steiner_min_hit"])]
+    open_ = [f"{names[r.window]} ({meth[r.method].lower()}, within {100 * r.gap:.0f}%)" for r in st.itertuples()
+             if r.status != "Optimal"]
+    proof = ("Every Steiner plan in the table is proven optimal." if not open_ else
+             "All other Steiner plans are proven optimal; still open: " + ", ".join(open_) + ".")
     para("<b>What it means.</b> (1) The AI builds about four times more road than needed to connect everyone, which buys much "
          "shorter trips. Neither method wins on everything; that trade-off is itself a result. (2) Choosing routes carefully "
-         "avoids a quarter of the displacement on every map. (3) The larger two maps are proven only to within 15–45% of the "
-         "best possible; a 10-hour Kaggle run is now improving that.")
+         f"avoids {min(cut):.0f}–{max(cut):.0f}% of the structures in the road on every map. (3) {proof} A better solver "
+         "formulation (7 Oct) proves the shortest networks in seconds; the old one had stalled for 10 hours. "
+         "(4) The 'clearance-weighted' baseline equals the shortest network on these maps, because every candidate road "
+         "touches a structure; it becomes meaningful on real Bengaluru blocks.")
 
     # --- 5. data
     para("5. Real slum data and the data check", H1)
@@ -337,7 +349,8 @@ def build(out, slum_code):
 
     # --- 7. novelty
     para("7. Is the idea new? (novelty check)", H1)
-    para("We searched for papers that might already do what we claim. Nothing found counts structures inside the road of a "
+    para("We searched for papers that might already do what we claim (last re-check: 7 Oct 2026, including a September 2026 "
+         "LLM planning paper). Nothing found counts structures inside the road of a "
          "planned universal-access network, and no one has compared the AI planner with Steiner trees. One tool (Open Reblock, "
          "2015) must be cited. A few items need the RVCE library: Scopus/Web of Science searches, one 2026 paper without a "
          "public abstract, and the official text of India's NBC 2016 fire-access rule (6 m).")
@@ -347,13 +360,23 @@ def build(out, slum_code):
     para("<b>Decisions for the team and mentor</b>")
     bullets(["How to count a structure as affected: we suggest reporting two levels, 'affected' (any part inside the road) and "
              "'largely demolished' (at least half inside).",
-             "Data check (week 6): compare three slums with Google Earth imagery.",
+             "Data check (week 6): trace three slums over imagery licensed for tracing (Bing or Esri) and compare.",
              "Report households as well as structures, since one outline is about four households."])
     para("<b>Next steps</b>")
-    bullets(["Free disk space on the laptop, then finish all 509 Bengaluru slums (k = 1 and k ≤ 2).",
-             "Freetown: download and run every block, extending Soman et al. (2020).",
-             "Finish the AI seeds 1 and 2 (one short Kaggle session each) and collect the exact R1 solves.",
-             "Send the emails to SDI, the Brelsford group and the SCIP-Jack maintainer."])
+    bullets(["Train the AI on Cape Town 1 (two Kaggle sessions, before week 7): the only way to count the structures "
+             "the AI's own plan puts inside the road.",
+             "Run the remaining 417 Bengaluru slums (k = 1, then k ≤ 2) and Freetown on Kaggle instead of the laptop.",
+             "Exact trade-off fronts on about 200 sampled Bengaluru blocks; households next to structures.",
+             "Mentor: check RVCE's ACM Open status, find an arXiv endorser, look for travel funding.",
+             "Send or follow up the emails to SDI and the Brelsford group."])
+    para("9. Can anything stop publication?", H1)
+    para("Nothing found blocks it. The AI paper's code is MIT-licensed, so we may use, change and publish with it (we keep "
+         "their licence notice). India's rule on Chinese institutions applies only to formal agreements, exchange "
+         "programmes or MoUs, and we have none. Their four maps have no data licence, so we publish numbers about them, never "
+         "the maps themselves. Indian entities need no approval to make and publish city maps. The real hurdles are practical: "
+         "KDD needs an author in San Jose (US visa waits in India are 6.5–12 months) plus fees; CUPUM papers need an author "
+         "in Sydney (posters can be virtual); arXiv now needs an endorser. The full plan, with dates and the recommended "
+         "venues, is in docs/ROADMAP.md.")
     para("Every number in this report comes from files in the repository (results/, logs) and is regenerated by "
          "tools/reporting/make_progress_report.py. Figures based on the AI paper's maps are for internal use only.", SM)
 

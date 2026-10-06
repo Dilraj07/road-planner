@@ -1,0 +1,3 @@
+CapeTown2: 142 candidate edges, 35 landlocked places, 16.68 m/unit (fit rms 0.25 m)
+   steiner_min_hit  w=4.0: NR  32  AD 3.148  SC 7.12    115.6 m (conn  115.6 m)  hit 25/59  reach 1.0  Optimal
+wrote /kaggle/working/r1_CapeTown2_min_hit.csv

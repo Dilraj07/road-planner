@@ -1,6 +1,9 @@
 # Publication venues and deadlines (Oct 2026 – Aug 2027) for an undergraduate paper on computational street-access planning (reblocking) for informal settlements
 
-Research date: 2026-09-30. Labels used throughout:
+Research date: 2026-09-30. **Update 2026-10-07:** AAAI-27 workshops (20 Nov 2026), KDD in-person and fee rules,
+CUPUM attendance rule, visa waits and the arXiv endorsement change are in `publication_constraints.md` (Q5–Q6).
+
+Labels used throughout:
 - **CONFIRMED** = the 2027 (or current-cycle) date appears on the venue's own official page.
 - **ESTIMATE** = no date for the target edition has been announced. The date shown is the previous edition's exact date plus its source, and it is only a guide for planning.
 - **PASSED** = the deadline falls before, or right at, the start of the Oct 2026 semester.

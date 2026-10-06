@@ -30,9 +30,11 @@ def test_exact_matches_brute_force():
             continue
         E = list(G.edges()); L = [random.randint(1, 9) for _ in E]; H = [[random.randint(0, 4)] for _ in E]
         roots = [0, 1] if trial % 2 else [0]; groups = [{3, 4}, {6}, {2, 5}]; lam = random.choice([0, 3, 50])
-        s = solve_group_steiner(E, L, roots, groups, lam=lam, edge_hits=H)
-        assert s["status"] == "Optimal"
-        assert abs(_brute(E, L, H, roots, groups, lam) - s["objective"]) < 1e-6
+        best = _brute(E, L, H, roots, groups, lam)
+        for directed in (True, False):           # both formulations are exact
+            s = solve_group_steiner(E, L, roots, groups, lam=lam, edge_hits=H, directed=directed)
+            assert s["status"] == "Optimal"
+            assert abs(best - s["objective"]) < 1e-6
 
 
 def test_already_connected_groups_need_no_road():

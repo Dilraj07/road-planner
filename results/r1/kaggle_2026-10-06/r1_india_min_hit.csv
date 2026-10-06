@@ -1,0 +1,2 @@
+window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m
+india,steiner_min_hit,4.0,30,3.5299253466328233,8.567306779693569,0,30,82.4,82.4,33.98,9.626,0.03,Time limit reached,0.1431,36000.4,35,88,1.0

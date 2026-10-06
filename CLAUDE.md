@@ -1,6 +1,7 @@
 # CLAUDE.md — Displacement-aware reblocking
 
 Read this first in every session. Detail lives in `docs/`; evidence lives in `research/`.
+Plan from now to the finish line (tasks, venues, constraints): `docs/ROADMAP.md`.
 
 ## The project in one sentence
 At a given road width, how many structures and residents does universal street access in an
@@ -69,8 +70,10 @@ python tools/reporting/make_progress_report.py
 2. Distinct-building penalty — done (`plan_distinct`); still open: offset-buffer sensitivity.
 3. 45 m emergency-reach metric — done (`emergency_reach_share`).
 4. R1 adapter on the Tsinghua windows — done (`scripts/r1_windows.py`, scored with their MyGraph code).
-5. Exact Steiner — done (`src/exact_steiner.py`, HiGHS); CapeTown2/india certified only to a gap (Kaggle long run).
-Open decisions: "hit" definition (any / >= 10% / >= 50%), Bengaluru data gate (imagery check), households metric.
+5. Exact Steiner — done (`src/exact_steiner.py`, HiGHS, bidirected flow since 7 Oct): R1 shortest networks proven
+   optimal on all four windows in minutes; fewest-structures status/gap per row in `results/r1/r1_windows.csv`.
+Open decisions: "hit" definition (any / >= 10% / >= 50%), Bengaluru data gate (imagery check), households metric,
+venues + presenters (visa/fees), DRL CapeTown1 run (recommended, weeks 2–3). See `docs/ROADMAP.md` section 7.
 
 ## Key facts (verified — see research/ for sources)
 - Tsinghua repo is official (MIT, commit a3d86fb). Needs patches to run; eval.py is broken (use `train.py --infer`).

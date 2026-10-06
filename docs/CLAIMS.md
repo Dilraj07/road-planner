@@ -86,3 +86,23 @@ Full links: `research/Reblocking project novelty and feasibility.md`.
 | 2026-10-04 | Claude | openreblock.org | SFI/UC 2015 tool of Brelsford's reblocking; "minimally disruptive" = shortest path, no width or structure counts. Not B; added to must-cite. |
 | 2026-10-04 | Claude | WebSearch reblocking/Steiner + displacement/right-of-way/width (2025–26) | Nothing counts structures in a planned access network's right-of-way. A–D stand. |
 | 2026-10-04 | Claude | infralens.in NBC 2016 fire engine access (secondary) | 6.0 m / 5.0 m low-rise, Cl. 4.7.1.1 — confirm in BIS text. |
+| 2026-10-07 | Claude | OpenAlex `cites:W4378776022` | Still 16 citers (no new work since 4 Oct). A stands. |
+| 2026-10-07 | Claude | OpenAlex citers of Brelsford 2017 (W2626929197) + 2018 (W2888799501) since 2025-06 (23 works) | None plans streets or counts structures. Jàmbá 18(1) 2026 (doi 10.4102/jamba.v18i1.2017): qualitative study of two re-blocked settlements, fire risk, re-densification; no algorithm, widths or counts. Cite for D. São Paulo slum street morphology (Cities 2026): analysis only. |
+| 2026-10-07 | Claude | OpenAlex citers of Soman 2020 (W3089232044, W3124571810) since 2025-06 (7 works) | None plans new access networks. C stands. |
+| 2026-10-07 | Claude | arXiv 2609.09578 (CityPlanner, Beihang, 9 Sep 2026), full HTML | LLM sandbox agent; road construction on OSM tiles in China; baselines GRASP/SA/ALNS, PPO variants, LLM agents; no slums, no Steiner/MST/exact baseline, no displacement or width. Not A–D; related work for A. |
+| 2026-10-07 | Claude | WebSearch reblocking / slum road layout + displacement / Steiner + footprints (2025–26); arXiv 2505.17572 (USTBench), 2601.21212 | Nothing plans a universal-access network and counts structures in its right-of-way. A–D stand. |
+| 2026-10-07 | Claude | WebSearch benchmark datasets of street-access planning instances in informal settlements | None found (DenseUIS is road/building extraction imagery; SteinLib-style sets are not settlements). Logged as proposed claim E. |
+| 2026-10-07 | Claude | arXiv 2508.12872 (Okyere, Lu & Brunn 2025: open building datasets in 5 cities) | Accra and Caracas "may be under-represented"; no Indian city. Cite for the footprint-quality caveat in C. |
+
+## Proposed claim, not yet approved — do not use until the team signs off
+### E. Public benchmark — verdict (7 Oct 2026): not found
+> We release an open (ODbL) benchmark of street-access planning instances from Bengaluru's notified slums:
+> street blocks, building footprints, the structures without street frontage at k = 1 and k ≤ 2, and reference
+> plans with proven optima where the exact solver finishes, together with an evaluator for new road length,
+> structures inside a w-metre right-of-way and 45 m emergency reach. To our knowledge, no public benchmark of
+> street-access planning instances from informal settlements exists; the windows of Zheng et al. (2023) are
+> distributed without a data licence.
+
+Needs before use: release actually published (Zenodo DOI), and one more search in Scopus via the RVCE library.
+Must-cite additions (7 Oct): Jàmbá 2026 re-blocking study (D); Okyere et al. 2025 (C, data quality);
+CityPlanner 2026 (A, learned planners); FRAME-PRO (Oluoch 2025) for the ethics statement.

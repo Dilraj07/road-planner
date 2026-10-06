@@ -1,0 +1,4 @@
+india: 173 candidate edges, 54 landlocked places, 9.63 m/unit (fit rms 0.03 m)
+   steiner_length   w=4.0: NR  29  AD 3.631  SC 6.91     66.8 m (conn   66.8 m)  hit 54/88  reach 1.0  Time limit reached
+   steiner_clearance w=4.0: NR  29  AD 3.631  SC 6.91     66.8 m (conn   66.8 m)  hit 54/88  reach 1.0  Time limit reached
+wrote /kaggle/working/r1_india_length_clearance_paper.csv

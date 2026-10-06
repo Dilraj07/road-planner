@@ -27,11 +27,28 @@ Projected per run (scaled by episode length × ms/step from env_probe; rough):
 | Window | Core-h | Kaggle sessions | Decision (DRL cap ~280 core-h) |
 |---|---|---|---|
 | Epworth ×3 seeds | ~140 | 2 each | run (seed 0 done) |
-| CapeTown1 | ~60 | 2 | run after Epworth seeds, once its cfg is decided |
+| CapeTown1 | ~60 | 2 | run now (weeks 2–3) with the repo's `capetown1` cfg |
 | CapeTown2 | ~330 | ~8 | do not train: score Steiner against the paper's published DRL numbers |
 | india | ~830 | ~20 | do not train: same |
 This is the RL-gate pivot in `docs/PLAN.md` applied up front for the two large windows.
 `FAST_UPDATE=True` in the notebook (untested) could cut ~20–25% if needed.
+
+## DRL budget used so far (7 Oct 2026; 4-core Kaggle sessions, core-h = wall h × 4)
+| Run | Core-h | Note |
+|---|---|---|
+| Epworth seed 0 (2 sessions, 100 it) | ~46 | done |
+| Epworth seed 1, session 1 (94 it) | ~43 | |
+| Epworth seed 2, session 1 (87 it) | ~43 | |
+| Epworth seed 1, accidental restart from 0 (95 it) | ~43 | input not attached; reproduced seed 1's best plan exactly |
+| Epworth seeds 1 + 2, resumes (running) | ~8 | estimate |
+| **Total** | **~183 of ~280** | ~97 left |
+| Planned: CapeTown1 seed 0 (`capetown1` cfg, 2 sessions) | ~60 | weeks 2–3; leaves ~37 for contingencies; see `docs/ROADMAP.md` |
+
+## Exact solving (R1)
+- 6 Oct, Kaggle: 4 parallel 10 h HiGHS solves (undirected flow formulation) = ~40 core-h, over the ≤ ~25 core-h
+  exact-validation line. Stopped at 14–16 % gaps (CapeTown2/india shortest); CapeTown2 fewest-structures optimal.
+- 7 Oct, laptop (2 threads): bidirected formulation proves CapeTown2 and india shortest networks optimal within the
+  15-minute limit. Exact validation of Bengaluru blocks (R2 sample) now fits in the remaining budget.
 
 ## Rules
 - Run `tools/kaggle/kaggle_check.sh` at the start of each account's first session and log it below.
