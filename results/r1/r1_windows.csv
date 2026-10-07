@@ -1,37 +1,52 @@
-window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m
-Epworth_Demo,steiner_length,3.0,10,1.3456863169356583,1.0893444439643531,0,10,136.3,136.3,169.26,125.783,0.44,Optimal,0.0,2.8,,,
-Epworth_Demo,drl_rerun_seed0,3.0,10,0.5884637107833132,4.582222177583736,0,33,575.4,178.4,74.02,125.783,0.44,,,,,,
-Epworth_Demo,drl_paper_reported,3.0,9,0.5,4.6,,,578.6,,62.89,125.783,,,,,,,
-Epworth_Demo,steiner_length,4.0,10,1.3456863169356583,1.0893444439643531,0,10,136.3,136.3,169.26,125.783,0.44,Optimal,0.0,2.8,,,
-Epworth_Demo,drl_rerun_seed0,4.0,10,0.5884637107833132,4.582222177583736,0,33,575.4,178.4,74.02,125.783,0.44,,,,,,
-Epworth_Demo,drl_paper_reported,4.0,9,0.5,4.6,,,578.6,,62.89,125.783,,,,,,,
-Epworth_Demo,steiner_length,6.0,10,1.3456863169356583,1.0893444439643531,0,10,136.3,136.3,169.26,125.783,0.44,Optimal,0.0,2.8,,,
-Epworth_Demo,drl_rerun_seed0,6.0,10,0.5884637107833132,4.582222177583736,0,33,575.4,178.4,74.02,125.783,0.44,,,,,,
-Epworth_Demo,drl_paper_reported,6.0,9,0.5,4.6,,,578.6,,62.89,125.783,,,,,,,
-CapeTown1,steiner_length,3.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,21.0,17,34,1.0
-CapeTown1,steiner_min_hit,3.0,14,2.5411001976333054,2.9209699760378096,0,14,47.7,47.7,41.51,16.335,0.13,Optimal,0.0,27.5,13,34,1.0
-CapeTown1,drl_paper_reported,3.0,13,0.93,8.24,,,134.6,,15.19,16.335,,,,,,,
-CapeTown1,steiner_length,4.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,21.0,17,34,1.0
-CapeTown1,steiner_min_hit,4.0,13,2.469271666538251,3.094486311859992,0,13,50.2,50.2,40.34,16.335,0.13,Optimal,0.0,15.4,13,34,1.0
-CapeTown1,drl_paper_reported,4.0,13,0.93,8.24,,,134.6,,15.19,16.335,,,,,,,
-CapeTown1,steiner_length,6.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,21.0,17,34,1.0
-CapeTown1,steiner_min_hit,6.0,13,2.469271666538251,3.094486311859992,0,13,50.2,50.2,40.34,16.335,0.13,Optimal,0.0,13.7,14,34,1.0
-CapeTown1,drl_paper_reported,6.0,13,0.93,8.24,,,134.6,,15.19,16.335,,,,,,,
-CapeTown2,steiner_length,3.0,32,4.018840533415502,6.556811121261141,0,32,107.4,107.4,67.02,16.677,0.25,Time limit reached,0.3136,600.1,36,59,1.0
-CapeTown2,steiner_min_hit,3.0,31,3.299845899777161,6.7722530313937295,0,31,110.7,110.7,55.03,16.677,0.25,Time limit reached,0.1838,600.1,27,59,1.0
-CapeTown2,drl_paper_reported,3.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,
-CapeTown2,steiner_length,4.0,32,4.018840533415502,6.556811121261141,0,32,107.4,107.4,67.02,16.677,0.25,Time limit reached,0.3136,600.1,37,59,1.0
-CapeTown2,steiner_min_hit,4.0,32,3.4012424578462137,6.996198394893819,0,32,113.6,113.6,56.72,16.677,0.25,Time limit reached,0.1534,600.1,26,59,1.0
-CapeTown2,drl_paper_reported,4.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,
-CapeTown2,steiner_length,6.0,32,4.018840533415502,6.556811121261141,0,32,107.4,107.4,67.02,16.677,0.25,Time limit reached,0.3136,600.1,38,59,1.0
-CapeTown2,steiner_min_hit,6.0,32,3.440275296685688,6.886237833515676,0,32,112.7,112.7,57.37,16.677,0.25,Time limit reached,0.1893,600.1,27,59,1.0
-CapeTown2,drl_paper_reported,6.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,
-india,steiner_length,3.0,29,3.775916641593365,7.29490084023221,0,29,70.2,70.2,36.35,9.626,0.03,Time limit reached,0.317,600.1,46,88,1.0
-india,steiner_min_hit,3.0,33,4.127203174309402,8.754985904657186,0,33,84.2,84.2,39.73,9.626,0.03,Time limit reached,0.3972,600.4,35,88,1.0
-india,drl_paper_reported,3.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,
-india,steiner_length,4.0,29,3.775916641593365,7.29490084023221,0,29,70.2,70.2,36.35,9.626,0.03,Time limit reached,0.317,600.1,50,88,1.0
-india,steiner_min_hit,4.0,33,3.6009755577501315,8.554411193028598,0,33,82.5,82.5,34.66,9.626,0.03,Time limit reached,0.4299,600.1,38,88,1.0
-india,drl_paper_reported,4.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,
-india,steiner_length,6.0,29,3.775916641593365,7.29490084023221,0,29,70.2,70.2,36.35,9.626,0.03,Time limit reached,0.317,600.1,64,88,1.0
-india,steiner_min_hit,6.0,37,3.78694497767104,9.843296417989642,0,38,94.6,92.3,36.45,9.626,0.03,Time limit reached,0.4534,600.1,50,88,1.0
-india,drl_paper_reported,6.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,
+window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m,note,source
+Epworth_Demo,steiner_length,3.0,10,1.3456863169356583,1.0893444439643531,0,10,136.3,136.3,169.26,125.783,0.44,Optimal,0.0,0.3,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed0,3.0,10,0.5884637107833132,4.582222177583736,0,33,575.4,178.4,74.02,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed1,3.0,10,0.5587333015397422,4.5650476541774205,0,33,572.8,171.5,70.28,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed2,3.0,10,0.5884637107833132,4.582222177583735,0,33,575.4,145.1,74.02,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_paper_reported,3.0,9,0.5,4.6,,,578.6,,62.89,125.783,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,steiner_length,4.0,10,1.3456863169356583,1.0893444439643531,0,10,136.3,136.3,169.26,125.783,0.44,Optimal,0.0,0.3,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed0,4.0,10,0.5884637107833132,4.582222177583736,0,33,575.4,178.4,74.02,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed1,4.0,10,0.5587333015397422,4.5650476541774205,0,33,572.8,171.5,70.28,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed2,4.0,10,0.5884637107833132,4.582222177583735,0,33,575.4,145.1,74.02,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_paper_reported,4.0,9,0.5,4.6,,,578.6,,62.89,125.783,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,steiner_length,6.0,10,1.3456863169356583,1.0893444439643531,0,10,136.3,136.3,169.26,125.783,0.44,Optimal,0.0,0.3,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed0,6.0,10,0.5884637107833132,4.582222177583736,0,33,575.4,178.4,74.02,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed1,6.0,10,0.5587333015397422,4.5650476541774205,0,33,572.8,171.5,70.28,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_rerun_seed2,6.0,10,0.5884637107833132,4.582222177583735,0,33,575.4,145.1,74.02,125.783,0.44,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+Epworth_Demo,drl_paper_reported,6.0,9,0.5,4.6,,,578.6,,62.89,125.783,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_length,3.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,0.7,17,34,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_clearance,3.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,0.7,17,34,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_min_hit,3.0,14,2.5411001976333054,2.9209699760378096,0,14,47.7,47.7,41.51,16.335,0.13,Optimal,0.0,108.6,13,34,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,drl_paper_reported,3.0,13,0.93,8.24,,,134.6,,15.19,16.335,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_length,4.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,0.7,17,34,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_clearance,4.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,0.7,17,34,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_min_hit,4.0,13,2.469271666538251,3.094486311859992,0,13,50.2,50.2,40.34,16.335,0.13,Optimal,0.0,82.7,13,34,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,drl_paper_reported,4.0,13,0.93,8.24,,,134.6,,15.19,16.335,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_length,6.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,0.7,17,34,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_clearance,6.0,14,2.550920778753702,2.6743323920347852,0,14,43.8,43.8,41.67,16.335,0.13,Optimal,0.0,0.7,17,34,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,steiner_min_hit,6.0,13,2.469271666538251,3.094486311859992,0,13,50.2,50.2,40.34,16.335,0.13,Optimal,0.0,95.0,14,34,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown1,drl_paper_reported,6.0,13,0.93,8.24,,,134.6,,15.19,16.335,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_length,3.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,2.6,36,59,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_clearance,3.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,2.6,36,59,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_min_hit,3.0,31,3.385422237174886,7.17099020535568,0,31,116.7,116.7,56.46,16.677,0.25,Time limit reached,0.244,900.3,28,59,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,drl_paper_reported,3.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_length,4.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,2.6,37,59,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_clearance,4.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,2.6,37,59,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_min_hit,4.0,32,3.1480548125140206,7.119373634429881,0,32,115.6,115.6,52.5,16.677,0.25,Optimal,0.0,828.8,25,59,1.0,,"Kaggle 6 Oct 2026, 10 h limit, undirected formulation, code 17f14c1 (results/r1/kaggle_2026-10-06/README.md)"
+CapeTown2,drl_paper_reported,4.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_length,6.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,2.6,38,59,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_clearance,6.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,2.6,38,59,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,steiner_min_hit,6.0,32,3.4012424578462137,6.996198394893819,0,32,113.6,113.6,56.72,16.677,0.25,Time limit reached,0.2559,900.2,28,59,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+CapeTown2,drl_paper_reported,6.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_length,3.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,42.6,47,88,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_clearance,3.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,42.6,47,88,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_min_hit,3.0,34,3.4237111608934447,9.639050651010171,0,35,92.7,90.2,32.96,9.626,0.03,Time limit reached,0.4129,1157.4,36,88,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,drl_paper_reported,3.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_length,4.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,42.6,52,88,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_clearance,4.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,42.6,52,88,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_min_hit,4.0,30,3.5299253466328233,8.567306779693569,0,30,82.4,82.4,33.98,9.626,0.03,Time limit reached,0.1431,36000.4,35,88,1.0,,"Kaggle 6 Oct 2026, 10 h limit, undirected formulation, code 17f14c1 (results/r1/kaggle_2026-10-06/README.md)"
+india,drl_paper_reported,4.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_length,6.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,42.6,65,88,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_clearance,6.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,42.6,65,88,1.0,zero clearance on every edge: equals steiner_length,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,steiner_min_hit,6.0,37,3.57225662250736,9.930796526421192,0,38,95.7,93.8,34.39,9.626,0.03,Time limit reached,0.4705,7612.8,49,88,1.0,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"
+india,drl_paper_reported,6.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,,"laptop run, current commit (see git log of results/r1/r1_windows_local.csv)"

@@ -49,7 +49,7 @@ claim (E, the public benchmark) is drafted in `CLAIMS.md` for the team to approv
 |---|---|---|
 | R1 · shortest Steiner, 4 windows | **proven optimal on all four** (bidirected flow formulation, minutes per window) | `results/r1/r1_windows.csv`, `src/exact_steiner.py` |
 | R1 · clearance-weighted Steiner | degenerate on the windows: places *are* the structures, so every edge has zero clearance and the plan equals the shortest one. Report this; run the clearance baseline on Bengaluru blocks instead | `note` column in the R1 CSV |
-| R1 · fewest-structures Steiner | CapeTown1 optimal at 3/4/6 m; CapeTown2/india: see the R1 CSV `status`/`gap` | `results/r1/r1_windows.csv` |
+| R1 · fewest-structures Steiner | CapeTown1 optimal at 3/4/6 m; CapeTown2 optimal at 4 m (25 structures, Kaggle); india 4 m: 35 (gap 14 %); 3 m and 6 m on both: 15-min solves, gaps 24–47 %, and the 3 m plans hit *more* structures than the 4 m ones, so they are far from optimal → warm starts (S2) | `results/r1/r1_windows.csv` (`source` column) |
 | R1 · DRL rerun | Epworth seeds 0 (done), 1 and 2 (resuming). Epworth has plots, not structures | `results/drl/` (local), `results/drl/README.md` |
 | R1 · DRL on a window with structures | **missing** → CapeTown1 run (task R1-3) | — |
 | R1 · residents | not possible on the windows (no population data); report structures only, say so | — |
@@ -162,8 +162,11 @@ deadline, so the dates are milestones the team sets for itself; the 24 Jan freez
   comparison).
 
 **S2 · closing the fewest-structures gaps** (optional; report certified gaps if not done)
-- Cheapest: one more Kaggle session of `kaggle_r1_exact.ipynb` (rebuild first: it now uses the bidirected
-  formulation) for CapeTown2/india at 3 and 6 m, 10 h each, 4 in parallel.
+- First, warm starts: every plan is feasible at every width, and a narrower road can only touch fewer structures, so
+  each width's solve should start from the best plan found at any width (and save its plan for the next solve). This
+  alone removes the current inconsistency (3 m plans worse than the 4 m optimum).
+- Then, if gaps stay large: one more Kaggle session of `kaggle_r1_exact.ipynb` (rebuild first: it now uses the
+  bidirected formulation) for CapeTown2/india at 3 and 6 m, 10 h each, 4 in parallel.
 - Stronger: give HiGHS the heuristic plan as a starting solution, and add cut constraints on the place-adjacency
   graph (a road to a landlocked place must cross every ring of places around it). Try SCIP only if both fail.
 

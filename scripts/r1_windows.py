@@ -137,6 +137,7 @@ def main():
                     help="fewest-structures solves; 'undirected' reproduces the 6 Oct Kaggle run (shortest and "
                          "clearance always use the bidirected form)")
     a = ap.parse_args()
+    a.out = str(pathlib.Path(a.out).resolve())         # import_tsinghua() chdirs into the Tsinghua clone
     import_tsinghua(a.repo)
     rows = []
     for slum in a.windows:
