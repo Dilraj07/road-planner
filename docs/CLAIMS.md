@@ -93,6 +93,10 @@ Full links: `research/Reblocking project novelty and feasibility.md`.
 | 2026-10-07 | Claude | WebSearch reblocking / slum road layout + displacement / Steiner + footprints (2025–26); arXiv 2505.17572 (USTBench), 2601.21212 | Nothing plans a universal-access network and counts structures in its right-of-way. A–D stand. |
 | 2026-10-07 | Claude | WebSearch benchmark datasets of street-access planning instances in informal settlements | None found (DenseUIS is road/building extraction imagery; SteinLib-style sets are not settlements). Logged as proposed claim E. |
 | 2026-10-07 | Claude | arXiv 2508.12872 (Okyere, Lu & Brunn 2025: open building datasets in 5 cities) | Accra and Caracas "may be under-represented"; no Indian city. Cite for the footprint-quality caveat in C. |
+| 2026-10-11 | Claude | Accorsi, Lodi & Vigo 2022 (ORL; arXiv 2109.13983); Joshi et al. 2021; Geisler et al. ICLR 2022; Liu et al. 2022 | ML-vs-OR evaluation guidelines and generalisation critiques (TSP/VRP). None compares a slum road planner with Steiner reblocking. Cite as R1's evaluation protocol; A stands. |
+| 2026-10-11 | Claude | Leitner, Ljubić & Sinnl (INFORMS JOC, bi-objective prize-collecting Steiner tree); TU Wien bi-objective Steiner with delays | Exact ε-constraint fronts exist for bi-objective Steiner variants: method prior art for R2, not claimable. B (displacement objective in universal-access planning) stands. |
+| 2026-10-11 | Claude | KISIP RAP disclosures (Jiwe Leupe, Makaburini, Kiaruhiu; housingandurban.go.ke) | Practice evidence: layouts fixed first, affected structure owners counted after (99 at Jiwe Leupe), wayleaves cut 9/6 m → 4/3 m ("adoptive planning standards"). Supports B's and D's framing; no network optimisation or width-cost curve. Not a threat. |
+| 2026-10-11 | Claude | WebSearch Open Buildings accuracy in informal/Indian areas; arXiv 2609.28154 | No India slum precision/recall found; under-representation of informal areas reported elsewhere. Motivates the imagery check (C caveat). |
 
 ## Proposed claim, not yet approved — do not use until the team signs off
 ### E. Public benchmark — verdict (7 Oct 2026): not found

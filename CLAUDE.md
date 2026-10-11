@@ -2,6 +2,7 @@
 
 Read this first in every session. Detail lives in `docs/`; evidence lives in `research/`.
 Plan from now to the finish line (tasks, venues, constraints): `docs/ROADMAP.md`.
+How each result becomes a publishable finding (methods, evidence, manuscript): `docs/PUBLICATION_PLAN.md`.
 
 ## The project in one sentence
 At a given road width, how many structures and residents does universal street access in an

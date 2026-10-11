@@ -1,5 +1,7 @@
 # Roadmap to a publishable paper (written 7 Oct 2026, week 1)
 
+> Technical plan per contribution (methods, evidence, reviewer answers, manuscript outline): `docs/PUBLICATION_PLAN.md` (11 Oct).
+
 What this document is: the detailed plan from today to a submitted paper, with what to do, how, who, and what could
 stop publication. It follows the team's decision in `docs/PLAN.md` (PR #2, 5 Oct): **journal first (Environment and
 Planning B or CEUS)**, conferences optional. The evidence for every constraint is in
