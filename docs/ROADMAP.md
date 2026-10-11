@@ -153,7 +153,7 @@ deadline, so the dates are milestones the team sets for itself; the 24 Jan freez
 - Then: `python scripts/r1_windows.py` picks up `results/drl/CapeTown1_capetown1_seed0/plans/*ckpt-best/` and
   scores the DRL plan with the same evaluator, including structures inside the right-of-way.
 
-**R3 on Kaggle** (to build in week 2; mirrors the R1 notebook)
+**R3 on Kaggle** (built 10 Oct, running since 11 Oct: `notebooks/kaggle_r3.ipynb`; centred and "best" buffers side by side, so the buffer decision in 2b can be made from real results)
 - Embed `src/` and `scripts/r3_slums.py`; download the BBMP slum polygons from OpenCity; read VIDA by bounding box
   with DuckDB; attach the cached Bengaluru street network as a private Kaggle dataset (avoids Overpass limits).
 - Run slums in parallel (4 cores), resumable (the script already skips finished slums), 11 h per session. Start a

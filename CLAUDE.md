@@ -49,7 +49,7 @@ tools/drl/        DRL baseline: setup/train .ps1 (Windows laptop), drl_export_pl
                   smoke.yaml, make_drl_summary.py
 tools/kaggle/     notebook builders (rebuild after editing the patch, tools/drl/ or the R1 code), kaggle_check.sh
 tools/reporting/  make_progress_report.py (PDF), make_r3_preview.py + template (shareable R3 page)
-notebooks/        generated Kaggle notebooks: kaggle_drl_train.ipynb, kaggle_r1_exact.ipynb
+notebooks/        generated Kaggle notebooks: kaggle_drl_train.ipynb, kaggle_r1_exact.ipynb, kaggle_r3.ipynb (R3)
 patches/          tsinghua_fixes.patch (4 crash fixes + opt-in speedup; docs/TSINGHUA_SETUP.md)
 results/          r1/, r3/ metric CSVs (committed); drl/ runs (git-ignored, Tsinghua data)
 data/             raw downloads + caches (git-ignored); reports/ generated PDFs (git-ignored)

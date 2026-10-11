@@ -67,3 +67,17 @@ Rebuild with `python tools/kaggle/build_kaggle_r1_notebook.py` after changing th
 **Status (7 Oct 2026): no longer needed.** The 6 Oct run (filed in `results/r1/kaggle_2026-10-06/`) used the
 undirected formulation and stopped at 14–16 % gaps after 10 h; the bidirected formulation now proves the same
 problems on a laptop in minutes. Keep the notebook only for the rare fewest-structures solve that does not finish.
+
+## R3 on all Bengaluru slums (`notebooks/kaggle_r3.ipynb`)
+Runs R3 entirely on Kaggle (no laptop needed). Settings: Accelerator **None**, Internet **On**, Private,
+*Save & Run All (Commit)*. No input needed for the first session.
+- **Runs** (`RUNS` in the first cell): `k1_centred` (main: road centred on the plot boundary), `k1_best`
+  (sensitivity: a road moves to one side only when that hits fewer buildings), `k2_centred` (k <= 2 target).
+  Every row records `max_k` and `buffer_mode`.
+- **Checks first:** unit tests, a city-wide download of Bengaluru footprints and streets (~10–25 min), a one-slum
+  smoke test per buffer mode. Any failure stops the run with a message and a log in `logs/`.
+- **Several sessions are expected.** If `results_summary.json` says "Not finished": *Add Input → Your Work →
+  Notebooks →* this notebook (latest version) → *Save Version* again. Finished slums are skipped.
+- **Output:** `bengaluru_r3_<run>.csv`, shard files, `results_summary.json` (includes a centred-vs-best comparison
+  at 4 m). Download everything into `results/r3/kaggle_<date>/`.
+- Rebuild with `python tools/kaggle/build_kaggle_r3_notebook.py` after changing `src/`, `scripts/r3_slums.py` or the tests.
