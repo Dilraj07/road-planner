@@ -155,13 +155,15 @@ def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap
 
 
 def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float, min_share: float = 0.0,
-                      with_share: bool = False):
+                      with_share: bool = False, buffer_mode: str = "best"):
     """Attach 'disp' (buildings hit by a road of `width` metres) to every non-ROAD edge.
 
     Hit = the edge's right-of-way intersects the footprint (min_share = 0) or covers at least
     `min_share` of its area. with_share=True also returns each pair's covered share.
-    Uses Intelligent Offset Buffers: evaluates Left, Right, and Centered buffers for each
-    candidate edge and picks the one that minimizes displacement.
+    buffer_mode="best" (Intelligent Offset Buffers): evaluates centred, left and right buffers for each
+    candidate edge and picks the one touching the fewest buildings; ties keep the centred road, so a road
+    is shifted only when that strictly helps. buffer_mode="centred": the right-of-way is centred on the
+    parcel boundary (the conventional model; the sensitivity baseline).
 
     Returns (edges, edge_idx, bldg_idx): the spatial-join pairs, reused by `evaluate`
     to count DISTINCT buildings for a chosen tree.
@@ -190,14 +192,15 @@ def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float, mi
     count_r = np.bincount(idx_r, minlength=len(edges))
     
     best_counts = np.minimum(count_c, np.minimum(count_l, count_r))
-    
-    # Construct the optimal buffer for each edge
+
+    # Construct the chosen buffer for each edge: centred unless an offset is strictly better
+    if buffer_mode not in ("best", "centred"):
+        raise ValueError(f"buffer_mode must be 'best' or 'centred', not {buffer_mode!r}")
     best_bufs = buf_c.copy()
-    for i in range(len(edges)):
-        if best_counts[i] == count_l[i]:
-            best_bufs[i] = buf_l[i]
-        elif best_counts[i] == count_r[i]:
-            best_bufs[i] = buf_r[i]
+    if buffer_mode == "best":
+        for i in range(len(edges)):
+            if best_counts[i] < count_c[i]:
+                best_bufs[i] = buf_l[i] if count_l[i] == best_counts[i] else buf_r[i]
 
     edge_idx, bldg_idx = tree.query(best_bufs, predicate="intersects")
     share = (shapely.area(shapely.intersection(best_bufs[edge_idx], geoms[bldg_idx]))
@@ -273,7 +276,7 @@ def edge_clearance(edges, buildings: gpd.GeoDataFrame) -> np.ndarray:
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
                    penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0,
                    min_clearance: float = 0.5, hit_share: float = 0.0, max_k: int = 1,
-                   return_geoms: bool = False):
+                   return_geoms: bool = False, buffer_mode: str = "best"):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
@@ -293,7 +296,7 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
     depth = parcel_depth(tess, block)
     finite = depth[np.isfinite(depth)]
     block_k = int(finite.max()) if finite.size else 0
-    edges, ei_all, bi_all, share = edge_displacement(G, buildings, width, with_share=True)
+    edges, ei_all, bi_all, share = edge_displacement(G, buildings, width, with_share=True, buffer_mode=buffer_mode)
     sel = share >= hit_share if hit_share > 0 else np.ones(len(share), dtype=bool)
     ei, bi = ei_all[sel], bi_all[sel]
     _set_disp(G, edges, ei)                       # optimiser sees the chosen hit definition
@@ -338,7 +341,7 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
                          share_network_reach=round(network_reach_share(G, terms, chosen_edges, reach_m), 4),
-                         penalty=penalty, all_terminals_connected=connected))
+                         penalty=penalty, buffer_mode=buffer_mode, all_terminals_connected=connected))
         if return_geoms:  # planned road lines and the buildings they hit (any overlap), for maps
             rows[-1]["roads"] = list(edge_lines[mask]) if len(edges) else []
             rows[-1]["hit_ids"] = sorted({int(b) for b in bi_all[on]})

@@ -103,3 +103,17 @@ def test_parcel_depth_and_k2_target():
     assert len(t1) - 1 == 9 and len(t2) - 1 == 1          # k=1: inner 9 need roads; k<=2: only the centre
     r = tradeoff_front(bld, block, width=4.0, lams=[0.0], max_k=2)[0]
     assert r["block_k"] == 3 and r["n_inaccessible"] == 1 and r["all_terminals_connected"]
+
+
+def test_buffer_mode_best_never_touches_more_than_centred():
+    from reblock_core import edge_displacement
+    b, blk = synth_block(150, seed=4)
+    disp = {}
+    for mode in ("centred", "best"):
+        G, _ = build_graph(b, tessellate(b, blk), blk)
+        edge_displacement(G, b, 4.0, buffer_mode=mode)
+        disp[mode] = {tuple(sorted((u, v), key=str)): d["disp"] for u, v, d in G.edges(data=True) if ROAD not in (u, v)}
+    assert disp["centred"].keys() == disp["best"].keys()
+    assert all(disp["best"][e] <= disp["centred"][e] for e in disp["centred"])
+    rows = tradeoff_front(b, blk, width=4.0, lams=[0.0], buffer_mode="centred")
+    assert rows[0]["buffer_mode"] == "centred"

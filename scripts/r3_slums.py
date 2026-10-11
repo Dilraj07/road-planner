@@ -28,7 +28,7 @@ LAMS = [0.0, 1.0, 10.0, 100.0]
 COLUMNS = ["slum_code", "slum_name", "slum_type", "slum_cover", "block_id", "block_area_m2", "width_m", "lam",
            "length_m", "buildings_hit", "hit_any", "hit_10pct", "hit_50pct", "hit_share", "n_buildings",
            "n_inaccessible", "max_k", "block_k", "n_k1", "share_reach_before", "share_reach", "penalty",
-           "all_terminals_connected",
+           "buffer_mode", "all_terminals_connected",
            "error", "note"]
 
 
@@ -44,18 +44,28 @@ def main():
     ap.add_argument("--pad", type=float, default=0.003, help="degrees added around the slum for whole blocks")
     ap.add_argument("--max-buildings", type=int, default=600)
     ap.add_argument("--max-k", type=int, default=1, help="access target: 1 = frontage for all; 2 = k <= 2 (Soman et al.)")
+    ap.add_argument("--buffer-mode", choices=["best", "centred"], default="best",
+                    help="right-of-way placement (reblock_core.edge_displacement); recorded in every row")
+    ap.add_argument("--shard", default="0/1", help="i/n: run only slums whose rank %% n == i (parallel workers)")
+    ap.add_argument("--stop-file", default="", help="exit cleanly before the next slum once this file exists")
     ap.add_argument("--out", default=str(ROOT / "results" / "r3" / "bengaluru_r3_blocks.csv"))
     a = ap.parse_args()
 
     slums = gpd.read_file(a.slums).sort_values("Slum_Area_Hectares", ascending=False)
     if a.limit:
         slums = slums.head(a.limit)
+    si, sn = (int(x) for x in a.shard.split("/"))
+    slums = slums.iloc[si::sn]
     out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
-    done = set(pd.read_csv(out, usecols=["slum_code"]).slum_code.astype(str)) if out.exists() else set()
+    done = (set(pd.read_csv(out, usecols=["slum_code"], dtype=str, on_bad_lines="skip").slum_code.dropna())
+            if out.exists() else set())
     t0 = time.time()
     for _, s in slums.iterrows():
         if str(s.Slum_Code) in done:                          # resumable: skip slums already written
             continue
+        if a.stop_file and pathlib.Path(a.stop_file).exists():  # time budget reached: stop between slums
+            print("stop file found; exiting cleanly", flush=True)
+            break
         rows = []
         x0, y0, x1, y1 = s.geometry.bounds
         try:
@@ -72,7 +82,8 @@ def main():
             b = bld[bld.block_id == bid].reset_index(drop=True)
             for w in WIDTHS:
                 try:
-                    for r in tradeoff_front(b, blk.geometry, width=w, lams=LAMS, max_k=a.max_k):
+                    for r in tradeoff_front(b, blk.geometry, width=w, lams=LAMS, max_k=a.max_k,
+                                            buffer_mode=a.buffer_mode):
                         rows.append(dict(slum_code=s.Slum_Code, slum_name=s.Slum_Name, slum_type=s.Slum_Type,
                                          slum_cover=round(cover, 3), block_id=bid,
                                          block_area_m2=round(blk.area_m2, 1), **r))
