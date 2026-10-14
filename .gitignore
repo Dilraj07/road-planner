@@ -26,5 +26,6 @@ results/r2/*.zip
 results/r2/*_shard*.csv
 results/r3/*.zip
 results/r3/*_shard*.csv
-
-
+kaggle_audit/
+notebooks/kernel-metadata.json
+results/r3/*test*.csv
