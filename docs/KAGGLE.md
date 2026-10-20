@@ -81,3 +81,13 @@ Runs R3 entirely on Kaggle (no laptop needed). Settings: Accelerator **None**, I
 - **Output:** `bengaluru_r3_<run>.csv`, shard files, `results_summary.json` (includes a centred-vs-best comparison
   at 4 m). Download everything into `results/r3/kaggle_<date>/`.
 - Rebuild with `python tools/kaggle/build_kaggle_r3_notebook.py` after changing `src/`, `scripts/r3_slums.py` or the tests.
+
+## R2 exact Pareto fronts (`notebooks/kaggle_r2.ipynb`)
+Runs R2 entirely on Kaggle CPU across 4 parallel workers.
+- **Goal:** Evaluates exact $\epsilon$-constraint Pareto frontiers across 198 stratified Bengaluru slum blocks, stepping through integer hit targets $H \in [H_{\min}, \dots, H_{\max}]$ with HiGHS MILP. Compares the heuristic $\lambda$-sweep front on the exact same blocks and reports the optimality gap.
+- **Kaggle settings:** Accelerator **None (CPU)**, Internet **On**, Private, *Save & Run All (Commit)*.
+- **Checks first:** Unit tests, city-wide footprints + streets download (~15 min).
+- **Execution:** 4 parallel processes handle shards 0–3 across the 198 blocks.
+- **Output:** `exact_fronts.csv`, per-core shard files, and `r2_summary.json` (contains median/mean optimality gap and front statistics). Download into `results/r2/`.
+- Rebuild with `python tools/kaggle/build_kaggle_r2_notebook.py` after changing `src/`, `scripts/r2_exact_fronts.py` or the tests.
+

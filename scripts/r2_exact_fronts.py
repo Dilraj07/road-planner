@@ -103,14 +103,18 @@ def sample_blocks(r3_csv: str, n_sample: int, max_inaccessible: int = 35,
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--targets", default=str(ROOT / "data" / "raw" / "bengaluru" / "r2_sample_blocks.csv"),
+                    help="path to pre-sampled candidate blocks CSV")
     ap.add_argument("--r3-csv", default=str(ROOT / "results" / "r3" / "bengaluru_r3_k1_best.csv"))
     ap.add_argument("--slums", default=str(ROOT / "data" / "raw" / "bengaluru" / "slum_boundaries.geojson"))
-    ap.add_argument("--sample", type=int, default=30, help="number of stratified blocks to evaluate")
+    ap.add_argument("--sample", type=int, default=0, help="number of blocks (0 = all in targets file)")
     ap.add_argument("--max-inaccessible", type=int, default=35, help="maximum inaccessible terminals per block")
     ap.add_argument("--max-buildings", type=int, default=80, help="maximum buildings per block")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--width", type=float, default=4.0)
     ap.add_argument("--buffer-mode", choices=["best", "centred"], default="best")
+    ap.add_argument("--shard", default="0/1", help="i/n: parallel worker shard")
+    ap.add_argument("--stop-file", default="", help="exit cleanly before next block once this file exists")
     ap.add_argument("--time-limit", type=float, default=60.0, help="seconds per MILP solve")
     ap.add_argument("--out", default=str(ROOT / "results" / "r2" / "exact_fronts.csv"))
     a = ap.parse_args()
@@ -126,10 +130,19 @@ def main():
         except Exception:
             pass
 
-    targets = sample_blocks(a.r3_csv, a.sample, a.max_inaccessible, a.max_buildings, a.seed)
+    if a.targets and pathlib.Path(a.targets).exists():
+        targets = pd.read_csv(a.targets)
+        if a.sample and a.sample < len(targets):
+            targets = targets.head(a.sample)
+    else:
+        sample_n = a.sample or 30
+        targets = sample_blocks(a.r3_csv, sample_n, a.max_inaccessible, a.max_buildings, a.seed)
+
+    si, sn = (int(x) for x in a.shard.split("/"))
+    targets = targets.iloc[si::sn].reset_index(drop=True)
     slums_gdf = gpd.read_file(a.slums).set_index("Slum_Name")
 
-    print(f"R2 exact fronts: {len(targets)} blocks sampled across size strata. Output: {out_path}")
+    print(f"R2 exact fronts (shard {a.shard}): {len(targets)} blocks to evaluate. Output: {out_path}")
 
     # Open CSV in append mode
     write_header = not out_path.exists() or out_path.stat().st_size == 0
@@ -140,6 +153,10 @@ def main():
         fh.flush()
 
     for idx, row in targets.iterrows():
+        if a.stop_file and pathlib.Path(a.stop_file).exists():
+            print("stop file found; exiting cleanly", flush=True)
+            break
+
         sname = str(row.slum_name)
         bid = str(row.block_id)
         if (sname, bid) in done_blocks:
