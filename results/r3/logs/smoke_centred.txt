@@ -1,0 +1,3 @@
+PILLAGANAHALLI               blocks kept  54, slum area covered 92.0%  (110s)
+wrote /tmp/smoke_centred.csv
+

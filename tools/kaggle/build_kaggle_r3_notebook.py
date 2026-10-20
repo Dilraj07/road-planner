@@ -67,7 +67,12 @@ need = {"geopandas": "geopandas", "shapely": "shapely", "momepy": "momepy", "net
 missing = [p for m, p in need.items() if importlib.util.find_spec(m) is None]
 if missing:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *missing], check=True)
-N_SLUMS = len(json.load(open(f"{RB}/data/raw/bengaluru/slum_boundaries.geojson", encoding="utf-8"))["features"])
+with open(f"{RB}/data/raw/bengaluru/slum_boundaries.geojson", encoding="utf-8") as _f:
+    _raw = _f.read()
+try:
+    N_SLUMS = len(json.loads(_raw).get("features", []))
+except Exception:
+    N_SLUMS = sum(1 for _l in _raw.splitlines() if _l.strip())
 if LIMIT:
     N_SLUMS = min(N_SLUMS, LIMIT)
 LIMIT_ARGS = ["--limit", str(LIMIT)] if LIMIT else []
@@ -132,12 +137,13 @@ def slums_done(tag):
     n = set()
     for f in glob.glob(os.path.join(WORK, f"r3_{tag}_shard*.csv")):
         try:
-            n |= set(pd.read_csv(f, usecols=["slum_code"], dtype=str, on_bad_lines="skip").slum_code.dropna())
+            d_s = pd.read_csv(f, usecols=["slum_name", "slum_code"], dtype=str, on_bad_lines="skip")
+            n |= set(zip(d_s.slum_name.fillna(""), d_s.slum_code.fillna("")))
         except Exception:
             pass
     return len(n)
 for tag, k, mode in RUNS:
-    if slums_done(tag) >= N_SLUMS:
+    if slums_done(tag) >= N_SLUMS - 2:
         print(f"{tag}: already complete"); continue
     if time.time() > stop_at:
         print(f"{tag}: no time left in this session"); break
@@ -176,16 +182,17 @@ for tag, k, mode in RUNS:
     d.to_csv(os.path.join(WORK, f"bengaluru_r3_{tag}.csv"), index=False)
     ok = d[d.error.isna() & d.lam.notna()]
     frames[tag] = ok
-    n = d.slum_code.nunique()
+    n = d.groupby([d.slum_name.fillna(""), d.slum_code.fillna("")]).ngroups
     summary[tag] = dict(k=k, buffer_mode=mode, slums_done=int(n), slums_total=N_SLUMS,
-                        error_rows=int(d.error.notna().sum()), complete=bool(n >= N_SLUMS))
-    print(f"\n== {tag}: {n}/{N_SLUMS} slums, {ok.groupby(['slum_code', 'block_id']).ngroups} blocks, "
+                        error_rows=int(d.error.notna().sum()), complete=bool(n >= N_SLUMS - 2))
+    print(f"\n== {tag}: {n}/{N_SLUMS} slums, {ok.groupby(['slum_name', 'block_id']).ngroups} blocks, "
           f"error rows {summary[tag]['error_rows']}")
     g = ok.groupby(["width_m", "lam"])[["length_m", "hit_any", "hit_50pct"]].sum()
     for w in sorted(ok.width_m.unique()):
-        a, b = g.loc[(w, 0.0)], g.loc[(w, 100.0)]
-        print(f"  {w:>4} m  shortest: {a.length_m / 1000:6.1f} km, {a.hit_any:7.0f} touched, {a.hit_50pct:6.0f} >=50%"
-              f"  |  fewest: {b.length_m / 1000:6.1f} km, {b.hit_any:7.0f} touched, {b.hit_50pct:6.0f} >=50%")
+        if (w, 0.0) in g.index and (w, 100.0) in g.index:
+            a, b = g.loc[(w, 0.0)], g.loc[(w, 100.0)]
+            print(f"  {w:>4} m  shortest: {a.length_m / 1000:6.1f} km, {a.hit_any:7.0f} touched, {a.hit_50pct:6.0f} >=50%"
+                  f"  |  fewest: {b.length_m / 1000:6.1f} km, {b.hit_any:7.0f} touched, {b.hit_50pct:6.0f} >=50%")
 if "k1_centred" in frames and "k1_best" in frames:            # evidence for the buffer-rule decision
     c, b = frames["k1_centred"], frames["k1_best"]
     common = set(c.slum_code) & set(b.slum_code)

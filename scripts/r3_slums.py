@@ -57,11 +57,17 @@ def main():
     si, sn = (int(x) for x in a.shard.split("/"))
     slums = slums.iloc[si::sn]
     out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
-    done = (set(pd.read_csv(out, usecols=["slum_code"], dtype=str, on_bad_lines="skip").slum_code.dropna())
-            if out.exists() else set())
+    done = set()
+    if out.exists() and out.stat().st_size > 0:
+        try:
+            d_done = pd.read_csv(out, usecols=["slum_name", "slum_code"], dtype=str, on_bad_lines="skip")
+            done = set(zip(d_done.slum_name.fillna(""), d_done.slum_code.fillna("")))
+        except Exception:
+            pass
     t0 = time.time()
     for _, s in slums.iterrows():
-        if str(s.Slum_Code) in done:                          # resumable: skip slums already written
+        s_code = "" if pd.isna(s.Slum_Code) else str(s.Slum_Code)
+        if (str(s.Slum_Name or ""), s_code) in done:          # resumable: skip slums already written
             continue
         if a.stop_file and pathlib.Path(a.stop_file).exists():  # time budget reached: stop between slums
             print("stop file found; exiting cleanly", flush=True)

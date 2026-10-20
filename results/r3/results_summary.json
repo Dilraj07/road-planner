@@ -1,0 +1,76 @@
+{
+  "k1_centred": {
+    "k": 1,
+    "buffer_mode": "centred",
+    "slums_done": 509,
+    "slums_total": 509,
+    "error_rows": 0,
+    "complete": true
+  },
+  "k1_best": {
+    "k": 1,
+    "buffer_mode": "best",
+    "slums_done": 509,
+    "slums_total": 509,
+    "error_rows": 0,
+    "complete": true
+  },
+  "k2_centred": {
+    "k": 2,
+    "buffer_mode": "centred",
+    "slums_done": 509,
+    "slums_total": 509,
+    "error_rows": 0,
+    "complete": true
+  },
+  "buffer_comparison_4m_common_slums": {
+    "n_slums": 312,
+    "centred": {
+      "0.0": {
+        "length_m": 169835.1,
+        "hit_any": 28664.0,
+        "hit_50pct": 385.0
+      },
+      "1.0": {
+        "length_m": 170014.3,
+        "hit_any": 28319.0,
+        "hit_50pct": 388.0
+      },
+      "10.0": {
+        "length_m": 175681.7,
+        "hit_any": 26966.0,
+        "hit_50pct": 396.0
+      },
+      "100.0": {
+        "length_m": 179212.4,
+        "hit_any": 26754.0,
+        "hit_50pct": 405.0
+      }
+    },
+    "best": {
+      "0.0": {
+        "length_m": 169833.4,
+        "hit_any": 25320.0,
+        "hit_50pct": 2234.0
+      },
+      "1.0": {
+        "length_m": 170009.0,
+        "hit_any": 24963.0,
+        "hit_50pct": 2221.0
+      },
+      "10.0": {
+        "length_m": 179415.1,
+        "hit_any": 22902.0,
+        "hit_50pct": 2270.0
+      },
+      "100.0": {
+        "length_m": 186253.7,
+        "hit_any": 22483.0,
+        "hit_50pct": 2329.0
+      }
+    }
+  },
+  "status": "finished",
+  "next_step": "Download complete: city-wide Bengaluru R3 results (all 509 slums, 2160 blocks).",
+  "hours_this_session": 1.11
+}

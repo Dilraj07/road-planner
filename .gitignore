@@ -20,5 +20,8 @@ results/r1/plans/
 reports/
 kaggle_working/
 
-# Kaggle output archives (contents are extracted next to them)
+# Kaggle output archives and temporary shard files (concatenated results are kept)
 results/r1/kaggle_*/*.zip
+results/r3/*.zip
+results/r3/*_shard*.csv
+

@@ -235,9 +235,12 @@ def load_streets(bbox, network_type: str = "drive", use_areas: bool = True) -> g
                 s = _STREETS[a["file"]]
                 return s.iloc[s.sindex.query(box(*bbox), predicate="intersects")].reset_index(drop=True)
     ox = osmnx_setup()
-    G = ox.graph_from_bbox(tuple(bbox), network_type=network_type, simplify=True, retain_all=True,
-                           truncate_by_edge=True)
-    edges = ox.graph_to_gdfs(ox.convert.to_undirected(G), nodes=False)
+    from_bbox = getattr(ox, "graph_from_bbox", None) or getattr(ox.graph, "graph_from_bbox")
+    G = from_bbox(tuple(bbox), network_type=network_type, simplify=True, retain_all=True,
+                  truncate_by_edge=True)
+    to_undir = getattr(ox.convert, "to_undirected", None) or getattr(ox, "get_undirected", None) or (lambda g: g.to_undirected(as_view=False))
+    to_gdfs = getattr(ox, "graph_to_gdfs", None) or getattr(ox.convert, "graph_to_gdfs")
+    edges = to_gdfs(to_undir(G), nodes=False)
     return edges[["highway", "geometry"]].reset_index(drop=True)
 
 
