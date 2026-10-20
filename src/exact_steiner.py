@@ -24,7 +24,7 @@ import numpy as np
 
 def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
                         time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0,
-                        directed: bool = True):
+                        directed: bool = True, max_hits: int | None = None):
     import highspy
     from scipy.sparse import coo_matrix
 
@@ -32,6 +32,8 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     groups = [set(g) for g in groups if not (set(g) & roots)]          # already-connected groups need nothing
     lengths = np.asarray(lengths, dtype=float)
     if not groups:
+        if max_hits is not None and max_hits < 0:
+            return dict(chosen=[], length=np.nan, n_hit=None, status="Infeasible", gap=np.nan, objective=np.nan)
         return dict(chosen=[], length=0.0, n_hit=0, status="trivial", gap=0.0, objective=0.0)
     R = "__ROOT__"
     key = lambda v: R if v in roots else v
@@ -39,7 +41,7 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     nodes = sorted({x for e in E for x in e} - {R}, key=str)
     nid = {v: i for i, v in enumerate(nodes)}
     G, nE, nN = len(groups), len(E), len(nodes)
-    use_hits = edge_hits is not None and lam > 0
+    use_hits = edge_hits is not None and (lam > 0 or max_hits is not None)
     buildings = sorted({b for hs in edge_hits for b in hs}) if use_hits else []
     bid = {b: i for i, b in enumerate(buildings)}
 
@@ -89,6 +91,14 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
             for b in hs:
                 rows += [r, r]; cols += [z0 + bid[b], k]; vals += [1.0, -1.0]
                 rlo.append(0.0); rhi.append(np.inf); r += 1
+    if max_hits is not None and use_hits:
+        if len(buildings) > 0:
+            for b_idx in range(len(buildings)):
+                rows.append(r); cols.append(z0 + b_idx); vals.append(1.0)
+            rlo.append(-np.inf); rhi.append(float(max_hits)); r += 1
+        elif max_hits < 0:
+            rows.append(r); cols.append(0); vals.append(0.0)
+            rlo.append(1.0); rhi.append(0.0); r += 1
 
     A = coo_matrix((vals, (rows, cols)), shape=(r, nvar)).tocsc()
     lp = highspy.HighsLp()
@@ -108,7 +118,7 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     h.run()
     status = h.modelStatusToString(h.getModelStatus())
     sol = np.asarray(h.getSolution().col_value)
-    if sol.size == 0:
+    if sol.size == 0 or status in ("Infeasible", "Unbounded", "ModelError"):
         return dict(chosen=[], length=np.nan, n_hit=None, status=status, gap=np.nan, objective=np.nan)
     chosen = [k for k in range(nE) if sol[k] > 0.5]
     hit = {b for k in chosen for b in (edge_hits[k] if edge_hits is not None else [])}
