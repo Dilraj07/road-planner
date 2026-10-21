@@ -1,0 +1,5 @@
+Stratum,Blocks,ε-Points,Proven Optimal (%),Demolitions Avoided (%),Extra Road Length (%),Marginal Cost (m/home),Median Heuristic Gap (%),Mean Gap (%),Gap ≤5% Share (%)
+Small (6–15 bldgs),49,122,100.0,19.0,19.5,3.9,0.04,1.94,82.5
+Medium (16–30 bldgs),52,148,100.0,19.8,12.4,3.7,0.04,2.09,90.3
+Large (31–80 bldgs),59,233,100.0,16.6,12.6,5.1,1.0,2.75,80.7
+All Blocks (Stratified),160,503,100.0,17.9,13.7,4.7,0.07,2.28,84.4
