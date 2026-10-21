@@ -1,0 +1,11 @@
+{
+  "n_blocks_evaluated": 165,
+  "n_blocks_total": 199,
+  "n_exact_points": 503,
+  "pct_exact_optimal": 100.0,
+  "median_heuristic_gap_pct": 0.07,
+  "mean_heuristic_gap_pct": 2.28,
+  "share_heuristic_within_5pct_optimal": 84.42,
+  "hours_this_session": 1.67,
+  "status": "in_progress"
+}

@@ -1,0 +1,222 @@
+R2 exact fronts (shard 3/4): 49 blocks to evaluate. Output: /kaggle/working/r2_shard3.csv
+
+[2/49] DINNUR block 37.0: 21 buildings, 3 inaccessible, 200 edges
+  Exact H<=5: length=65.3m, hits=5, status=Optimal (0.3s)
+  Exact H<=6: length=49.5m, hits=6, status=Optimal (0.1s)
+
+[3/49] CHANNASANDRA AK COLONY block 17.0: 15 buildings, 3 inaccessible, 122 edges
+  Exact H<=7: length=40.0m, hits=7, status=Optimal (0.1s)
+
+[4/49] SWATHANTRA_NAGAR block 57.0: 14 buildings, 4 inaccessible, 235 edges
+  Exact H<=6: length=80.9m, hits=6, status=Optimal (8.2s)
+  Exact H<=7: length=44.2m, hits=7, status=Optimal (0.7s)
+  Exact H<=8: length=37.9m, hits=8, status=Optimal (0.2s)
+
+[5/49] MARIYAPPANA_PALYA block 222.0: 31 buildings, 7 inaccessible, 245 edges
+  Exact H<=12: length=90.0m, hits=12, status=Optimal (1.4s)
+  Exact H<=13: length=90.0m, hits=12, status=Optimal (2.0s)
+  Exact H<=14: length=85.7m, hits=14, status=Optimal (0.4s)
+
+[6/49] KEMPAMMA_LAYOUT block 106.0: 37 buildings, 7 inaccessible, 310 edges
+  Exact H<=10: length=94.4m, hits=10, status=Optimal (2.1s)
+  Exact H<=11: length=73.2m, hits=11, status=Optimal (1.6s)
+  Exact H<=12: length=73.2m, hits=11, status=Optimal (3.1s)
+  Exact H<=13: length=66.3m, hits=13, status=Optimal (1.5s)
+  Exact H<=14: length=65.8m, hits=14, status=Optimal (0.5s)
+
+[7/49] PANCHASHEELA_NAGAR block 289.0: 32 buildings, 12 inaccessible, 298 edges
+  Exact H<=11: length=191.0m, hits=11, status=Optimal (3.4s)
+  Exact H<=12: length=175.2m, hits=12, status=Optimal (1.4s)
+  Exact H<=13: length=169.9m, hits=13, status=Optimal (1.4s)
+  Exact H<=14: length=169.4m, hits=14, status=Optimal (22.7s)
+  Exact H<=15: length=165.3m, hits=15, status=Optimal (10.6s)
+  Exact H<=16: length=163.3m, hits=16, status=Optimal (3.5s)
+  Exact H<=17: length=163.3m, hits=16, status=Optimal (5.7s)
+  Exact H<=18: length=163.3m, hits=16, status=Optimal (14.2s)
+  Exact H<=19: length=162.2m, hits=19, status=Optimal (1.1s)
+
+[8/49] HOODI_COLONY block 30.0: 17 buildings, 2 inaccessible, 193 edges
+  Exact H<=4: length=35.9m, hits=4, status=Optimal (0.2s)
+
+[9/49] PAPAREDDY_PALYA block 78.0: 32 buildings, 13 inaccessible, 351 edges
+  Exact H<=14: length=181.3m, hits=14, status=Optimal (5.4s)
+  Exact H<=15: length=154.7m, hits=15, status=Optimal (9.5s)
+  Exact H<=16: length=140.8m, hits=16, status=Optimal (4.4s)
+  Exact H<=17: length=136.2m, hits=17, status=Optimal (4.5s)
+  Exact H<=18: length=136.2m, hits=17, status=Optimal (49.0s)
+  Exact H<=19: length=131.9m, hits=19, status=Optimal (1.2s)
+  Exact H<=20: length=131.8m, hits=20, status=Optimal (1.5s)
+
+[10/49] CEMENT_LINE block 51.0: 31 buildings, 9 inaccessible, 440 edges
+  Exact H<=9: length=158.1m, hits=9, status=Optimal (5.4s)
+  Exact H<=10: length=130.7m, hits=10, status=Optimal (3.3s)
+  Exact H<=11: length=128.5m, hits=11, status=Optimal (1.3s)
+
+[11/49] AKKIYAPPA_GARDEN block 24.0: 58 buildings, 19 inaccessible, 700 edges
+  Exact H<=35: length=196.9m, hits=35, status=Optimal (34.9s)
+  Exact H<=36: length=195.2m, hits=36, status=Optimal (54.6s)
+  Exact H<=37: length=193.5m, hits=37, status=Optimal (2.8s)
+
+[12/49] PANCHASHEELA_NAGAR block 176.0: 17 buildings, 3 inaccessible, 197 edges
+  Exact H<=5: length=40.0m, hits=5, status=Optimal (0.2s)
+
+[13/49] KRISHNANANDA_NAGAR block 74.0: 14 buildings, 3 inaccessible, 111 edges
+  Exact H<=5: length=29.7m, hits=5, status=Optimal (0.1s)
+
+[14/49] SRIRAMPURA block 34.0: 22 buildings, 5 inaccessible, 245 edges
+  Exact H<=8: length=55.8m, hits=8, status=Optimal (1.1s)
+  Exact H<=9: length=53.9m, hits=9, status=Optimal (0.3s)
+
+[15/49] SIDDHARTHA_NAGAR block 21.0: 45 buildings, 18 inaccessible, 630 edges
+  Exact H<=23: length=144.2m, hits=23, status=Optimal (23.7s)
+  Exact H<=24: length=135.2m, hits=24, status=Optimal (54.2s)
+  Exact H<=25: length=129.2m, hits=25, status=Optimal (4.5s)
+  Exact H<=26: length=127.8m, hits=26, status=Optimal (3.0s)
+
+[17/49] JAIMARUTHI_NAGAR block 83.0: 33 buildings, 11 inaccessible, 292 edges
+  Exact H<=11: length=134.8m, hits=11, status=Optimal (3.3s)
+  Exact H<=12: length=125.3m, hits=12, status=Optimal (18.2s)
+  Exact H<=13: length=121.3m, hits=13, status=Optimal (44.3s)
+  Exact H<=14: length=111.8m, hits=14, status=Optimal (1.0s)
+  Exact H<=15: length=111.8m, hits=14, status=Optimal (9.3s)
+  Exact H<=16: length=108.3m, hits=16, status=Optimal (0.9s)
+
+[18/49] YADALAM_NAGAR block 26.0: 26 buildings, 2 inaccessible, 612 edges
+  Exact H<=4: length=31.9m, hits=4, status=Optimal (0.3s)
+
+[19/49] SAIT_PALYA block 138.0: 8 buildings, 1 inaccessible, 69 edges
+  Exact H<=2: length=8.5m, hits=2, status=Optimal (0.0s)
+
+[20/49] CHANDRA_NAGAR block 111.0: 19 buildings, 7 inaccessible, 227 edges
+  Exact H<=8: length=102.5m, hits=8, status=Optimal (1.2s)
+  Exact H<=9: length=88.8m, hits=9, status=Optimal (1.1s)
+  Exact H<=10: length=81.8m, hits=10, status=Optimal (1.4s)
+  Exact H<=11: length=76.9m, hits=11, status=Optimal (5.5s)
+  Exact H<=12: length=72.3m, hits=12, status=Optimal (4.4s)
+  Exact H<=13: length=69.0m, hits=13, status=Optimal (0.5s)
+
+[22/49] PRAGATHIPURA block 70.0: 15 buildings, 3 inaccessible, 157 edges
+  Exact H<=4: length=31.1m, hits=4, status=Optimal (0.6s)
+  Exact H<=5: length=23.1m, hits=5, status=Optimal (0.2s)
+
+[23/49] JAIMARUTHI_NAGAR block 101.0: 14 buildings, 3 inaccessible, 100 edges
+  Exact H<=4: length=35.4m, hits=4, status=Optimal (0.2s)
+  Exact H<=5: length=31.5m, hits=5, status=Optimal (0.2s)
+  Exact H<=6: length=31.5m, hits=5, status=Optimal (0.6s)
+  Exact H<=7: length=27.5m, hits=7, status=Optimal (0.1s)
+
+[24/49] LINGARAJPUR_B_BLOCK block 38.0: 27 buildings, 11 inaccessible, 355 edges
+  Exact H<=14: length=103.1m, hits=14, status=Optimal (55.9s)
+  Exact H<=16: length=86.2m, hits=16, status=Optimal (3.1s)
+  Exact H<=17: length=84.2m, hits=17, status=Optimal (1.0s)
+
+[25/49] LINGARAJPUR_E_BLOCK block 57.0: 10 buildings, 1 inaccessible, 162 edges
+  Exact H<=3: length=22.3m, hits=3, status=Optimal (0.1s)
+
+[26/49] ANJANAPPA_GARDEN block 78.0: 16 buildings, 3 inaccessible, 124 edges
+  Exact H<=3: length=38.6m, hits=3, status=Optimal (0.1s)
+  Exact H<=4: length=35.9m, hits=4, status=Optimal (0.8s)
+  Exact H<=5: length=27.2m, hits=5, status=Optimal (0.1s)
+
+[27/49] KRISHNANANDA_NAGAR block 62.0: 25 buildings, 3 inaccessible, 316 edges
+  Exact H<=6: length=35.7m, hits=6, status=Optimal (0.3s)
+
+[28/49] PILLAGANAHALLI block 93.0: 32 buildings, 9 inaccessible, 349 edges
+  Exact H<=11: length=128.7m, hits=11, status=Optimal (2.5s)
+  Exact H<=12: length=110.9m, hits=12, status=Optimal (2.6s)
+  Exact H<=13: length=110.3m, hits=13, status=Optimal (24.7s)
+  Exact H<=14: length=101.4m, hits=14, status=Optimal (2.4s)
+  Exact H<=15: length=100.9m, hits=15, status=Optimal (2.8s)
+  Exact H<=16: length=99.0m, hits=16, status=Optimal (2.4s)
+  Exact H<=17: length=98.4m, hits=17, status=Optimal (0.7s)
+
+[29/49] SANJIVINI_NAGAR block 39.0: 55 buildings, 14 inaccessible, 677 edges
+  Exact H<=18: length=178.1m, hits=18, status=Optimal (11.1s)
+  Exact H<=19: length=165.7m, hits=19, status=Optimal (19.2s)
+  Exact H<=20: length=157.1m, hits=20, status=Optimal (51.1s)
+  Exact H<=21: length=151.1m, hits=21, status=Optimal (40.4s)
+  Exact H<=22: length=148.3m, hits=22, status=Optimal (31.5s)
+  Exact H<=23: length=147.3m, hits=23, status=Optimal (45.1s)
+  Exact H<=24: length=144.5m, hits=24, status=Optimal (2.2s)
+
+[30/49] MAHALINGESHWAR_NAGAR block 15.0: 62 buildings, 34 inaccessible, 1177 edges
+  Exact H<=32: length=963.1m, hits=32, status=Optimal (47.2s)
+  Exact H<=33: length=948.3m, hits=33, status=Optimal (41.8s)
+  Exact H<=35: length=929.9m, hits=35, status=Optimal (32.0s)
+  Exact H<=36: length=922.6m, hits=36, status=Optimal (28.2s)
+  Exact H<=37: length=919.0m, hits=37, status=Optimal (18.6s)
+  Exact H<=38: length=918.5m, hits=38, status=Optimal (10.8s)
+
+[31/49] NELLURALLI block 12.0: 72 buildings, 43 inaccessible, 1004 edges
+
+[32/49] AK_COLONY_KORAMANGALA block 99.0: 11 buildings, 1 inaccessible, 196 edges
+  Exact H<=2: length=27.0m, hits=2, status=Optimal (0.0s)
+
+[33/49] BHUVANESHVARINAGARA block 86.0: 24 buildings, 3 inaccessible, 337 edges
+  Exact H<=5: length=38.0m, hits=5, status=Optimal (0.1s)
+  Exact H<=6: length=35.7m, hits=6, status=Optimal (0.3s)
+  Exact H<=7: length=33.0m, hits=7, status=Optimal (0.4s)
+  Exact H<=8: length=32.2m, hits=8, status=Optimal (0.5s)
+  Exact H<=9: length=29.5m, hits=9, status=Optimal (0.4s)
+  Exact H<=10: length=29.5m, hits=9, status=Optimal (0.2s)
+  Exact H<=11: length=27.1m, hits=11, status=Optimal (0.1s)
+
+[34/49] SANJIVINI_NAGAR block 15.0: 19 buildings, 7 inaccessible, 194 edges
+  Exact H<=10: length=55.7m, hits=10, status=Optimal (0.2s)
+
+[35/49] OLD_KAVERI_NAGAR block 62.0: 33 buildings, 4 inaccessible, 279 edges
+  Exact H<=6: length=62.7m, hits=6, status=Optimal (0.2s)
+  Exact H<=7: length=48.0m, hits=7, status=Optimal (0.5s)
+  Exact H<=8: length=41.6m, hits=8, status=Optimal (0.4s)
+  Exact H<=9: length=41.5m, hits=9, status=Optimal (1.1s)
+  Exact H<=10: length=41.5m, hits=9, status=Optimal (2.4s)
+  Exact H<=11: length=35.6m, hits=11, status=Optimal (0.6s)
+  Exact H<=12: length=35.5m, hits=12, status=Optimal (0.2s)
+
+[36/49] NELLURALLI block 19.0: 11 buildings, 2 inaccessible, 128 edges
+  Exact H<=4: length=32.5m, hits=4, status=Optimal (0.1s)
+
+[39/49] VIJAYANANDA_NAGAR block 183.0: 19 buildings, 2 inaccessible, 137 edges
+  Exact H<=5: length=29.8m, hits=5, status=Optimal (0.1s)
+  Exact H<=6: length=29.8m, hits=5, status=Optimal (0.2s)
+  Exact H<=7: length=29.7m, hits=7, status=Optimal (0.1s)
+
+[40/49] VRUSHABHAVATHI_NAGAR block 24.0: 41 buildings, 6 inaccessible, 348 edges
+  Exact H<=9: length=90.2m, hits=9, status=Optimal (0.4s)
+  Exact H<=10: length=85.3m, hits=10, status=Optimal (1.3s)
+  Exact H<=11: length=79.1m, hits=11, status=Optimal (1.5s)
+  Exact H<=12: length=74.2m, hits=12, status=Optimal (1.3s)
+  Exact H<=13: length=73.3m, hits=13, status=Optimal (0.4s)
+
+[41/49] NEW_BAGALUR block 35.0: 47 buildings, 22 inaccessible, 635 edges
+  Exact H<=29: length=203.7m, hits=29, status=Optimal (2.9s)
+  Exact H<=30: length=203.4m, hits=30, status=Optimal (2.5s)
+
+[42/49] ELIYAS_NAGAR block 157.0: 15 buildings, 4 inaccessible, 240 edges
+  Exact H<=4: length=55.1m, hits=4, status=Optimal (0.2s)
+  Exact H<=5: length=38.7m, hits=5, status=Optimal (0.2s)
+
+[43/49] ROOPENA AGRAHARA_DINNE MANEGALU block 48.0: 14 buildings, 3 inaccessible, 125 edges
+  Exact H<=4: length=52.2m, hits=4, status=Optimal (0.1s)
+  Exact H<=5: length=51.0m, hits=5, status=Optimal (0.1s)
+
+[45/49] MANJUNATH_NAGAR block 28.0: 15 buildings, 2 inaccessible, 203 edges
+  Exact H<=2: length=19.5m, hits=2, status=Optimal (0.1s)
+  Exact H<=3: length=17.7m, hits=3, status=Optimal (0.2s)
+  Exact H<=4: length=15.4m, hits=4, status=Optimal (0.1s)
+
+[46/49] PANCHASHEELA_NAGAR block 154.0: 22 buildings, 2 inaccessible, 197 edges
+  Exact H<=3: length=18.6m, hits=3, status=Optimal (0.1s)
+
+[47/49] LINGARAJPUR_E_BLOCK block 54.0: 16 buildings, 2 inaccessible, 155 edges
+  Exact H<=3: length=20.5m, hits=3, status=Optimal (0.0s)
+
+[48/49] AMBEDKAR NAGAR RAMURTHY NAGAR block 59.0: 20 buildings, 4 inaccessible, 164 edges
+  Exact H<=5: length=46.1m, hits=5, status=Optimal (0.3s)
+  Exact H<=6: length=35.7m, hits=6, status=Optimal (0.3s)
+  Exact H<=7: length=28.5m, hits=7, status=Optimal (0.1s)
+
+[49/49] THAMMAIAPPA_PARK block 89.0: 18 buildings, 2 inaccessible, 180 edges
+  Exact H<=4: length=17.0m, hits=4, status=Optimal (0.1s)
+
+R2 exact fronts complete. Wrote /kaggle/working/r2_shard3.csv

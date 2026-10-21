@@ -22,6 +22,9 @@ kaggle_working/
 
 # Kaggle output archives and temporary shard files (concatenated results are kept)
 results/r1/kaggle_*/*.zip
+results/r2/*.zip
+results/r2/*_shard*.csv
 results/r3/*.zip
 results/r3/*_shard*.csv
+
 
