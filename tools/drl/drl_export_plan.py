@@ -40,14 +40,21 @@ def main():
     ap.add_argument("--agent", default="rl-ngnn")
     ap.add_argument("--root_dir", required=True)
     ap.add_argument("--checkpoint", default="best", help="'best' or an iteration number")
+    ap.add_argument("--load_model", default="", help="custom path to trained .p model weights (transfer test)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
+    import pickle
     ckpt = int(a.checkpoint) if a.checkpoint.isnumeric() else a.checkpoint
     cfg = Config(a.cfg, a.slum, a.seed, False, a.root_dir, a.agent)
     torch.set_default_dtype(torch.float32)
+    load_ckpt = 0 if a.load_model else ckpt
     agent = RoadPlanningAgent(cfg=cfg, dtype=torch.float32, device=torch.device("cpu"),
-                              num_threads=1, training=False, checkpoint=ckpt)
+                              num_threads=1, training=False, checkpoint=load_ckpt)
+    if a.load_model:
+        model_cp = pickle.load(open(a.load_model, "rb"))
+        agent.actor_critic_net.load_state_dict(model_cp['actor_critic_dict'])
+        agent.best_rewards = model_cp.get('best_rewards', 0.0)
     env = agent.env
     to_test(*agent.sample_modules)
     env.eval()

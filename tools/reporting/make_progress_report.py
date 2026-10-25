@@ -150,11 +150,14 @@ def fig_r3_map(slum_code):
 
 
 def r3_aggregates():
-    d = pd.read_csv(ROOT / "results" / "r3" / "bengaluru_r3_blocks.csv")
+    csv_path = ROOT / "results" / "r3" / "bengaluru_r3_k1_centred.csv"
+    if not csv_path.exists():
+        csv_path = ROOT / "results" / "r3" / "bengaluru_r3_blocks.csv"
+    d = pd.read_csv(csv_path)
     d = d[d.error.isna() & d.lam.notna()]
     agg = d.groupby(["width_m", "lam"])[["length_m", "hit_any", "hit_10pct", "hit_50pct"]].sum().reset_index()
     one = d[(d.width_m == 4.0) & (d.lam == 0.0)]
-    return d, agg, dict(slums=d.slum_code.nunique(), buildings=int(one.n_buildings.sum()),
+    return d, agg, dict(slums=d.slum_name.nunique(), buildings=int(one.n_buildings.sum()),
                         inacc=int(one.n_inaccessible.sum()), blocks=one.groupby(["slum_code", "block_id"]).ngroups)
 
 

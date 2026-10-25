@@ -77,7 +77,7 @@ for window, methods in jobs:
     tag = f"{window}_{'_'.join(methods)}"
     log = open(os.path.join(WORK, "logs", f"{tag}.txt"), "w")
     cmd = [sys.executable, "-u", f"{RB}/scripts/r1_windows.py", "--windows", window, "--methods", *methods,
-           "--widths", str(WIDTH), "--time-limit", str(limit_s), "--threads", "1",
+           "--widths", "3", "4", "6", "--time-limit", str(limit_s), "--threads", "1",
            "--out", os.path.join(WORK, f"r1_{tag}.csv")]
     procs.append((tag, subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log))
 print(f"started {len(procs)} solves, {limit_s/3600:.2f} h limit each")

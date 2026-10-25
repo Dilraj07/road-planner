@@ -24,7 +24,8 @@ import numpy as np
 
 def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
                         time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0,
-                        directed: bool = True, max_hits: int | None = None):
+                        directed: bool = True, max_hits: int | None = None,
+                        start: list[int] | None = None):
     import highspy
     from scipy.sparse import coo_matrix
 
@@ -115,6 +116,16 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     if threads:
         h.setOptionValue("threads", int(threads))
     h.passModel(lp)
+    if start is not None and len(start) > 0:
+        try:
+            start_y = np.zeros(nE, dtype=np.float64)
+            for k in start:
+                if 0 <= k < nE:
+                    start_y[k] = 1.0
+            idx = np.arange(nE, dtype=np.int32)
+            h.setSolution(nE, idx, start_y)
+        except Exception:
+            pass
     h.run()
     status = h.modelStatusToString(h.getModelStatus())
     sol = np.asarray(h.getSolution().col_value)

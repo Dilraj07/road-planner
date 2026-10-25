@@ -195,6 +195,7 @@ def main():
                 t0 = time.time()
                 sol_clr = solve([L / max(c, 0.5) for L, c in zip(lengths_m, clear)])
                 clr_extra = dict(status=sol_clr["status"], gap=round(sol_clr["gap"], 4), solve_s=round(time.time() - t0, 1))
+        best_chosen = sol_len.get("chosen") if "length" in a.methods else None
         for w in a.widths:
             hits = [structure_hits([(to_m(*p), to_m(*q))], structures, w, stree) for p, q in xy] if has_struct else None
             if "length" in a.methods:
@@ -203,7 +204,10 @@ def main():
                 score("steiner_clearance", [xy[k] for k in sol_clr["chosen"]], False, w, clr_extra)
             if has_struct and "min_hit" in a.methods:
                 t0 = time.time()
-                sol = solve(lengths_m, lam=sum(lengths_m) + 1.0, edge_hits=hits, directed=min_hit_directed)
+                sol = solve(lengths_m, lam=sum(lengths_m) + 1.0, edge_hits=hits, directed=min_hit_directed,
+                            start=best_chosen)
+                if sol.get("status") in ("Optimal", "Feasible") and sol.get("chosen"):
+                    best_chosen = sol["chosen"]
                 score("steiner_min_hit", [xy[k] for k in sol["chosen"]], False, w,
                       dict(status=sol["status"], gap=round(sol["gap"], 4), solve_s=round(time.time() - t0, 1)))
             drl_files = glob.glob(str(ROOT / "results" / "drl" / f"{slum}_*_seed*" / "plans" / "*ckpt-best" / "plan_edges.csv"))
@@ -212,6 +216,13 @@ def main():
                 built = sorted((int(r["build_order"]), ((float(r["x0"]), float(r["y0"])), (float(r["x1"]), float(r["y1"]))))
                                for r in csv.DictReader(open(f)) if r["build_order"])
                 score(f"drl_rerun_seed{seed}", [b[1] for b in built], True, w, {})
+            transfer_files = glob.glob(str(ROOT / "results" / "drl" / "transfer_plans" / f"{slum}_transfer_*_seed*" / "plan_edges.csv"))
+            for f in sorted(transfer_files) if "drl" in a.methods else []:
+                folder_name = pathlib.Path(f).parts[-2]
+                seed = folder_name.split("seed")[-1]
+                built = sorted((int(r["build_order"]), ((float(r["x0"]), float(r["y0"])), (float(r["x1"]), float(r["y1"]))))
+                               for r in csv.DictReader(open(f)) if r["build_order"])
+                score(f"drl_transfer_seed{seed}", [b[1] for b in built], True, w, {"source": "transfer_from_epworth"})
             nr, ad, sc = PAPER_DRL[slum]
             if "paper" in a.methods:
                 rows.append(dict(window=slum, method="drl_paper_reported", width_m=w, NR=nr, AD=ad, SC=sc,
