@@ -65,6 +65,8 @@ def drl_seeds():
 
 
 def fig_drl_curve(seeds):
+    if not seeds:
+        return None
     fig, ax = plt.subplots(figsize=(6.2, 2.6))
     for s, col in zip(seeds, [NAVY, AMBER, RED]):
         it = sorted(s["curve"]); ax.plot([i + 1 for i in it], [s["curve"][i] for i in it], color=col, lw=1.4,
@@ -75,6 +77,8 @@ def fig_drl_curve(seeds):
 
 
 def fig_drl_plan(seed_dir):
+    if seed_dir is None:
+        return None
     rows = list(csv.DictReader(open(glob.glob(f"{seed_dir}/plans/*ckpt-best/plan_edges.csv")[0])))
     fig, ax = plt.subplots(figsize=(4.6, 3.9))
     style = {"plot": (GREY, 0.8), "road": (INK, 2.6), "conn": (RED, 2.2), "after": (AMBER, 1.6)}
@@ -188,8 +192,15 @@ def fig_r3_front(agg):
 # ------------------------------------------------------------------ document
 def build(out, slum_code):
     seeds = drl_seeds(); r1 = r1_table(); r3d, agg, r3s = r3_aggregates()
+    if not seeds:
+        import warnings as _w
+        _w.warn("No local DRL training runs found in results/drl/ — DRL figures will be omitted. "
+                "Run on Kaggle or set results/drl/ to include seed directories to enable them.",
+                stacklevel=2)
     audit = pd.read_csv(ROOT / "results" / "r3" / "bengaluru_slum_audit.csv")
-    figs = dict(curve=fig_drl_curve(seeds), plan=fig_drl_plan(seeds[0]["dir"]), r1=fig_r1(r1),
+    figs = dict(curve=fig_drl_curve(seeds),
+                plan=fig_drl_plan(seeds[0]["dir"] if seeds else None),
+                r1=fig_r1(r1),
                 widths=fig_r3_widths(agg), front=fig_r3_front(agg))
     figs["kibera"], kib = fig_kibera()
     figs["map"], mapd = fig_r3_map(slum_code)
