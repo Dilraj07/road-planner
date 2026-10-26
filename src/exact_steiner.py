@@ -76,9 +76,16 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
         edges_sub = [edges[i] for i in active_idx]
         lengths_sub = lengths[active_idx]
         hits_sub = [edge_hits[i] for i in active_idx] if edge_hits is not None else None
+        # Map warm-start edge indices to reduced graph if provided
+        start_sub = None
+        if start is not None:
+            active_set = {orig_k: new_k for new_k, orig_k in enumerate(active_idx)}
+            start_sub = [active_set[k] for k in start if k in active_set]
+
         res = solve_group_steiner(edges_sub, lengths_sub, roots, groups, lam=lam,
                                   edge_hits=hits_sub, time_limit=time_limit,
-                                  mip_gap=mip_gap, threads=threads, directed=directed)
+                                  mip_gap=mip_gap, threads=threads, directed=directed,
+                                  max_hits=max_hits, start=start_sub)
         res["chosen"] = [active_idx[i] for i in res["chosen"]]
         return res
 
