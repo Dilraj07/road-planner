@@ -32,23 +32,27 @@ def coords(geom, ox, oy):
 
 def map_data(slum_code, width=4.0):
     slums = gpd.read_file(ROOT / "data" / "raw" / "bengaluru" / "slum_boundaries.geojson")
-    s = slums[slums.Slum_Code.astype(str) == str(slum_code)].iloc[0]
+    match = slums[slums.Slum_Code.astype(str) == str(slum_code)]
+    if len(match) == 0:
+        raise ValueError(f"Slum code {slum_code} not found in slum_boundaries.geojson")
+    s = match.iloc[0]
     x0, y0, x1, y1 = s.geometry.bounds
     blocks, bld = load_area((x0 - 0.003, y0 - 0.003, x1 + 0.003, y1 + 0.003))
     poly = gpd.GeoSeries([s.geometry], crs=4326).to_crs(blocks.crs).iloc[0]
     inside = blocks.geometry.intersection(poly).area / blocks.area_m2
     keep = blocks[(~blocks.edge_block) & (inside >= 0.5) & (blocks.n_buildings >= 2) & (blocks.n_buildings <= 600)]
     ox, oy = keep.total_bounds[0], keep.total_bounds[1]
-    out = dict(name=s.Slum_Name.replace("_", " ").title(), type=s.Slum_Type, zone=s.Zone_Name, width=width,
+    out = dict(code=str(slum_code), name=s.Slum_Name.replace("_", " ").title(), type=s.Slum_Type, zone=s.Zone_Name, width=width,
                buildings=[], blocks=[coords(g.exterior, ox, oy) for g in keep.geometry],
                slum=[coords(p.exterior, ox, oy) for p in getattr(poly, "geoms", [poly])],
-               plans={"shortest": dict(roads=[], hit=[], hit50=[], length=0.0),
-                      "fewest": dict(roads=[], hit=[], hit50=[], length=0.0)})
+               plans={"shortest": dict(roads=[], hit=[], hit50=[], length=0.0, saved=[], extra_len=0.0, mca=0.0),
+                      "knee": dict(roads=[], hit=[], hit50=[], length=0.0, saved=[], extra_len=0.0, mca=0.0),
+                      "fewest": dict(roads=[], hit=[], hit50=[], length=0.0, saved=[], extra_len=0.0, mca=0.0)})
     base = 0
     for bid, blk in keep.iterrows():
         b = bld[bld.block_id == bid].reset_index(drop=True)
-        rows = tradeoff_front(b, blk.geometry, width=width, lams=[0.0, 100.0], return_geoms=True)
-        for key, r in zip(["shortest", "fewest"], rows):
+        rows = tradeoff_front(b, blk.geometry, width=width, lams=[0.0, 10.0, 100.0], return_geoms=True)
+        for key, r in zip(["shortest", "knee", "fewest"], rows):
             p = out["plans"][key]
             p["roads"] += [coords(l, ox, oy) for l in r["roads"]]
             p["hit"] += [base + i for i in r["hit_ids"]]
@@ -58,6 +62,17 @@ def map_data(slum_code, width=4.0):
         base += len(b)
     for p in out["plans"].values():
         p["length"] = round(p["length"], 1)
+
+    # Compute structures spared from demolition and marginal cost of avoidance
+    short_hits = set(out["plans"]["shortest"]["hit"])
+    short_len = out["plans"]["shortest"]["length"]
+    for key in ["knee", "fewest"]:
+        p = out["plans"][key]
+        spared = sorted(short_hits - set(p["hit"]))
+        p["saved"] = spared
+        p["extra_len"] = round(p["length"] - short_len, 1)
+        p["mca"] = round(p["extra_len"] / len(spared), 2) if len(spared) > 0 else 0.0
+
     w, h = keep.total_bounds[2] - ox, keep.total_bounds[3] - oy
     out["extent"] = [round(w, 1), round(h, 1)]
     return out
@@ -66,7 +81,8 @@ def map_data(slum_code, width=4.0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default=str(ROOT / "results" / "r3" / "bengaluru_r3_blocks.csv"))
-    ap.add_argument("--slum", default="2901215039", help="slum code for the map (default Appajappa Garden)")
+    ap.add_argument("--slums", nargs="+", default=["2901215039", "2901215043", "2901214096"],
+                    help="slum codes to pre-bake for interactive map inspection")
     ap.add_argument("--out", default=str(ROOT / "results" / "r3" / "preview.html"))
     a = ap.parse_args()
     d = pd.read_csv(a.csv)
@@ -90,7 +106,16 @@ def main():
                   hit_fewest=int(r[("hit_any", 100.0)]), road_fewest_m=float(r[("length_m", 100.0)]))
              for _, r in t.iterrows()]
     table.sort(key=lambda r: -r["inaccessible"])
-    data = dict(summary=summary, widths=widths, front=front, table=table, map=map_data(a.slum))
+
+    print(f"Baking maps for {len(a.slums)} slums: {a.slums}...")
+    maps = {}
+    for code in a.slums:
+        print(f"  generating map for slum {code}...", flush=True)
+        maps[str(code)] = map_data(code)
+
+    default_code = str(a.slums[0])
+    data = dict(summary=summary, widths=widths, front=front, table=table,
+                maps=maps, map=maps[default_code], default_slum=default_code)
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
     out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")

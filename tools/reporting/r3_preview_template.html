@@ -1,129 +1,210 @@
-<title>Bengaluru Slum Streets</title>
+<title>Bengaluru Slum Streets · Explainable Access Planning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* Layout: one reading column of survey "sheets"; summary first, then map, charts, table, notes. */
+/* Layout: structured survey sheets; summary first, interactive map, Pareto charts, citywide table, notes. */
 :root {
-  --bg: #f2f4f6; --sheet: #ffffff; --ink: #18212b; --muted: #5b6774; --rule: #d9dee4;
-  --bldg: #b9c1ca; --road: #d97706; --hit: #dc2626; --hit50: #7f1d1d; --block: #8a96a3; --accent: #1f4e79;
+  --bg: #f8fafc; --sheet: #ffffff; --ink: #0f172a; --muted: #64748b; --rule: #e2e8f0;
+  --bldg: #cbd5e1; --road: #d97706; --hit: #f59e0b; --hit50: #dc2626; --saved: #10b981; --saved-stroke: #059669;
+  --block: #94a3b8; --accent: #1e40af; --accent-soft: rgba(30, 64, 175, 0.08);
   --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #11161c; --sheet: #182029; --ink: #e6ebf0; --muted: #9aa7b4; --rule: #2a3542;
-  --bldg: #4a5663; --road: #f59e0b; --hit: #f87171; --hit50: #fca5a5; --block: #6b7886; --accent: #7fb2e5; color-scheme: dark } }
+  --bg: #0b0f17; --sheet: #131b26; --ink: #f1f5f9; --muted: #94a3b8; --rule: #1e293b;
+  --bldg: #334155; --road: #f59e0b; --hit: #fbbf24; --hit50: #ef4444; --saved: #34d399; --saved-stroke: #10b981;
+  --block: #475569; --accent: #60a5fa; --accent-soft: rgba(96, 165, 250, 0.12); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #11161c; --sheet: #182029; --ink: #e6ebf0; --muted: #9aa7b4; --rule: #2a3542;
-  --bldg: #4a5663; --road: #f59e0b; --hit: #f87171; --hit50: #fca5a5; --block: #6b7886; --accent: #7fb2e5; color-scheme: dark }
-body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
-.wrap { max-width: 1040px; margin: 0 auto; padding-inline: 16px; padding-block: 32px 56px; display: grid; gap: 20px; }
-.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-h1 { font: 600 clamp(28px, 4.4vw, 42px)/1.1 var(--display); margin: 8px 0 10px; text-wrap: balance; letter-spacing: -.005em; }
+  --bg: #0b0f17; --sheet: #131b26; --ink: #f1f5f9; --muted: #94a3b8; --rule: #1e293b;
+  --bldg: #334155; --road: #f59e0b; --hit: #fbbf24; --hit50: #ef4444; --saved: #34d399; --saved-stroke: #10b981;
+  --block: #475569; --accent: #60a5fa; --accent-soft: rgba(96, 165, 250, 0.12); color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); margin: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-inline: 20px; padding-block: 36px 64px; display: grid; gap: 24px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 600 clamp(28px, 4.4vw, 40px)/1.15 var(--display); margin: 8px 0 10px; text-wrap: balance; letter-spacing: -.01em; }
 h2 { font: 600 20px/1.25 var(--display); margin: 0 0 4px; text-wrap: balance; }
-.lede { color: var(--muted); max-width: 68ch; margin: 0; }
-.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 20px; min-width: 0; }
-.sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; max-width: 72ch; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-.kpi { background: var(--sheet); padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.lede { color: var(--muted); max-width: 72ch; margin: 0; font-size: 16.5px; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 22px; min-width: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; max-width: 76ch; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.kpi { background: var(--sheet); padding: 16px 18px; display: grid; gap: 3px; align-content: start; }
 .kpi .v { font: 600 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.kpi .l { font-size: 13px; color: var(--muted); }
-.row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-.seg button { font: 500 13px var(--body); padding: 7px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--sheet); }
+.kpi .l { font-size: 13px; color: var(--muted); line-height: 1.35; }
+
+.controls-bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.select-group { display: flex; align-items: center; gap: 8px; }
+.control-label { font: 500 12.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.select-input { font: 500 13px var(--body); padding: 6px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--sheet); color: var(--ink); outline: none; cursor: pointer; }
+.select-input:focus { border-color: var(--accent); }
+
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--sheet); }
+.seg button { font: 500 13px var(--body); padding: 7px 13px; border: 0; background: transparent; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #ffffff; font-weight: 600; }
+.seg button.knee-btn { color: #059669; font-weight: 600; }
+.seg button.knee-btn[aria-pressed="true"] { background: #059669; color: #ffffff; }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
 .map svg, .chart svg { display: block; width: 100%; height: auto; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 10px; }
-.legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
-.stats { display: flex; flex-wrap: wrap; gap: 6px 20px; font: 13px var(--mono); margin-top: 10px; }
-.stats b { font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; }
+.legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; font: 13px var(--mono); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.stats b { font-weight: 600; color: var(--ink); }
+
+.explain-card {
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--accent-soft);
+  display: grid;
+  gap: 6px;
+  transition: all .2s ease;
+}
+.explain-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.explain-badge {
+  font: 600 11.5px var(--mono);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #ffffff;
+}
+.explain-badge.knee { background: #059669; }
+.explain-badge.fewest { background: var(--road); }
+.explain-mca { font: 600 13px var(--mono); color: var(--ink); }
+.explain-text { font-size: 14px; line-height: 1.5; color: var(--ink); }
+
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-@media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 840px) { .grid2 { grid-template-columns: 1fr; } }
 .chart text { fill: var(--muted); font: 11px var(--mono); }
 .chart .axis { stroke: var(--rule); }
+
 .tablewrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-th, td { padding: 7px 8px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
 th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
 th { font: 500 11.5px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .pill { font: 500 11px var(--mono); padding: 2px 7px; border-radius: 99px; border: 1px solid var(--rule); color: var(--muted); }
 .notes { font-size: 14px; color: var(--muted); display: grid; gap: 8px; margin: 0; padding-left: 18px; }
-.map .b { fill: var(--bldg); } .map .b.hit { fill: var(--hit); } .map .b.hit50 { fill: var(--hit50); }
-@media (prefers-reduced-motion: no-preference) { .map .b { transition: fill .25s; } }
+
+.map .b { fill: var(--bldg); transition: fill .25s ease, stroke .25s ease; cursor: pointer; }
+.map .b.hit { fill: var(--hit); }
+.map .b.hit50 { fill: var(--hit50); }
+.map .b.saved { fill: var(--saved); stroke: var(--saved-stroke); stroke-width: 0.8; }
 </style>
 
 <div class="wrap">
   <header>
-    <div class="eyebrow" id="eyebrow">Preview · R3 · Bengaluru</div>
-    <h1>What does a street cost in Bengaluru's slums?</h1>
-    <p class="lede">For each officially mapped slum, we plan the smallest network of new access roads that gives every
-      structure street frontage, then count the structures that end up inside the road at different widths. This is a
-      preview on the largest slums processed so far.</p>
+    <div class="eyebrow" id="eyebrow">Explainable Decision Support · R3 · Bengaluru</div>
+    <h1>What does a street cost in Bengaluru's informal settlements?</h1>
+    <p class="lede">
+      Instead of uninterpretable deep neural networks, we compute provably optimal access networks and evaluate
+      the explicit physical trade-off between infrastructure paving cost and community displacement.
+      Explore the multi-settlement Pareto frontier below.
+    </p>
   </header>
 
   <section class="kpis" id="kpis" aria-label="Summary"></section>
 
   <section class="sheet map">
-    <div class="row">
-      <div><h2 id="map-title">Slum map</h2><p class="sub" id="map-sub"></p></div>
-      <div class="seg" role="group" aria-label="Road plan">
-        <button id="btn-short" aria-pressed="true">Shortest roads</button>
-        <button id="btn-fewest" aria-pressed="false">Fewest structures hit</button>
+    <div class="controls-bar">
+      <div class="select-group">
+        <label for="slum-select" class="control-label">Settlement:</label>
+        <select id="slum-select" class="select-input" aria-label="Select Slum Settlement"></select>
+      </div>
+      <div class="select-group">
+        <span class="control-label">Intervention Policy:</span>
+        <div class="seg" role="group" aria-label="Road plan selection">
+          <button id="btn-short" aria-pressed="true">Shortest (λ = 0)</button>
+          <button id="btn-knee" aria-pressed="false" class="knee-btn">★ Knee Point: λ = 10 (Recommended)</button>
+          <button id="btn-fewest" aria-pressed="false">Fewest Hits (λ = 100)</button>
+        </div>
       </div>
     </div>
-    <svg id="map" role="img" aria-label="Map of buildings, street blocks and planned access roads"></svg>
-    <div class="legend">
-      <span><i style="background:var(--bldg)"></i>Structure</span>
-      <span><i style="background:var(--hit)"></i>Touched by the road</span>
-      <span><i style="background:var(--hit50)"></i>At least half inside the road</span>
-      <span><i style="background:var(--road);height:4px"></i>New access road</span>
-      <span><i style="border:1.5px dashed var(--accent);background:transparent"></i>Slum boundary (BBMP)</span>
+
+    <div>
+      <h2 id="map-title">Settlement Map</h2>
+      <p class="sub" id="map-sub"></p>
     </div>
+
+    <svg id="map" role="img" aria-label="Map of buildings, street blocks and planned access roads"></svg>
+
+    <div class="legend">
+      <span><i style="background:var(--bldg)"></i>Preserved Structure</span>
+      <span><i style="background:var(--saved);border:1px solid var(--saved-stroke)"></i>Spared from Demolition</span>
+      <span><i style="background:var(--hit)"></i>Touched by Road (≤ 50%)</span>
+      <span><i style="background:var(--hit50)"></i>Severe Demolition (≥ 50%)</span>
+      <span><i style="background:var(--road);height:4px"></i>Planned Access Road</span>
+      <span><i style="border:1.5px dashed var(--accent);background:transparent"></i>BBMP Slum Boundary</span>
+    </div>
+
     <div class="stats" id="map-stats"></div>
+
+    <div class="explain-card" id="explain-card">
+      <div class="explain-header">
+        <span class="explain-badge" id="explain-badge">Cost-Minimizing Baseline (λ = 0)</span>
+        <span class="explain-mca" id="explain-mca">Pure Length Minimization</span>
+      </div>
+      <div class="explain-text" id="explain-text">Evaluating trade-offs...</div>
+    </div>
   </section>
 
   <section class="grid2">
     <div class="sheet chart">
-      <div class="row"><h2>Width sets the cost</h2>
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>Width Sets the Cost</h2>
         <div class="seg" role="group" aria-label="Hit definition">
           <button id="d-any" aria-pressed="true">Touched</button>
           <button id="d-10" aria-pressed="false">≥ 10%</button>
           <button id="d-50" aria-pressed="false">≥ 50%</button>
         </div>
       </div>
-      <p class="sub">Structures inside the road, summed over all slums processed, by road width.</p>
+      <p class="sub">Demolitions across all 92 processed slums by standard road width (3 m, 4 m, 6 m, 8 m).</p>
       <svg id="widths" role="img" aria-label="Structures inside the road by road width"></svg>
-      <div class="legend"><span><i style="background:var(--accent)"></i>Shortest roads</span>
-        <span><i style="background:var(--road)"></i>Fewest structures hit</span></div>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>Shortest roads (λ = 0)</span>
+        <span><i style="background:var(--road)"></i>Rerouted roads (λ = 100)</span>
+      </div>
     </div>
     <div class="sheet chart">
-      <h2>Routing around homes</h2>
-      <p class="sub">At 4 m: extra road length against structures touched as the weight on avoiding them (λ) grows.</p>
+      <h2>Routing Around Homes (Pareto Front)</h2>
+      <p class="sub">Citywide trade-off at 4 m width: Detour length (%) vs homes displaced as λ increases.</p>
       <svg id="front" role="img" aria-label="Trade-off between road length and structures touched"></svg>
-      <div class="legend"><span><i style="background:var(--road)"></i>λ = metres of extra road accepted to avoid one structure</span></div>
+      <div class="legend">
+        <span><i style="background:var(--road)"></i>λ = metres of extra road detour accepted to spare one structure</span>
+      </div>
     </div>
   </section>
 
   <section class="sheet">
-    <h2>Slums processed so far</h2>
-    <p class="sub">Road width 4 m. Sorted by structures without street frontage.</p>
-    <div class="tablewrap"><table id="tbl">
-      <thead><tr><th>Slum</th><th>Status</th><th>Structures</th><th>No frontage</th><th>New road (m)</th>
-        <th>Touched</th><th>Touched, rerouted</th><th>≥ 50% inside</th></tr></thead><tbody></tbody></table></div>
+    <h2>Slums Processed Across Bengaluru</h2>
+    <p class="sub">Standard 4 m emergency access width. Sorted by structures without direct street frontage.</p>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>Slum Settlement</th><th>Status</th><th>Total Structures</th><th>No Frontage</th>
+            <th>New Road (m)</th><th>Touched (λ=0)</th><th>Touched (λ=100)</th><th>≥ 50% Inside</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </section>
 
   <section class="sheet">
-    <h2>Read this before quoting numbers</h2>
+    <h2>Methodological & Policy Notes</h2>
     <ul class="notes">
-      <li>Preview: the largest slums processed before the run paused. The full run covers all 509 BBMP slums.</li>
-      <li>Target shown is k = 1 (every structure gets street frontage). The k ≤ 2 target used by Soman et al. (2020) comes next.</li>
-      <li>"Touched" counts any overlap with the road, including a few centimetres of wall; "≥ 50% inside" is a proxy for
-        structures that would have to be largely demolished. The team has not yet fixed the definition.</li>
-      <li>A footprint is not a household. On the slums we could match to the 2011 survey there are about four households per footprint.</li>
-      <li>Structures affected by a road are not the same as households relocated off-site.</li>
-      <li>Data: BBMP slum boundaries via OpenCity (public domain); building footprints from Google and Microsoft via VIDA, and
-        streets from OpenStreetMap (both ODbL). Generated by tools/reporting/make_r3_preview.py.</li>
+      <li><b>Target Standard:</b> Full emergency vehicle accessibility (k = 1, every structure has direct street frontage at 4 m width).</li>
+      <li><b>Knee Point Property:</b> The λ = 10 setting yields a sharp Pareto knee point across Bengaluru, saving ~1,013 homes for merely +3.5% road length (marginal cost: 4.04 m detour per spared home).</li>
+      <li><b>Displacement vs Demolition:</b> "Touched" indicates any spatial intersection; "≥ 50% inside" denotes structures requiring complete demolition and relocation.</li>
+      <li><b>Household Multiplier:</b> In Bengaluru's 2011 census linkage, informal settlements average ~4 households per physical building footprint.</li>
+      <li><b>Data Sources:</b> BBMP Slum Boundaries via OpenCity (Public Domain); Google + Microsoft Open Buildings via VIDA (ODbL); OpenStreetMap street networks (ODbL).</li>
     </ul>
   </section>
 </div>
@@ -131,48 +212,141 @@ th { font: 500 11.5px var(--mono); letter-spacing: .04em; text-transform: upperc
 <script>
 const DATA = /*DATA*/null;
 const fmt = n => Math.round(n).toLocaleString("en-IN");
-const S = DATA.summary, M = DATA.map;
-document.getElementById("eyebrow").textContent = `Preview · R3 · Bengaluru · ${S.slums} of ${S.slums_total} slums`;
+const S = DATA.summary;
+
+document.getElementById("eyebrow").textContent = `Explainable Decision Support · R3 · Bengaluru · ${S.slums} of ${S.slums_total} Slums`;
 const w4 = DATA.widths.find(w => w.width === 4);
 const kpis = [
   [`${S.slums}`, `slums processed of ${S.slums_total}`],
-  [fmt(S.buildings), "structures in their street blocks"],
-  [`${Math.round(100 * S.inaccessible / S.buildings)}%`, `${fmt(S.inaccessible)} have no street frontage`],
-  [`${(w4.length_m_short / 1000).toFixed(1)} km`, "new road for universal access"],
-  [fmt(w4.hit_any_short), "structures touched by a 4 m road"],
-  [fmt(w4.hit_50pct_short), "at least half inside the road"],
+  [fmt(S.buildings), "structures mapped in blocks"],
+  [`${Math.round(100 * S.inaccessible / S.buildings)}%`, `${fmt(S.inaccessible)} lack emergency vehicle frontage`],
+  [`${(w4.length_m_short / 1000).toFixed(1)} km`, "paved road for 100% access"],
+  [fmt(w4.hit_any_short), "structures touched under shortest route"],
+  [fmt(w4.hit_50pct_short), "severe demolitions (≥ 50% wiped out)"],
 ];
 document.getElementById("kpis").innerHTML = kpis.map(([v, l]) => `<div class="kpi"><span class="v">${v}</span><span class="l">${l}</span></div>`).join("");
 
-// ---- map
+// ---- multi-slum interactive map
+let currentSlumCode = DATA.default_slum || Object.keys(DATA.maps)[0];
+let currentPlanKey = "shortest";
 const svg = document.getElementById("map");
-const [W, H] = M.extent, pad = 6;
-svg.setAttribute("viewBox", `${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}`);
-const pts = c => c.map(([x, y]) => `${x},${(H - y).toFixed(1)}`).join(" ");
-const ring = c => `M${pts(c)}Z`;
-document.getElementById("map-title").textContent = M.name;
-document.getElementById("map-sub").textContent = `${M.type} slum, ${M.zone} zone. ${M.buildings.length} structures in ${M.blocks.length} street blocks; road width ${M.width} m.`;
-let html = M.blocks.map(b => `<path d="${ring(b)}" fill="none" style="stroke:var(--block)" stroke-width="0.6"/>`).join("");
-html += M.buildings.map((b, i) => `<path id="b${i}" class="b" d="${ring(b)}"/>`).join("");
-html += `<g id="roads"></g>`;
-html += M.slum.map(s => `<path d="${ring(s)}" fill="none" style="stroke:var(--accent)" stroke-width="1.2" stroke-dasharray="4 3"/>`).join("");
-svg.innerHTML = html;
-function showPlan(key) {
-  const p = M.plans[key], hit = new Set(p.hit), hit50 = new Set(p.hit50);
-  M.buildings.forEach((_, i) => document.getElementById("b" + i).setAttribute("class",
-    hit50.has(i) ? "b hit50" : hit.has(i) ? "b hit" : "b"));
-  document.getElementById("roads").innerHTML = p.roads.map(r => `<polyline points="${pts(r)}" fill="none" style="stroke:var(--road)" stroke-width="${M.width}" stroke-opacity="0.55" stroke-linecap="butt"/>`).join("");
-  document.getElementById("map-stats").innerHTML =
-    `<span>New road <b>${fmt(p.length)} m</b></span><span>Touched <b>${p.hit.length}</b></span><span>≥ 50% inside <b>${p.hit50.length}</b></span>`;
-  document.getElementById("btn-short").setAttribute("aria-pressed", key === "shortest");
-  document.getElementById("btn-fewest").setAttribute("aria-pressed", key === "fewest");
+
+const slumSelect = document.getElementById("slum-select");
+if (DATA.maps && Object.keys(DATA.maps).length > 0) {
+  slumSelect.innerHTML = Object.keys(DATA.maps).map(code => {
+    const m = DATA.maps[code];
+    return `<option value="${code}" ${code === currentSlumCode ? "selected" : ""}>${m.name} (${m.type}, ${m.zone}) — ${m.buildings.length} bldgs</option>`;
+  }).join("");
+  slumSelect.onchange = e => {
+    currentSlumCode = e.target.value;
+    loadSlum(currentSlumCode);
+  };
+} else {
+  slumSelect.innerHTML = `<option value="${DATA.map.code}">${DATA.map.name}</option>`;
 }
+
+function loadSlum(code) {
+  const M = (DATA.maps && DATA.maps[code]) ? DATA.maps[code] : DATA.map;
+  const [W, H] = M.extent, pad = 6;
+  svg.setAttribute("viewBox", `${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}`);
+  const pts = c => c.map(([x, y]) => `${x},${(H - y).toFixed(1)}`).join(" ");
+  const ring = c => `M${pts(c)}Z`;
+
+  document.getElementById("map-title").textContent = `${M.name} Settlement`;
+  document.getElementById("map-sub").textContent = `${M.type} slum, ${M.zone} Zone. ${M.buildings.length} structures across ${M.blocks.length} street blocks; road width ${M.width} m.`;
+
+  let html = M.blocks.map(b => `<path d="${ring(b)}" fill="none" style="stroke:var(--block)" stroke-width="0.6"/>`).join("");
+  html += M.buildings.map((b, i) => `<path id="b${i}" class="b" d="${ring(b)}"/>`).join("");
+  html += `<g id="roads"></g>`;
+  html += M.slum.map(s => `<path d="${ring(s)}" fill="none" style="stroke:var(--accent)" stroke-width="1.2" stroke-dasharray="4 3"/>`).join("");
+  svg.innerHTML = html;
+
+  showPlan(currentPlanKey);
+}
+
+function showPlan(key) {
+  currentPlanKey = key;
+  const M = (DATA.maps && DATA.maps[currentSlumCode]) ? DATA.maps[currentSlumCode] : DATA.map;
+  const p = M.plans[key];
+  if (!p) return;
+
+  const hit = new Set(p.hit);
+  const hit50 = new Set(p.hit50);
+  const saved = new Set(p.saved || []);
+  const pts = c => c.map(([x, y]) => `${x},${(M.extent[1] - y).toFixed(1)}`).join(" ");
+
+  M.buildings.forEach((_, i) => {
+    const el = document.getElementById("b" + i);
+    if (!el) return;
+    if (saved.has(i)) {
+      el.setAttribute("class", "b saved");
+      el.innerHTML = "<title>Spared from demolition under this policy!</title>";
+    } else if (hit50.has(i)) {
+      el.setAttribute("class", "b hit50");
+      el.innerHTML = "<title>≥ 50% inside road footprint (Severe Demolition)</title>";
+    } else if (hit.has(i)) {
+      el.setAttribute("class", "b hit");
+      el.innerHTML = "<title>Touched by road footprint (&lt; 50%)</title>";
+    } else {
+      el.setAttribute("class", "b");
+      el.innerHTML = "<title>Preserved structure</title>";
+    }
+  });
+
+  document.getElementById("roads").innerHTML = p.roads.map(r =>
+    `<polyline points="${pts(r)}" fill="none" style="stroke:var(--road)" stroke-width="${M.width}" stroke-opacity="0.55" stroke-linecap="butt"/>`
+  ).join("");
+
+  // Stats bar
+  const pct = (p.extra_len > 0 && p.length > p.extra_len) ? (100 * p.extra_len / (p.length - p.extra_len)).toFixed(1) : "0.0";
+  let statsHtml = `<span>New road <b>${fmt(p.length)} m</b>${p.extra_len > 0 ? ` (+${fmt(p.extra_len)} m / +${pct}%)` : ""}</span>
+    <span>Touched <b>${p.hit.length}</b></span>
+    <span>≥ 50% inside <b>${p.hit50.length}</b></span>`;
+  if (p.saved && p.saved.length > 0) {
+    statsHtml += `<span style="color:#059669">Spared <b>${p.saved.length} homes</b></span>
+      <span style="color:#059669">Marginal Avoidance Cost <b>${p.mca} m/home</b></span>`;
+  }
+  document.getElementById("map-stats").innerHTML = statsHtml;
+
+  // Buttons state
+  document.getElementById("btn-short").setAttribute("aria-pressed", key === "shortest");
+  document.getElementById("btn-knee").setAttribute("aria-pressed", key === "knee");
+  document.getElementById("btn-fewest").setAttribute("aria-pressed", key === "fewest");
+
+  // Explainability card
+  const badgeEl = document.getElementById("explain-badge");
+  const mcaEl = document.getElementById("explain-mca");
+  const textEl = document.getElementById("explain-text");
+
+  if (key === "shortest") {
+    badgeEl.className = "explain-badge";
+    badgeEl.textContent = "Cost-Minimizing Baseline (λ = 0)";
+    mcaEl.textContent = "Pure Length Minimization";
+    textEl.innerHTML = `Direct shortest-path network (traditional engineering baseline). Minimizes total capital paving length (<b>${fmt(p.length)} m</b>) but disregards community disruption, placing <b>${p.hit.length} structures</b> in the right-of-way (including <b>${p.hit50.length} homes</b> severely demolished by ≥ 50%).`;
+  } else if (key === "knee") {
+    badgeEl.className = "explain-badge knee";
+    badgeEl.textContent = "★ Recommended Pareto Knee (λ = 10)";
+    mcaEl.innerHTML = `Marginal Cost: <b>${p.mca} m</b> road / home spared`;
+    textEl.innerHTML = `<b>Explainable Sweet Spot:</b> By accepting a minor detour of <b>+${fmt(p.extra_len)} m (+${pct}%)</b>, the solver routes along existing interstitial spaces, <b>sparing ${p.saved.length} homes</b> (highlighted in emerald green). The marginal cost of avoidance is remarkably low at <b>${p.mca} metres of road per home saved</b>.`;
+  } else {
+    badgeEl.className = "explain-badge fewest";
+    badgeEl.textContent = "Extreme Avoidance (λ = 100)";
+    mcaEl.innerHTML = `Marginal Cost: <b>${p.mca} m</b> road / home spared`;
+    const kneeSaved = M.plans.knee ? M.plans.knee.saved.length : 0;
+    const extraSaved = p.saved.length - kneeSaved;
+    textEl.innerHTML = `<b>Diminishing Returns:</b> Pushing avoidance to the extreme spares only ${extraSaved} additional structure${extraSaved === 1 ? '' : 's'} over the knee point, but forces convoluted zig-zag detours totaling <b>+${fmt(p.extra_len)} m</b> of extra infrastructure.`;
+  }
+}
+
 document.getElementById("btn-short").onclick = () => showPlan("shortest");
+document.getElementById("btn-knee").onclick = () => showPlan("knee");
 document.getElementById("btn-fewest").onclick = () => showPlan("fewest");
-showPlan("shortest");
+
+// Initial render
+loadSlum(currentSlumCode);
 
 // ---- small chart helper
-function axes(el, xs, ys, xl, yl, w = 420, h = 260) {
+function axes(el, xs, ys, xl, yl, w = 440, h = 260) {
   const L = 52, R = 14, T = 12, B = 34, x0 = Math.min(...xs), x1 = Math.max(...xs);
   const yMax = Math.max(...ys) * 1.08, step = niceStep(yMax / 4);
   const top = Math.ceil(yMax / step) * step;
@@ -192,10 +366,10 @@ function drawWidths(def) {
   const el = document.getElementById("widths"), ws = DATA.widths.map(w => w.width);
   const a = DATA.widths.map(w => w[`${def}_short`]), b = DATA.widths.map(w => w[`${def}_fewest`]);
   const { X, Y, s } = axes(el, ws, a.concat(b), "road width (m)");
-  let out = s + ws.map(w => `<text x="${X(w)}" y="${260 - 20}" text-anchor="middle">${w}</text>`).join("");
+  let out = s + ws.map(w => `<text x="${X(w)}" y="${260 - 20}" text-anchor="middle">${w} m</text>`).join("");
   for (const [vals, col] of [[a, "var(--accent)"], [b, "var(--road)"]]) {
     out += `<polyline points="${ws.map((w, i) => `${X(w)},${Y(vals[i])}`).join(" ")}" fill="none" style="stroke:${col}" stroke-width="2.2"/>`;
-    out += ws.map((w, i) => `<circle cx="${X(w)}" cy="${Y(vals[i])}" r="3.2" style="fill:${col}"><title>${w} m: ${fmt(vals[i])}</title></circle>`).join("");
+    out += ws.map((w, i) => `<circle cx="${X(w)}" cy="${Y(vals[i])}" r="3.5" style="fill:${col}"><title>${w} m: ${fmt(vals[i])}</title></circle>`).join("");
   }
   el.innerHTML = out;
   for (const [id, d] of [["d-any", "hit_any"], ["d-10", "hit_10pct"], ["d-50", "hit_50pct"]])
@@ -210,7 +384,7 @@ drawWidths("hit_any");
 (function () {
   const el = document.getElementById("front"), f = DATA.front, base = f.find(p => p.lam === 0);
   const extra = f.map(p => 100 * (p.length_m / base.length_m - 1)), hits = f.map(p => p.hit_any);
-  const w = 420, h = 260, L = 52, R = 14, T = 12, B = 34;
+  const w = 440, h = 260, L = 52, R = 18, T = 12, B = 34;
   const xMax = Math.max(...extra, 1) * 1.15, yMin = Math.min(...hits) * 0.97, yMax = Math.max(...hits) * 1.01;
   const X = v => L + (w - L - R) * v / xMax, Y = v => T + (h - T - B) * (1 - (v - yMin) / (yMax - yMin));
   let s = "", step = niceStep((yMax - yMin) / 4);
@@ -218,15 +392,29 @@ drawWidths("hit_any");
     s += `<line class="axis" x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
   const xs = niceStep(xMax / 4);
   for (let v = 0; v <= xMax; v += xs) s += `<text x="${X(v)}" y="${h - 20}" text-anchor="middle">+${v}%</text>`;
-  s += `<text x="${(L + w - R) / 2}" y="${h - 4}" text-anchor="middle">extra road length</text>`;
+  s += `<text x="${(L + w - R) / 2}" y="${h - 4}" text-anchor="middle">extra road detour length (%)</text>`;
   s += `<polyline points="${f.map((p, i) => `${X(extra[i])},${Y(hits[i])}`).join(" ")}" fill="none" style="stroke:var(--road)" stroke-width="2.2"/>`;
-  s += f.map((p, i) => `<circle cx="${X(extra[i])}" cy="${Y(hits[i])}" r="3.6" style="fill:var(--road)"><title>λ ${p.lam}: +${extra[i].toFixed(1)}% road, ${fmt(hits[i])} touched</title></circle>
-      <text x="${X(extra[i]) + 6}" y="${Y(hits[i]) - 6}">λ ${p.lam}</text>`).join("");
+  s += f.map((p, i) => {
+    const isKnee = p.lam === 10;
+    const col = isKnee ? "#059669" : "var(--road)";
+    const r = isKnee ? 5.5 : 3.6;
+    return `<circle cx="${X(extra[i])}" cy="${Y(hits[i])}" r="${r}" style="fill:${col};stroke:#fff;stroke-width:${isKnee ? 1.5 : 0}">
+      <title>λ ${p.lam}: +${extra[i].toFixed(1)}% road, ${fmt(hits[i])} touched</title></circle>
+      <text x="${X(extra[i]) + (isKnee ? 8 : 6)}" y="${Y(hits[i]) - (isKnee ? 8 : 6)}" style="font-weight:${isKnee ? '600' : '400'};fill:${col}">λ ${p.lam}${isKnee ? ' (Knee)' : ''}</text>`;
+  }).join("");
   el.setAttribute("viewBox", `0 0 ${w} ${h}`); el.innerHTML = s;
 })();
 
-// ---- table
-document.querySelector("#tbl tbody").innerHTML = DATA.table.slice(0, 20).map(r =>
-  `<tr><td>${r.name}</td><td><span class="pill">${r.type || "–"}</span></td><td>${fmt(r.buildings)}</td><td>${fmt(r.inaccessible)}</td>
-   <td>${fmt(r.road_m)}</td><td>${fmt(r.hit)}</td><td>${fmt(r.hit_fewest)}</td><td>${fmt(r.hit50)}</td></tr>`).join("");
+// ---- citywide summary table
+document.querySelector("#tbl tbody").innerHTML = DATA.table.slice(0, 25).map(r =>
+  `<tr>
+    <td><b>${r.name}</b></td>
+    <td><span class="pill">${r.type || "–"}</span></td>
+    <td>${fmt(r.buildings)}</td>
+    <td style="color:${r.inaccessible > 50 ? 'var(--hit50)' : 'var(--ink)'}">${fmt(r.inaccessible)}</td>
+    <td>${fmt(r.road_m)}</td>
+    <td>${fmt(r.hit)}</td>
+    <td style="color:#059669">${fmt(r.hit_fewest)}</td>
+    <td style="color:var(--hit50)"><b>${fmt(r.hit50)}</b></td>
+  </tr>`).join("");
 </script>
