@@ -23,10 +23,15 @@ import json
 import os
 import pathlib
 import re
+import ssl
 import urllib.parse
 import urllib.request
-import ssl
-ssl._create_default_https_context = ssl._create_unverified_context
+
+try:
+    import certifi as _certifi
+    _SSL_CTX = ssl.create_default_context(cafile=_certifi.where())
+except ImportError:  # certifi not installed: fall back to system default (still validates)
+    _SSL_CTX = ssl.create_default_context()
 
 import geopandas as gpd
 import pandas as pd
@@ -83,7 +88,7 @@ def list_vida_files(iso: str) -> list[int]:
     while True:
         url = VIDA_LIST.format(iso=iso) + (f"&continuation-token={urllib.parse.quote(token)}" if token else "")
         req = urllib.request.Request(url, headers={"User-Agent": "reblocking-research/0.1"})  # default UA gets 403
-        xml = urllib.request.urlopen(req, timeout=60).read().decode()
+        xml = urllib.request.urlopen(req, timeout=60, context=_SSL_CTX).read().decode()
         ids += [int(m) for m in re.findall(r"country_iso=\w+/(-?\d+)\.parquet</Key>", xml)]
         m = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", xml)
         if not m:

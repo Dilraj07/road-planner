@@ -30,7 +30,18 @@ norm = lambda s: re.sub(r"[^a-z]", "", str(s).lower())
 
 
 def households():
-    c = pd.read_csv(RAW / "slums_amenities_2011.csv")
+    csv_path = RAW / "slums_amenities_2011.csv"
+    if not csv_path.exists():
+        import warnings as _w
+        _w.warn(
+            f"Census file not found: {csv_path}\n"
+            "Household joins will be skipped. Download from OpenCity/KSDB 2011 and place at that path "
+            "(see docs/DATA.md) to enable household-level matching."
+        )
+        # Return a dummy DataFrame with the expected columns so callers work unchanged.
+        return pd.DataFrame(columns=["Name of town", "Name of the slum", "No of HHs (approx)",
+                                     "Population of slum", "k", "hh", "pop"])
+    c = pd.read_csv(csv_path)
     c = c[c["Name of town"].str.contains("BBMP", na=False)].copy()
     c["k"] = c["Name of the slum"].map(norm)
     c["hh"] = pd.to_numeric(c["No of HHs (approx)"], errors="coerce")
