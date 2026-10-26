@@ -54,15 +54,20 @@ def synth_block(n: int, seed: int = 0, pitch: float = 12.0, crs: int = 32637):
     return gpd.GeoDataFrame(geometry=polys, crs=crs), box(0, 0, side, side)
 
 
+import warnings
+
+
 def tessellate(buildings: gpd.GeoDataFrame, block) -> gpd.GeoDataFrame:
     """One cell per building, clipped to the block. Requires a projected (metre) CRS."""
-    try:
-        tess = momepy.morphological_tessellation(buildings, clip=block)
-    except TypeError:
-        # momepy >= 0.10 runs shapely.coverage_simplify on the cells; some layouts (e.g. axis-aligned
-        # rectangles on an exact grid) yield a cell type it rejects. Simplification only drops vertices,
-        # so retry without it.
-        tess = momepy.morphological_tessellation(buildings, clip=block, simplify=False)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=".*Geometry simplification failed.*")
+        try:
+            tess = momepy.morphological_tessellation(buildings, clip=block)
+        except TypeError:
+            # momepy >= 0.10 runs shapely.coverage_simplify on the cells; some layouts (e.g. axis-aligned
+            # rectangles on an exact grid) yield a cell type it rejects. Simplification only drops vertices,
+            # so retry without it.
+            tess = momepy.morphological_tessellation(buildings, clip=block, simplify=False)
     tess = tess.reindex(buildings.index)
     # Clipping can leave a cell as a GeometryCollection (polygon + stray line); keep its polygonal part.
     bad = tess.geom_type == "GeometryCollection"

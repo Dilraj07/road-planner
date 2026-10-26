@@ -22,6 +22,39 @@ from __future__ import annotations
 import numpy as np
 
 
+def prune_steiner_graph(edges, roots, groups):
+    """Prunes self-loops on roots and degree <= 1 non-terminal leaves.
+    Returns sorted list of active edge indices."""
+    roots = set(roots)
+    terms = set().union(*groups) if groups else set()
+    R = "__ROOT__"
+    key = lambda v: R if v in roots else v
+
+    active = set(range(len(edges)))
+    for i, (u, v) in enumerate(edges):
+        if key(u) == R and key(v) == R:
+            active.discard(i)
+
+    while True:
+        adj = {}
+        for i in active:
+            u, v = key(edges[i][0]), key(edges[i][1])
+            adj.setdefault(u, set()).add(i)
+            adj.setdefault(v, set()).add(i)
+
+        pruned = 0
+        for node, inc_edges in list(adj.items()):
+            if node != R and node not in terms:
+                if len(inc_edges) <= 1:
+                    for i in inc_edges:
+                        if i in active:
+                            active.discard(i)
+                            pruned += 1
+        if pruned == 0:
+            break
+    return sorted(active)
+
+
 def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
                         time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0,
                         directed: bool = True, max_hits: int | None = None,
@@ -36,6 +69,19 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
         if max_hits is not None and max_hits < 0:
             return dict(chosen=[], length=np.nan, n_hit=None, status="Infeasible", gap=np.nan, objective=np.nan)
         return dict(chosen=[], length=0.0, n_hit=0, status="trivial", gap=0.0, objective=0.0)
+
+    # Pre-processing graph reductions (PACE / Steiner reduction rule)
+    active_idx = prune_steiner_graph(edges, roots, groups)
+    if len(active_idx) < len(edges):
+        edges_sub = [edges[i] for i in active_idx]
+        lengths_sub = lengths[active_idx]
+        hits_sub = [edge_hits[i] for i in active_idx] if edge_hits is not None else None
+        res = solve_group_steiner(edges_sub, lengths_sub, roots, groups, lam=lam,
+                                  edge_hits=hits_sub, time_limit=time_limit,
+                                  mip_gap=mip_gap, threads=threads, directed=directed)
+        res["chosen"] = [active_idx[i] for i in res["chosen"]]
+        return res
+
     R = "__ROOT__"
     key = lambda v: R if v in roots else v
     E = [(key(u), key(v)) for u, v in edges]

@@ -1,0 +1,138 @@
+{
+  "title": "Explainability and Policy Analysis Summary",
+  "benchmark_r1": {
+    "r1_windows": [
+      {
+        "window": "CapeTown1",
+        "sh_len": 43.8,
+        "sh_hit": 17.0,
+        "sh_time": 0.7,
+        "mh_len": 50.2,
+        "mh_hit": 13.0,
+        "mh_time": 82.7,
+        "drl_len": 134.6,
+        "drl_time": 165600.0
+      },
+      {
+        "window": "CapeTown2",
+        "sh_len": 103.9,
+        "sh_hit": 37.0,
+        "sh_time": 2.6,
+        "mh_len": 115.6,
+        "mh_hit": 25.0,
+        "mh_time": 828.8,
+        "drl_len": 260.5,
+        "drl_time": 165600.0
+      },
+      {
+        "window": "india",
+        "sh_len": 66.5,
+        "sh_hit": 52.0,
+        "sh_time": 42.6,
+        "mh_len": 82.4,
+        "mh_hit": 35.0,
+        "mh_time": 36000.4,
+        "drl_len": 219.7,
+        "drl_time": 165600.0
+      }
+    ]
+  },
+  "citywide_bengaluru_r3": {
+    "piv_tradeoff": [
+      {
+        "lam": 0.0,
+        "length_m": 96002.1,
+        "hit_any": 16105.0,
+        "hit_10pct": 9069.0,
+        "hit_50pct": 202.0,
+        "n_buildings": 30749.0,
+        "extra_len_m": 0.0,
+        "extra_len_pct": 0.0,
+        "homes_saved": 0.0,
+        "homes_saved_pct": 0.0,
+        "marginal_cost_m_per_home": 0.0
+      },
+      {
+        "lam": 1.0,
+        "length_m": 96102.6,
+        "hit_any": 15903.0,
+        "hit_10pct": 8988.0,
+        "hit_50pct": 205.0,
+        "n_buildings": 30749.0,
+        "extra_len_m": 100.5,
+        "extra_len_pct": 0.10468521001103101,
+        "homes_saved": 202.0,
+        "homes_saved_pct": 1.2542688606022974,
+        "marginal_cost_m_per_home": 0.4975247524752475
+      },
+      {
+        "lam": 10.0,
+        "length_m": 99381.9,
+        "hit_any": 15092.0,
+        "hit_10pct": 8749.0,
+        "hit_50pct": 215.0,
+        "n_buildings": 30749.0,
+        "extra_len_m": 3379.7999999999884,
+        "extra_len_pct": 3.5205479880127495,
+        "homes_saved": 1013.0,
+        "homes_saved_pct": 6.289972058366968,
+        "marginal_cost_m_per_home": 4.0435265104808735
+      },
+      {
+        "lam": 100.0,
+        "length_m": 101357.7,
+        "hit_any": 14974.0,
+        "hit_10pct": 8730.0,
+        "hit_50pct": 218.0,
+        "n_buildings": 30749.0,
+        "extra_len_m": 5355.599999999991,
+        "extra_len_pct": 5.578627967513201,
+        "homes_saved": 1131.0,
+        "homes_saved_pct": 7.022663769015834,
+        "marginal_cost_m_per_home": 16.744067796610196
+      }
+    ],
+    "piv_widths": [
+      {
+        "width_m": 3.0,
+        "length_m": 96011.2,
+        "hit_any": 15699.0,
+        "hit_10pct": 6945.0,
+        "hit_50pct": 29.0,
+        "share_reach": 0.9974717755443886
+      },
+      {
+        "width_m": 3.7,
+        "length_m": 96003.4,
+        "hit_any": 15984.0,
+        "hit_10pct": 8514.0,
+        "hit_50pct": 122.0,
+        "share_reach": 0.9974717755443886
+      },
+      {
+        "width_m": 4.0,
+        "length_m": 96002.1,
+        "hit_any": 16105.0,
+        "hit_10pct": 9069.0,
+        "hit_50pct": 202.0,
+        "share_reach": 1.0
+      },
+      {
+        "width_m": 6.0,
+        "length_m": 95975.0,
+        "hit_any": 16802.0,
+        "hit_10pct": 11758.0,
+        "hit_50pct": 1452.0,
+        "share_reach": 1.0
+      },
+      {
+        "width_m": 6.1,
+        "length_m": 95972.9,
+        "hit_any": 16823.0,
+        "hit_10pct": 11845.0,
+        "hit_50pct": 1535.0,
+        "share_reach": 1.0
+      }
+    ]
+  }
+}
