@@ -1,0 +1,22 @@
+window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m,note
+CapeTown2,steiner_length,3.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,36,59,1.0,
+CapeTown2,steiner_clearance,3.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,36,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,3.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,
+CapeTown2,steiner_length,4.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,37,59,1.0,
+CapeTown2,steiner_clearance,4.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,37,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,4.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,
+CapeTown2,steiner_length,6.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,38,59,1.0,
+CapeTown2,steiner_clearance,6.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,38,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,6.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,
+CapeTown2,steiner_min_hit,3.0,32,3.1480548125140206,7.119373634429881,0,32,115.6,115.6,52.5,16.677,0.25,Optimal,0.0,1008.5,25,59,1.0,
+CapeTown2,steiner_min_hit,4.0,32,3.1480548125140206,7.119373634429881,0,32,115.6,115.6,52.5,16.677,0.25,Optimal,0.0,409.1,25,59,1.0,
+CapeTown2,steiner_min_hit,6.0,32,3.440275296685688,6.886237833515676,0,32,112.7,112.7,57.37,16.677,0.25,Optimal,0.0,801.8,27,59,1.0,
+india,steiner_length,3.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,20.7,47,88,1.0,
+india,steiner_clearance,3.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,20.7,47,88,1.0,zero clearance on every edge: equals steiner_length
+india,drl_paper_reported,3.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,
+india,steiner_length,4.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,20.7,52,88,1.0,
+india,steiner_clearance,4.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,20.7,52,88,1.0,zero clearance on every edge: equals steiner_length
+india,drl_paper_reported,4.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,
+india,steiner_length,6.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,20.7,65,88,1.0,
+india,steiner_clearance,6.0,29,3.6932319300218244,6.885609432686488,0,29,66.5,66.5,35.55,9.626,0.03,Optimal,0.0,20.7,65,88,1.0,zero clearance on every edge: equals steiner_length
+india,drl_paper_reported,6.0,29,1.51,22.82,,,219.7,,14.54,9.626,,,,,,,,
