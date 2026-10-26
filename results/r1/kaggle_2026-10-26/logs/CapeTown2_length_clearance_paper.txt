@@ -1,0 +1,8 @@
+CapeTown2: 142 candidate edges, 35 landlocked places, 16.68 m/unit (fit rms 0.25 m)
+   steiner_length   w=3.0: NR  31  AD 3.739  SC 6.34    103.9 m (conn  103.9 m)  hit 36/59  reach 1.0  Optimal
+   steiner_clearance w=3.0: NR  31  AD 3.739  SC 6.34    103.9 m (conn  103.9 m)  hit 36/59  reach 1.0  Optimal
+   steiner_length   w=4.0: NR  31  AD 3.739  SC 6.34    103.9 m (conn  103.9 m)  hit 37/59  reach 1.0  Optimal
+   steiner_clearance w=4.0: NR  31  AD 3.739  SC 6.34    103.9 m (conn  103.9 m)  hit 37/59  reach 1.0  Optimal
+   steiner_length   w=6.0: NR  31  AD 3.739  SC 6.34    103.9 m (conn  103.9 m)  hit 38/59  reach 1.0  Optimal
+   steiner_clearance w=6.0: NR  31  AD 3.739  SC 6.34    103.9 m (conn  103.9 m)  hit 38/59  reach 1.0  Optimal
+wrote /kaggle/working/r1_CapeTown2_length_clearance_paper.csv

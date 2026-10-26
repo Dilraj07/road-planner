@@ -1,0 +1,10 @@
+window,method,width_m,NR,AD,SC,places_left,n_built,length_m,length_to_full_connection_m,AD_m,scale_m_per_unit,fit_rms_m,status,gap,solve_s,structures_hit,n_structures,share_reach_45m,note
+CapeTown2,steiner_length,3.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,36,59,1.0,
+CapeTown2,steiner_clearance,3.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,36,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,3.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,
+CapeTown2,steiner_length,4.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,37,59,1.0,
+CapeTown2,steiner_clearance,4.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,37,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,4.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,
+CapeTown2,steiner_length,6.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,38,59,1.0,
+CapeTown2,steiner_clearance,6.0,31,3.738928053428858,6.339358799985712,0,31,103.9,103.9,62.36,16.677,0.25,Optimal,0.0,1.1,38,59,1.0,zero clearance on every edge: equals steiner_length
+CapeTown2,drl_paper_reported,6.0,31,1.51,15.62,,,260.5,,25.18,16.677,,,,,,,,

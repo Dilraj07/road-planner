@@ -1,0 +1,2 @@
+india: 173 candidate edges, 54 landlocked places, 9.63 m/unit (fit rms 0.03 m)
+   steiner_min_hit  w=3.0: NR  32  AD 3.761  SC 8.05     77.6 m (conn   77.6 m)  hit 34/88  reach 1.0  Time limit reached
