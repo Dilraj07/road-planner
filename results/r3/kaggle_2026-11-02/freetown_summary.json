@@ -1,0 +1,74 @@
+{
+  "time_hours": 0.18,
+  "bbox": [
+    -13.295,
+    8.42,
+    -13.17,
+    8.51
+  ],
+  "bbox_note": "approximate; not the verified Freetown City Council boundary",
+  "scope": "all eligible blocks in the bbox (not edge blocks; 3 to 600 buildings)",
+  "blocks_loaded": 1603,
+  "blocks_eligible": 1203,
+  "freetown_k1_centred": {
+    "rows": 24015,
+    "blocks_ok": 1200,
+    "blocks_unconnected": [
+      947,
+      1162,
+      1300
+    ],
+    "blocks_error": [],
+    "blocks_not_attempted": 0,
+    "complete": true,
+    "connector_pass": {
+      "blocks": [
+        947,
+        1162,
+        1300
+      ],
+      "blocks_solved": 3,
+      "note": "method change: straight connector edge per cut-off component"
+    }
+  },
+  "freetown_k2_centred": {
+    "rows": 24030,
+    "blocks_ok": 1201,
+    "blocks_unconnected": [
+      947,
+      1162
+    ],
+    "blocks_error": [],
+    "blocks_not_attempted": 0,
+    "complete": true,
+    "connector_pass": {
+      "blocks": [
+        947,
+        1162
+      ],
+      "blocks_solved": 2,
+      "note": "method change: straight connector edge per cut-off component"
+    }
+  },
+  "freetown_k1_best": {
+    "rows": 24015,
+    "blocks_ok": 1200,
+    "blocks_unconnected": [
+      947,
+      1162,
+      1300
+    ],
+    "blocks_error": [],
+    "blocks_not_attempted": 0,
+    "complete": true,
+    "connector_pass": {
+      "blocks": [
+        947,
+        1162,
+        1300
+      ],
+      "blocks_solved": 3,
+      "note": "method change: straight connector edge per cut-off component"
+    }
+  }
+}
