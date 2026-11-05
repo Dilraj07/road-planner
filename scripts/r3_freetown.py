@@ -1,14 +1,23 @@
-"""R3 Freetown: city-scale universal access benchmark (extending Soman et al. 2020).
+"""R3 Freetown: every eligible street block in the Freetown bbox at widths 3, 3.7, 4, 6, 6.1 m (extends Soman et al. 2020).
 
     python scripts/r3_freetown.py --max-k 1 --buffer-mode centred --out results/r3/freetown_k1_centred.csv
 
-Following Soman et al. 2020:
-- Covers all street blocks in the Freetown urban area (OSM drive network, country_iso="SLE").
-- Evaluates widths 3.0, 3.7, 4.0, 6.0, 6.1 m across lambda in {0, 1, 10, 100}.
-- Evaluates both full access (k = 1) and Soman et al.'s looser target (k <= 2).
+Blocks come from the OSM drive network inside a bbox (country_iso = SLE for the VIDA footprints). The bbox is
+approximate; it is not the verified Freetown City Council boundary. Edge blocks (touching the bbox border) and blocks
+with fewer than --min-buildings or more than --max-buildings footprints are skipped; say "all eligible blocks in the
+bbox", never "all of Freetown".
+
+One row per (block, width, lambda). `status` is one of
+  ok          planned, every terminal connected
+  unconnected at least one terminal has no path to the street (n_cut_off > 0): reported as unresolved, not solved,
+              no connector edges added
+  ok + connector  with --connect-cut-off (METHOD CHANGE, needs team sign-off): cut-off components were linked to the
+              street by one straight candidate edge; n_connectors / connector_m say how many and how long
+  error       an exception; `error` holds the text. Errors are retried on resume.
+Rows are written after every block. Resume works per (block_id, width); shard ownership is block_id % n, so it does
+not move when blocks finish or the cache changes.
 """
 import argparse
-import math
 import os
 import pathlib
 import sys
@@ -16,134 +25,128 @@ import time
 import warnings
 
 warnings.filterwarnings("ignore")
-import geopandas as gpd
-import pandas as pd
-import shapely
+import pandas as pd  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from data_loader import load_area
-from reblock_core import tradeoff_front
+from data_loader import load_area  # noqa: E402
+from reblock_core import tradeoff_front  # noqa: E402
 
-# Freetown urban extent (Western Area Urban peninsula, Sierra Leone)
-# OSM admin relation 2862803 (Freetown City Council) approx bbox:
-FREETOWN_BBOX = (-13.295, 8.420, -13.170, 8.510)
+FREETOWN_BBOX = (-13.295, 8.420, -13.170, 8.510)       # approximate urban extent, not a verified boundary
 WIDTHS = [3.0, 3.7, 4.0, 6.0, 6.1]
 LAMS = [0.0, 1.0, 10.0, 100.0]
-COLUMNS = ["city", "block_id", "block_area_m2", "width_m", "lam",
+COLUMNS = ["city", "block_id", "block_area_m2", "status", "width_m", "lam",
            "length_m", "buildings_hit", "hit_any", "hit_10pct", "hit_50pct", "hit_share", "n_buildings",
-           "n_inaccessible", "max_k", "block_k", "n_k1", "share_reach_before", "share_reach", "penalty",
+           "n_inaccessible", "n_cut_off", "n_connectors", "connector_m", "max_k", "block_k", "n_k1", "share_reach_before", "share_reach", "penalty",
            "buffer_mode", "all_terminals_connected", "error", "note"]
+DONE_STATUS = ("ok", "unconnected")
 
 
 def append(out, rows):
-    pd.DataFrame(rows).reindex(columns=COLUMNS).to_csv(out, mode="a", header=not out.exists(), index=False)
+    out = pathlib.Path(out)
+    header = not out.exists() or out.stat().st_size == 0
+    pd.DataFrame(rows).reindex(columns=COLUMNS).to_csv(out, mode="a", header=header, index=False)
+
+
+def load_done(out) -> set:
+    """(block_id, width) pairs already solved or classified unconnected. Error rows are not done."""
+    out = pathlib.Path(out)
+    if not out.exists() or out.stat().st_size == 0:
+        return set()
+    try:
+        d = pd.read_csv(out, usecols=["block_id", "width_m", "status"], on_bad_lines="skip")
+    except Exception:
+        return set()
+    d = d[d.status.isin(DONE_STATUS)]
+    return set(zip(d.block_id.astype(int), d.width_m.astype(float)))
+
+
+def owns(block_id: int, shard: str) -> bool:
+    si, sn = (int(x) for x in shard.split("/"))
+    return int(block_id) % sn == si
+
+
+def solve_block(bid, blk_geom, b, widths, lams, max_k, buffer_mode, done, block_area, connect=False):
+    """Rows for one block, every width not in `done`. Never raises; never fabricates metrics for failures."""
+    base = dict(city="Freetown", block_id=int(bid), block_area_m2=round(block_area, 1), buffer_mode=buffer_mode)
+    rows = []
+    for w in widths:
+        if (int(bid), float(w)) in done:
+            continue
+        try:
+            front = tradeoff_front(b, blk_geom, width=w, lams=lams, max_k=max_k, buffer_mode=buffer_mode,
+                                   skip_cut_off=True, connect_cut_off=connect)
+        except Exception as e:
+            rows.append(dict(base, status="error", width_m=w, n_buildings=len(b), max_k=max_k,
+                             error=f"{type(e).__name__}: {e}", note="exception in tradeoff_front"))
+            continue
+        for r in front:
+            cut = r.get("n_cut_off", 0)
+            note = "terminal(s) cut off from the street; unresolved, not solved" if cut else (
+                "connector edge(s) added (method change)" if r.get("n_connectors") else "")
+            rows.append(dict(base, **r, status="unconnected" if cut else "ok", error="", note=note))
+    return rows
+
+
+def load_with_retry(bbox, attempts=3, wait=60):
+    for i in range(attempts):
+        try:
+            return load_area(tuple(bbox), iso="SLE", network_type="drive")
+        except Exception as e:                           # Overpass 502 / VIDA hiccups
+            print(f"load attempt {i + 1}/{attempts} failed: {type(e).__name__}: {e}", flush=True)
+            if i == attempts - 1:
+                raise
+            time.sleep(wait)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bbox", nargs=4, type=float, default=list(FREETOWN_BBOX),
-                    help="min_lon min_lat max_lon max_lat")
-    ap.add_argument("--limit-blocks", type=int, default=0, help="0 = all blocks, N = first N blocks")
-    ap.add_argument("--min-buildings", type=int, default=3, help="minimum buildings in block to consider")
-    ap.add_argument("--max-buildings", type=int, default=600, help="skip huge unpartitioned blocks")
+    ap.add_argument("--bbox", nargs=4, type=float, default=list(FREETOWN_BBOX), help="min_lon min_lat max_lon max_lat")
+    ap.add_argument("--limit-blocks", type=int, default=0, help="0 = all blocks, N = first N owned blocks")
+    ap.add_argument("--min-buildings", type=int, default=3)
+    ap.add_argument("--max-buildings", type=int, default=600)
     ap.add_argument("--max-k", type=int, default=1, help="1 = full frontage; 2 = k <= 2 (Soman et al.)")
     ap.add_argument("--buffer-mode", choices=["best", "centred"], default="centred")
-    ap.add_argument("--shard", default="0/1", help="i/n: parallel worker shard")
-    ap.add_argument("--stop-file", default="", help="stop file path for graceful shutdown")
+    ap.add_argument("--connect-cut-off", action="store_true",
+                    help="METHOD CHANGE: link cut-off components to the street with one straight candidate edge")
+    ap.add_argument("--only-blocks", default="", help="comma list of block_ids to run (e.g. the unconnected ones)")
+    ap.add_argument("--shard", default="0/1", help="i/n: this worker owns blocks with block_id %% n == i")
+    ap.add_argument("--stop-file", default="", help="exit cleanly before the next block once this file exists")
     ap.add_argument("--out", default=str(ROOT / "results" / "r3" / "freetown_r3_blocks.csv"))
     a = ap.parse_args()
 
     out = pathlib.Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    done = load_done(out)
+    print(f"Resuming: {len(done)} (block, width) pairs already finished in {out.name}", flush=True)
 
-    done_blocks = set()
-    if out.exists():
-        try:
-            prev = pd.read_csv(out)
-            if "block_id" in prev.columns:
-                done_blocks = set(prev.block_id.dropna().astype(str))
-            print(f"Resuming: found {len(done_blocks)} finished blocks in {out.name}")
-        except Exception:
-            pass
-
-    si, sn = (int(x) for x in a.shard.split("/"))
-    print(f"Loading Freetown area (bbox={a.bbox}, country_iso=SLE)...")
     t0 = time.time()
-    blocks, buildings = load_area(tuple(a.bbox), iso="SLE", network_type="drive")
-    print(f"Loaded {len(blocks)} street blocks, {len(buildings)} buildings in {time.time() - t0:.1f} s")
+    blocks, bld = load_with_retry(a.bbox)
+    print(f"Loaded {len(blocks)} blocks, {len(bld)} buildings in {time.time() - t0:.1f} s", flush=True)
 
-    # Drop edge blocks that touch the artificial bbox border
-    if "edge_block" in blocks.columns:
-        blocks = blocks[~blocks.edge_block].copy()
-
-    # Filter by building count
-    bindex = buildings.sindex
-    block_records = []
-    for bid, b_geom in enumerate(blocks.geometry):
-        b_id_str = str(bid)
-        if b_id_str in done_blocks:
-            continue
-        cands = buildings.iloc[bindex.query(b_geom, predicate="intersects")]
-        in_b = cands[cands.representative_point().within(b_geom)]
-        nb = len(in_b)
-        if a.min_buildings <= nb <= a.max_buildings:
-            block_records.append((bid, b_geom, in_b, nb))
-
-    # Shard across parallel workers
-    block_records = [r for i, r in enumerate(block_records) if i % sn == si]
+    eligible = blocks[(~blocks.edge_block) & (blocks.n_buildings >= a.min_buildings)
+                      & (blocks.n_buildings <= a.max_buildings)]
+    only = {int(x) for x in a.only_blocks.split(",") if x.strip()}
+    mine = [bid for bid in eligible.index if owns(bid, a.shard) and (not only or bid in only)]
     if a.limit_blocks:
-        block_records = block_records[:a.limit_blocks]
+        mine = mine[:a.limit_blocks]
+    print(f"Shard {a.shard}: {len(mine)} of {len(eligible)} eligible blocks "
+          f"({len(blocks) - len(eligible)} skipped as edge / too small / too large)", flush=True)
 
-    print(f"Shard {si}/{sn}: processing {len(block_records)} eligible blocks...")
-
-    rows_buffer = []
-    for count, (bid, b_geom, in_b, nb) in enumerate(block_records, start=1):
+    for n, bid in enumerate(mine, start=1):
         if a.stop_file and os.path.exists(a.stop_file):
-            print(f"Stop file {a.stop_file} detected. Exiting cleanly.")
+            print("stop file found; exiting cleanly", flush=True)
             break
-
-        b_gdf = gpd.GeoDataFrame([{"geometry": b_geom}], crs=blocks.crs)
+        blk = eligible.loc[bid]
+        b = bld[bld.block_id == bid].reset_index(drop=True)
         t_block = time.time()
-
-        try:
-            front = tradeoff_front(b_gdf, in_b, widths=WIDTHS, lams=LAMS, max_k=a.max_k,
-                                   buffer_mode=a.buffer_mode)
-            if front.empty:
-                continue
-
-            for _, fr in front.iterrows():
-                r = fr.to_dict()
-                r.update(city="Freetown", block_id=bid, block_area_m2=round(b_geom.area, 1),
-                         buffer_mode=a.buffer_mode, error="", note="")
-                rows_buffer.append(r)
-
-            dt = time.time() - t_block
-            n_inacc = front.n_inaccessible.iloc[0] if "n_inaccessible" in front else 0
-            print(f"[{count}/{len(block_records)}] Block {bid}: {nb} bldgs ({n_inacc} landlocked) -> "
-                  f"{len(front)} front pts in {dt:.2f} s")
-
-        except Exception as e:
-            print(f"[{count}/{len(block_records)}] Block {bid} ERROR: {e}")
-            rows_buffer.append({
-                "city": "Freetown", "block_id": bid, "block_area_m2": round(b_geom.area, 1),
-                "width_m": 4.0, "lam": 0.0, "length_m": 0.0, "buildings_hit": 0, "hit_any": 0,
-                "hit_10pct": 0, "hit_50pct": 0, "hit_share": 0.0, "n_buildings": nb,
-                "n_inaccessible": 0, "max_k": a.max_k, "block_k": 0, "n_k1": 0,
-                "share_reach_before": 0.0, "share_reach": 0.0, "penalty": "distinct",
-                "buffer_mode": a.buffer_mode, "all_terminals_connected": False,
-                "error": str(e), "note": "exception during tradeoff_front"
-            })
-
-        # Flush buffer every 10 blocks
-        if len(rows_buffer) >= 50:
-            append(out, rows_buffer)
-            rows_buffer = []
-
-    if rows_buffer:
-        append(out, rows_buffer)
-
-    print(f"Shard {si}/{sn} complete. Saved to {out}")
+        rows = solve_block(bid, blk.geometry, b, WIDTHS, LAMS, a.max_k, a.buffer_mode, done, blk.area_m2,
+                           connect=a.connect_cut_off)
+        if rows:
+            append(out, rows)
+        st = pd.Series([r["status"] for r in rows]).value_counts().to_dict() if rows else "all done earlier"
+        print(f"[{n}/{len(mine)}] block {bid}: {len(b)} bldgs -> {st} in {time.time() - t_block:.1f} s", flush=True)
+    print("wrote", out, flush=True)
 
 
 if __name__ == "__main__":

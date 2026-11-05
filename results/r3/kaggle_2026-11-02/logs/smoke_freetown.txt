@@ -1,0 +1,8 @@
+Resuming: 0 (block, width) pairs already finished in smoke_freetown.csv
+Loaded 1603 blocks, 236228 buildings in 18.3 s
+Shard 0/1: 3 of 1203 eligible blocks (400 skipped as edge / too small / too large)
+[1/3] block 3: 12 bldgs -> {'ok': 20} in 0.9 s
+[2/3] block 4: 14 bldgs -> {'ok': 20} in 1.1 s
+[3/3] block 5: 17 bldgs -> {'ok': 20} in 0.8 s
+wrote /kaggle/working/smoke_freetown.csv
+

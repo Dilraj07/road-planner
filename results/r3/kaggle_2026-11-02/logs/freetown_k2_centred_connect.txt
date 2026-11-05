@@ -1,0 +1,7 @@
+Resuming: 10 (block, width) pairs already finished in freetown_k2_centred_connect_shard0.csv
+Loaded 1603 blocks, 236228 buildings in 17.1 s
+Shard 0/1: 2 of 1203 eligible blocks (400 skipped as edge / too small / too large)
+[1/2] block 947: 61 bldgs -> all done earlier in 0.0 s
+[2/2] block 1162: 211 bldgs -> all done earlier in 0.0 s
+wrote /kaggle/working/freetown_k2_centred_connect_shard0.csv
+

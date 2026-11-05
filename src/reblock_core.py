@@ -31,10 +31,22 @@ import networkx as nx
 import shapely
 from shapely import affinity
 from shapely.geometry import box
-from networkx.algorithms.approximation import steiner_tree
+from networkx.algorithms.approximation import steiner_tree as _nx_steiner_tree
 import momepy
 
 ROAD = "ROAD"
+
+
+def steiner_tree(G: nx.Graph, terminals, weight="cost"):
+    """networkx Steiner tree restricted to the components that hold a terminal.
+
+    networkx raises KeyError on a component with no terminal (Freetown block 1300 at k <= 2). Such a component can
+    never be part of a tree, so dropping it changes no result for a graph that already worked."""
+    keep = set()
+    for t in terminals:
+        if t in G and t not in keep:
+            keep |= nx.node_connected_component(G, t)
+    return _nx_steiner_tree(G.subgraph(keep), terminals, weight=weight)
 _KEY_DECIMALS = 2  # snap vertices to 1 cm in a metric CRS
 
 
@@ -159,6 +171,42 @@ def build_graph(buildings: gpd.GeoDataFrame, tess: gpd.GeoDataFrame, block, snap
     return G, sorted(terminals, key=str)
 
 
+def cut_off_terminals(G: nx.Graph, terminals) -> list:
+    """Terminals (ROAD excluded) with no path to ROAD in G. A plan cannot reach them; callers report, never patch."""
+    if ROAD not in G:
+        return [t for t in terminals if t != ROAD]
+    reach = nx.node_connected_component(G, ROAD)
+    return [t for t in terminals if t != ROAD and t not in reach]
+
+
+def add_connectors(G: nx.Graph, terminals) -> list:
+    """Link every street-cut-off component that holds a terminal to the street component by one straight edge
+    between their nearest vertices (weight = its length). Returns [(u, v, length_m)]. METHOD CHANGE, opt-in only
+    (tradeoff_front connect_cut_off=True): the edge is a candidate road like any other, so its length and the
+    buildings it crosses are paid for in the plan. Nothing is linked when G has no ROAD node."""
+    from scipy.spatial import cKDTree
+    if ROAD not in G:
+        return []
+    reach = nx.node_connected_component(G, ROAD)
+    street = [n for n in reach if n != ROAD]
+    if not street:
+        return []
+    tree = cKDTree(np.array(street, dtype=float))
+    added, seen = [], set()
+    for t in cut_off_terminals(G, terminals):
+        if t in seen:
+            continue
+        comp = nx.node_connected_component(G, t)
+        seen |= comp
+        pts = list(comp)
+        d, j = tree.query(np.array(pts, dtype=float))
+        i = int(np.argmin(d))
+        u, v = pts[i], street[int(j[i])]
+        G.add_edge(u, v, weight=float(d[i]))
+        added.append((u, v, float(d[i])))
+    return added
+
+
 def edge_displacement(G: nx.Graph, buildings: gpd.GeoDataFrame, width: float, min_share: float = 0.0,
                       with_share: bool = False, buffer_mode: str = "best"):
     """Attach 'disp' (buildings hit by a road of `width` metres) to every non-ROAD edge.
@@ -281,7 +329,8 @@ def edge_clearance(edges, buildings: gpd.GeoDataFrame) -> np.ndarray:
 def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessible: bool = True,
                    penalty: str = "distinct", reach_m: float = 45.0, min_passable_width: float = 4.0,
                    min_clearance: float = 0.5, hit_share: float = 0.0, max_k: int = 1,
-                   return_geoms: bool = False, buffer_mode: str = "best"):
+                   return_geoms: bool = False, buffer_mode: str = "best", skip_cut_off: bool = False,
+                   connect_cut_off: bool = False):
     """Full pipeline for one block. Returns a list of dicts, one per lambda.
 
     penalty="distinct" (default): candidate trees from every lambda (plan_distinct) are pooled and,
@@ -293,11 +342,16 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
     max_k: access target (1 = every building gets street frontage; 2 = Soman et al.'s k <= 2).
     hit_share: definition of "hit" used by the optimiser (0 = any overlap; 0.1 = right-of-way covers >= 10%
     of the footprint). Every row also reports the plan under all three definitions (hit_any/10pct/50pct).
+    n_cut_off: terminals with no path to ROAD. skip_cut_off=True returns one unsolved row (lam = NaN) instead of
+    planning when any exist (R3 Freetown); the default keeps the earlier behaviour (Bengaluru CSVs).
+    connect_cut_off=True (method change, opt-in) first links each cut-off component to the street with one straight
+    candidate edge (add_connectors); rows then carry n_connectors and connector_m. It wins over skip_cut_off.
     """
     if lams is None:
         lams = np.r_[0.0, np.logspace(-1, 2, 10)]  # log-spaced: results saturate at high lambda
     tess = tessellate(buildings, block)
     G, terms = build_graph(buildings, tess, block, skip_accessible=skip_accessible, max_k=max_k)
+    connectors = add_connectors(G, terms) if connect_cut_off else []
     depth = parcel_depth(tess, block)
     finite = depth[np.isfinite(depth)]
     block_k = int(finite.max()) if finite.size else 0
@@ -306,6 +360,11 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
     ei, bi = ei_all[sel], bi_all[sel]
     _set_disp(G, edges, ei)                       # optimiser sees the chosen hit definition
     n_term = len(terms) - 1  # minus ROAD
+    n_cut_off = len(cut_off_terminals(G, terms))
+    if n_cut_off and skip_cut_off and not connect_cut_off:   # unresolved: report it, solve nothing, patch nothing
+        return [dict(lam=float("nan"), n_buildings=len(buildings), n_inaccessible=n_term, width_m=width,
+                     max_k=max_k, block_k=block_k, penalty=penalty, buffer_mode=buffer_mode,
+                     all_terminals_connected=False, n_cut_off=n_cut_off)]
     if penalty == "clearance":                    # one plan, lambda does not apply
         lams = [float("nan")]
         clear = edge_clearance(edges, buildings)
@@ -346,7 +405,9 @@ def tradeoff_front(buildings, block, width: float = 4.0, lams=None, skip_accessi
                          share_reach_before=round(reach_before, 4),
                          share_reach=round(emergency_reach_share(buildings, roads, reach_m), 4),
                          share_network_reach=round(network_reach_share(G, terms, chosen_edges, reach_m), 4),
-                         penalty=penalty, buffer_mode=buffer_mode, all_terminals_connected=connected))
+                         penalty=penalty, buffer_mode=buffer_mode, all_terminals_connected=connected,
+                         n_cut_off=n_cut_off, n_connectors=len(connectors),
+                         connector_m=round(sum(c[2] for c in connectors), 1)))
         if return_geoms:  # planned road lines and the buildings they hit (any overlap), for maps
             rows[-1]["roads"] = list(edge_lines[mask]) if len(edges) else []
             rows[-1]["hit_ids"] = sorted({int(b) for b in bi_all[on]})
