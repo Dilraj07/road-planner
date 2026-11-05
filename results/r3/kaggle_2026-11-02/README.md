@@ -6,7 +6,7 @@ Widths 3, 3.7, 4, 6, 6.1 m, lambda in {0, 1, 10, 100}. Configs: k1_centred, k2_c
 
 Provenance: Version 1 solved everything except block 1300 at k <= 2 (Steiner KeyError on a component with no terminal).
 After the guard in `src/reblock_core.py` (`steiner_tree`), Version 2 resumed from Version 1's output and solved it. All
-other rows are byte-identical between the two versions. Code commit: TO FILL (the code is not committed yet).
+other rows are byte-identical between the two versions. Code commit: 57430f1.
 
 Coverage by block count (never dropped or patched):
 - k1_centred, k1_best: 1,200 of 1,203 solved; blocks 947, 1162, 1300 `unconnected` (a terminal has no path to the street).
