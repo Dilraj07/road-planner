@@ -1,0 +1,31 @@
+Regime,Width (m),Policy Width,Lambda (Penalty),Routing Strategy,Blocks Solved,New Road (km),Structures Affected (Any),Structures Inside (≥50%),Reach 45m (%)
+"Full Access (k=1, Centred)",3.0,3.0 m (Minimum path),0.0,Length-only (Shortest),1200,654.3,60146,214,92.14
+"Full Access (k=1, Centred)",3.0,3.0 m (Minimum path),10.0,Displacement-aware (λ=10),1200,667.1,57216,217,92.14
+"Full Access (k=1, Centred)",3.7,3.7 m (Intermediate),0.0,Length-only (Shortest),1200,654.3,62276,760,92.14
+"Full Access (k=1, Centred)",3.7,3.7 m (Intermediate),10.0,Displacement-aware (λ=10),1200,665.8,59596,773,92.14
+"Full Access (k=1, Centred)",4.0,4.0 m (Cape Town By-law s.12),0.0,Length-only (Shortest),1200,654.3,63023,1181,99.99
+"Full Access (k=1, Centred)",4.0,4.0 m (Cape Town By-law s.12),10.0,Displacement-aware (λ=10),1200,665.2,60489,1182,99.99
+"Full Access (k=1, Centred)",6.0,6.0 m (Indian NBC 2016 Fire),0.0,Length-only (Shortest),1200,654.3,66371,6363,99.99
+"Full Access (k=1, Centred)",6.0,6.0 m (Indian NBC 2016 Fire),10.0,Displacement-aware (λ=10),1200,663.3,64251,6327,99.99
+"Full Access (k=1, Centred)",6.1,6.1 m (IFC 503.2.1 Emergency),0.0,Length-only (Shortest),1200,654.3,66505,6663,99.99
+"Full Access (k=1, Centred)",6.1,6.1 m (IFC 503.2.1 Emergency),10.0,Displacement-aware (λ=10),1200,663.2,64411,6629,99.99
+"Full Access (k=1, Offset/Best)",3.0,3.0 m (Minimum path),0.0,Length-only (Shortest),1200,654.3,51814,2408,92.14
+"Full Access (k=1, Offset/Best)",3.0,3.0 m (Minimum path),10.0,Displacement-aware (λ=10),1200,675.8,47445,2357,92.14
+"Full Access (k=1, Offset/Best)",3.7,3.7 m (Intermediate),0.0,Length-only (Shortest),1200,654.3,53939,4472,92.14
+"Full Access (k=1, Offset/Best)",3.7,3.7 m (Intermediate),10.0,Displacement-aware (λ=10),1200,674.9,49793,4384,92.14
+"Full Access (k=1, Offset/Best)",4.0,4.0 m (Cape Town By-law s.12),0.0,Length-only (Shortest),1200,654.2,54739,5366,99.99
+"Full Access (k=1, Offset/Best)",4.0,4.0 m (Cape Town By-law s.12),10.0,Displacement-aware (λ=10),1200,674.6,50714,5281,99.99
+"Full Access (k=1, Offset/Best)",6.0,6.0 m (Indian NBC 2016 Fire),0.0,Length-only (Shortest),1200,654.2,58933,10965,99.99
+"Full Access (k=1, Offset/Best)",6.0,6.0 m (Indian NBC 2016 Fire),10.0,Displacement-aware (λ=10),1200,671.5,55371,10663,99.99
+"Full Access (k=1, Offset/Best)",6.1,6.1 m (IFC 503.2.1 Emergency),0.0,Length-only (Shortest),1200,654.1,59082,11161,99.99
+"Full Access (k=1, Offset/Best)",6.1,6.1 m (IFC 503.2.1 Emergency),10.0,Displacement-aware (λ=10),1200,671.5,55543,10824,99.99
+"Looser Access (k<=2, Centred)",3.0,3.0 m (Minimum path),0.0,Length-only (Shortest),1201,332.1,28358,122,92.09
+"Looser Access (k<=2, Centred)",3.0,3.0 m (Minimum path),10.0,Displacement-aware (λ=10),1201,341.5,26109,121,92.09
+"Looser Access (k<=2, Centred)",3.7,3.7 m (Intermediate),0.0,Length-only (Shortest),1201,332.1,29533,409,92.09
+"Looser Access (k<=2, Centred)",3.7,3.7 m (Intermediate),10.0,Displacement-aware (λ=10),1201,340.7,27375,404,92.09
+"Looser Access (k<=2, Centred)",4.0,4.0 m (Cape Town By-law s.12),0.0,Length-only (Shortest),1201,332.1,29928,642,99.63
+"Looser Access (k<=2, Centred)",4.0,4.0 m (Cape Town By-law s.12),10.0,Displacement-aware (λ=10),1201,340.6,27817,630,99.65
+"Looser Access (k<=2, Centred)",6.0,6.0 m (Indian NBC 2016 Fire),0.0,Length-only (Shortest),1201,332.2,32153,3169,99.64
+"Looser Access (k<=2, Centred)",6.0,6.0 m (Indian NBC 2016 Fire),10.0,Displacement-aware (λ=10),1201,340.2,30038,3097,99.64
+"Looser Access (k<=2, Centred)",6.1,6.1 m (IFC 503.2.1 Emergency),0.0,Length-only (Shortest),1201,332.2,32240,3331,99.64
+"Looser Access (k<=2, Centred)",6.1,6.1 m (IFC 503.2.1 Emergency),10.0,Displacement-aware (λ=10),1201,340.2,30127,3261,99.64

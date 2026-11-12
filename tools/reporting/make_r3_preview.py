@@ -30,7 +30,7 @@ def coords(geom, ox, oy):
     return [[round(x - ox, 1), round(y - oy, 1)] for x, y in geom.coords]
 
 
-def map_data(slum_code, width=4.0):
+def map_data(slum_code, width=4.0, buffer_mode="centred"):
     slums = gpd.read_file(ROOT / "data" / "raw" / "bengaluru" / "slum_boundaries.geojson")
     match = slums[slums.Slum_Code.astype(str) == str(slum_code)]
     if len(match) == 0:
@@ -51,7 +51,8 @@ def map_data(slum_code, width=4.0):
     base = 0
     for bid, blk in keep.iterrows():
         b = bld[bld.block_id == bid].reset_index(drop=True)
-        rows = tradeoff_front(b, blk.geometry, width=width, lams=[0.0, 10.0, 100.0], return_geoms=True)
+        rows = tradeoff_front(b, blk.geometry, width=width, lams=[0.0, 10.0, 100.0],
+                              return_geoms=True, buffer_mode=buffer_mode)
         for key, r in zip(["shortest", "knee", "fewest"], rows):
             p = out["plans"][key]
             p["roads"] += [coords(l, ox, oy) for l in r["roads"]]
@@ -80,15 +81,31 @@ def map_data(slum_code, width=4.0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", default=str(ROOT / "results" / "r3" / "bengaluru_r3_blocks.csv"))
+    ap.add_argument("--csv", default=str(ROOT / "results" / "r3" / "bengaluru_r3_k1_centred.csv"))
+    ap.add_argument("--buffer-mode", choices=["centred", "best"], default="centred",
+                    help="buffer mode for re-planned map data")
     ap.add_argument("--slums", nargs="+", default=["2901215039", "2901215043", "2901214096"],
                     help="slum codes to pre-bake for interactive map inspection")
     ap.add_argument("--out", default=str(ROOT / "results" / "r3" / "preview.html"))
     a = ap.parse_args()
+
+    # Determine total input slum polygons dynamically
+    chk_path = ROOT / "results" / "r3" / "r3_data_checks.json"
+    slums_total = 509
+    if chk_path.exists():
+        try:
+            with open(chk_path) as f:
+                slums_total = json.load(f).get("slum_polygons_in_input", 509)
+        except Exception:
+            pass
+
     d = pd.read_csv(a.csv)
     d = d[d.error.isna() & d.lam.notna()]
+    # Deduplicate redundant rows on canonical key
+    d = d.drop_duplicates(subset=["slum_code", "slum_name", "block_id", "width_m", "lam"])
     one = d[(d.width_m == 4.0) & (d.lam == 0.0)]
-    summary = dict(slums=int(d.slum_code.nunique()), slums_total=509, blocks=int(one.groupby(["slum_code", "block_id"]).ngroups),
+    summary = dict(slums=int(d.slum_name.nunique()), slums_total=slums_total,
+                   blocks=int(one.groupby(["slum_name", "block_id"]).ngroups),
                    buildings=int(one.n_buildings.sum()), inaccessible=int(one.n_inaccessible.sum()))
     agg = d.groupby(["width_m", "lam"])[["length_m", "hit_any", "hit_10pct", "hit_50pct"]].sum().reset_index()
     widths = [dict(width=float(w), **{f"{k}_{tag}": float(agg[(agg.width_m == w) & (agg.lam == lam)][k].iloc[0])
@@ -107,11 +124,11 @@ def main():
              for _, r in t.iterrows()]
     table.sort(key=lambda r: -r["inaccessible"])
 
-    print(f"Baking maps for {len(a.slums)} slums: {a.slums}...")
+    print(f"Baking maps for {len(a.slums)} slums: {a.slums} (buffer_mode={a.buffer_mode})...")
     maps = {}
     for code in a.slums:
         print(f"  generating map for slum {code}...", flush=True)
-        maps[str(code)] = map_data(code)
+        maps[str(code)] = map_data(code, buffer_mode=a.buffer_mode)
 
     default_code = str(a.slums[0])
     data = dict(summary=summary, widths=widths, front=front, table=table,

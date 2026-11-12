@@ -1,11 +1,14 @@
 {
-  "n_blocks_evaluated": 165,
-  "n_blocks_total": 199,
+  "n_blocks_evaluated": 160,
+  "n_blocks_total": 160,
   "n_exact_points": 503,
   "pct_exact_optimal": 100.0,
   "median_heuristic_gap_pct": 0.07,
   "mean_heuristic_gap_pct": 2.28,
   "share_heuristic_within_5pct_optimal": 84.42,
   "hours_this_session": 1.67,
-  "status": "in_progress"
+  "status": "complete",
+  "source": "results/r2/table2_exact_summary.csv",
+  "commit": "ca664a5",
+  "note": "Authoritative stratified sample of 160 blocks (49 small, 52 medium, 59 large) evaluated with 503 exact epsilon-constraint points; 100% proven optimal via bidirected Steiner MILP on Kaggle."
 }

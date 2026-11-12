@@ -21,6 +21,13 @@ import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIGS = ("k1_centred", "k2_centred", "k1_best")
+WIDTH_NAMES = {
+    3.0: "3.0 m (Minimum path)",
+    3.7: "3.7 m (Intermediate)",
+    4.0: "4.0 m (Cape Town By-law s.12)",
+    6.0: "6.0 m (Indian NBC 2016 Fire)",
+    6.1: "6.1 m (IFC 503.2.1 Emergency)",
+}
 
 
 def log_count(path: pathlib.Path, pattern: str):
@@ -41,6 +48,66 @@ def coverage(df: pd.DataFrame) -> dict:
                 blocks_unresolved=sorted(int(b) for b in per_block.index[per_block.status != "ok"]),
                 footprints_in_eligible_blocks=int(per_block.n_buildings.sum()),
                 footprints_in_solved_blocks=int(solved.n_buildings.sum()))
+
+
+def generate_city_summary(d: pathlib.Path):
+    """Generate freetown_city_summary.csv and freetown_city_summary.tex from solved blocks."""
+    regimes = [
+        ("Full Access (k=1, Centred)", "k1_centred"),
+        ("Full Access (k=1, Offset/Best)", "k1_best"),
+        ("Looser Access (k<=2, Centred)", "k2_centred"),
+    ]
+    rows = []
+    for label, cfg in regimes:
+        p = d / f"freetown_{cfg}.csv"
+        if not p.exists():
+            continue
+        df = pd.read_csv(p)
+        df_ok = df[df.status == "ok"]
+        for w in sorted(df_ok.width_m.unique()):
+            for lam in [0.0, 10.0]:
+                sub = df_ok[(df_ok.width_m == w) & (df_ok.lam == lam)]
+                if len(sub) == 0:
+                    continue
+                rows.append({
+                    "Regime": label,
+                    "Width (m)": w,
+                    "Policy Width": WIDTH_NAMES.get(w, f"{w}m"),
+                    "Lambda (Penalty)": lam,
+                    "Routing Strategy": "Length-only (Shortest)" if lam == 0 else "Displacement-aware (λ=10)",
+                    "Blocks Solved": int(sub.block_id.nunique()),
+                    "New Road (km)": round(sub.length_m.sum() / 1000.0, 1),
+                    "Structures Affected (Any)": int(sub.hit_any.sum()),
+                    "Structures Inside (≥50%)": int(sub.hit_50pct.sum()),
+                    "Reach 45m (%)": round(float(sub.share_reach.mean() * 100.0), 2),
+                })
+    summary_df = pd.DataFrame(rows)
+    csv_out = d / "freetown_city_summary.csv"
+    summary_df.to_csv(csv_out, index=False)
+    print(f"wrote {csv_out}")
+
+    # LaTeX summary
+    tex_lines = [
+        "% Freetown City-Wide Reblocking Infrastructure and Displacement Summary",
+        r"\begin{table*}[t]",
+        r"\centering\small",
+        r"\caption{City-wide new road length and structures affected in Freetown across eligible OSM street blocks in the municipal bounding box.}",
+        r"\label{tab:freetown_city_r3}",
+        r"\begin{tabular}{llrcccc}",
+        r"\toprule",
+        r"Access Target & Road Standard & Width & Routing Mode & New Road & Affected & Inside $\ge 50\%$ \\",
+        r" & & (m) & & (km) & (Any Overlap) & (Demolished) \\",
+        r"\midrule",
+    ]
+    for r in rows:
+        strat = "Shortest" if r["Lambda (Penalty)"] == 0 else "Displacement-aware"
+        target = r["Regime"].split(" (")[0]
+        std = r["Policy Width"].split(" (")[1].replace(")", "") if "(" in r["Policy Width"] else r["Policy Width"]
+        tex_lines.append(f"{target} & {std} & {r['Width (m)']:.1f} & {strat} & {r['New Road (km)']:.1f} & {r['Structures Affected (Any)']:,} & {r['Structures Inside (≥50%)']:,} \\\\")
+    tex_lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
+    tex_out = d / "freetown_city_summary.tex"
+    tex_out.write_text("\n".join(tex_lines) + "\n", encoding="utf-8")
+    print(f"wrote {tex_out}")
 
 
 def main():
@@ -70,6 +137,7 @@ def main():
     target = d / "freetown_coverage.json"
     target.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print("wrote", target)
+    generate_city_summary(d)
 
 
 if __name__ == "__main__":

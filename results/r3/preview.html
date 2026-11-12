@@ -139,7 +139,8 @@ th { font: 500 11.5px var(--mono); letter-spacing: .04em; text-transform: upperc
       <span><i style="background:var(--saved);border:1px solid var(--saved-stroke)"></i>Spared from Demolition</span>
       <span><i style="background:var(--hit)"></i>Touched by Road (≤ 50%)</span>
       <span><i style="background:var(--hit50)"></i>Severe Demolition (≥ 50%)</span>
-      <span><i style="background:var(--road);height:4px"></i>Planned Access Road</span>
+      <span><i style="background:#475569;border-top:1.5px solid #94a3b8;border-bottom:1.5px solid #94a3b8;height:8px"></i>Existing Street Network (Perimeter)</span>
+      <span><i style="background:var(--road);height:6px;border-top:1.5px solid #fff"></i>Planned Access Road (4m Corridor + Centerline)</span>
       <span><i style="border:1.5px dashed var(--accent);background:transparent"></i>BBMP Slum Boundary</span>
     </div>
 
@@ -255,7 +256,7 @@ function loadSlum(code) {
   document.getElementById("map-title").textContent = `${M.name} Settlement`;
   document.getElementById("map-sub").textContent = `${M.type} slum, ${M.zone} Zone. ${M.buildings.length} structures across ${M.blocks.length} street blocks; road width ${M.width} m.`;
 
-  let html = M.blocks.map(b => `<path d="${ring(b)}" fill="none" style="stroke:var(--block)" stroke-width="0.6"/>`).join("");
+  let html = M.blocks.map(b => `<path d="${ring(b)}" fill="none" stroke="#475569" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/><path d="${ring(b)}" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
   html += M.buildings.map((b, i) => `<path id="b${i}" class="b" d="${ring(b)}"/>`).join("");
   html += `<g id="roads"></g>`;
   html += M.slum.map(s => `<path d="${ring(s)}" fill="none" style="stroke:var(--accent)" stroke-width="1.2" stroke-dasharray="4 3"/>`).join("");
@@ -293,9 +294,15 @@ function showPlan(key) {
     }
   });
 
-  document.getElementById("roads").innerHTML = p.roads.map(r =>
-    `<polyline points="${pts(r)}" fill="none" style="stroke:var(--road)" stroke-width="${M.width}" stroke-opacity="0.55" stroke-linecap="butt"/>`
-  ).join("");
+  const pathD = p.roads.map(r => {
+    const p1 = `${r[0][0]},${(M.extent[1] - r[0][1]).toFixed(1)}`;
+    const p2 = `${r[1][0]},${(M.extent[1] - r[1][1]).toFixed(1)}`;
+    return `M ${p1} L ${p2}`;
+  }).join(" ");
+  document.getElementById("roads").innerHTML = `
+    <path d="${pathD}" fill="none" style="stroke:var(--road)" stroke-width="${M.width}" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${pathD}" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>
+  `;
 
   // Stats bar
   const pct = (p.extra_len > 0 && p.length > p.extra_len) ? (100 * p.extra_len / (p.length - p.extra_len)).toFixed(1) : "0.0";

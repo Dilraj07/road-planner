@@ -49,3 +49,20 @@ def test_freetown_coverage_counts_footprints_per_block_once():
     c = af.coverage(df)
     assert c == dict(blocks_eligible=3, blocks_solved=2, blocks_unresolved=[3],
                      footprints_in_eligible_blocks=35, footprints_in_solved_blocks=30)
+
+
+def test_freetown_city_summary_generation(tmp_path):
+    rows = []
+    for w in [3.0, 4.0]:
+        for lam in [0.0, 10.0]:
+            rows.append(dict(block_id=1, status="ok", width_m=w, lam=lam,
+                             length_m=100.0, hit_any=5, hit_50pct=1, share_reach=0.95))
+    df = pd.DataFrame(rows)
+    df.to_csv(tmp_path / "freetown_k1_centred.csv", index=False)
+    af.generate_city_summary(tmp_path)
+    out_csv = tmp_path / "freetown_city_summary.csv"
+    assert out_csv.exists()
+    res = pd.read_csv(out_csv)
+    assert len(res) == 4
+    assert "New Road (km)" in res.columns
+    assert (tmp_path / "freetown_city_summary.tex").exists()
