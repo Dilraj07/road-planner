@@ -1,0 +1,41 @@
+{
+  "footprints_in_bbox": 236354,
+  "footprints_in_blocks": 236228,
+  "configs": {
+    "k1_centred": {
+      "blocks_eligible": 1203,
+      "blocks_solved": 1200,
+      "blocks_unresolved": [
+        947,
+        1162,
+        1300
+      ],
+      "footprints_in_eligible_blocks": 88378,
+      "footprints_in_solved_blocks": 87538,
+      "share_of_block_footprints_solved": 0.3706
+    },
+    "k2_centred": {
+      "blocks_eligible": 1203,
+      "blocks_solved": 1201,
+      "blocks_unresolved": [
+        947,
+        1162
+      ],
+      "footprints_in_eligible_blocks": 88378,
+      "footprints_in_solved_blocks": 88106,
+      "share_of_block_footprints_solved": 0.373
+    },
+    "k1_best": {
+      "blocks_eligible": 1203,
+      "blocks_solved": 1200,
+      "blocks_unresolved": [
+        947,
+        1162,
+        1300
+      ],
+      "footprints_in_eligible_blocks": 88378,
+      "footprints_in_solved_blocks": 87538,
+      "share_of_block_footprints_solved": 0.3706
+    }
+  }
+}

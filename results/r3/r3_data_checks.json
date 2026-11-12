@@ -1,0 +1,86 @@
+{
+  "slum_polygons_in_input": 509,
+  "configs": {
+    "k1_centred": {
+      "rows_in": 43493,
+      "error_rows_dropped": 0,
+      "exact_duplicate_rows_dropped": 60,
+      "conflicting_duplicate_rows_dropped": 0,
+      "slums_with_rows": 508,
+      "slums_with_solved_blocks": 335,
+      "slums_with_solved_blocks_by_type": {
+        "Notified": 120,
+        "Non-Notified": 193,
+        "Unknown": 22
+      },
+      "blocks_solved": 2163,
+      "blocks_not_fully_connected": [
+        {
+          "slum_code": "2901217013",
+          "slum_name": "PILLAGANAHALLI",
+          "block_id": 73
+        },
+        {
+          "slum_code": "2901219094",
+          "slum_name": "NELLUR_PURAM",
+          "block_id": 40
+        }
+      ],
+      "note_not_fully_connected": "included in the totals with their partial plans (a terminal has no path to the street in the candidate graph)"
+    },
+    "k1_best": {
+      "rows_in": 43493,
+      "error_rows_dropped": 0,
+      "exact_duplicate_rows_dropped": 60,
+      "conflicting_duplicate_rows_dropped": 0,
+      "slums_with_rows": 508,
+      "slums_with_solved_blocks": 335,
+      "slums_with_solved_blocks_by_type": {
+        "Notified": 120,
+        "Non-Notified": 193,
+        "Unknown": 22
+      },
+      "blocks_solved": 2163,
+      "blocks_not_fully_connected": [
+        {
+          "slum_code": "2901217013",
+          "slum_name": "PILLAGANAHALLI",
+          "block_id": 73
+        },
+        {
+          "slum_code": "2901219094",
+          "slum_name": "NELLUR_PURAM",
+          "block_id": 40
+        }
+      ],
+      "note_not_fully_connected": "included in the totals with their partial plans (a terminal has no path to the street in the candidate graph)"
+    },
+    "k2_centred": {
+      "rows_in": 43493,
+      "error_rows_dropped": 0,
+      "exact_duplicate_rows_dropped": 60,
+      "conflicting_duplicate_rows_dropped": 0,
+      "slums_with_rows": 508,
+      "slums_with_solved_blocks": 335,
+      "slums_with_solved_blocks_by_type": {
+        "Notified": 120,
+        "Non-Notified": 193,
+        "Unknown": 22
+      },
+      "blocks_solved": 2163,
+      "blocks_not_fully_connected": [
+        {
+          "slum_code": "2901217013",
+          "slum_name": "PILLAGANAHALLI",
+          "block_id": 73
+        },
+        {
+          "slum_code": "2901219094",
+          "slum_name": "NELLUR_PURAM",
+          "block_id": 40
+        }
+      ],
+      "note_not_fully_connected": "included in the totals with their partial plans (a terminal has no path to the street in the candidate graph)"
+    }
+  }
+}

@@ -1,11 +1,18 @@
-"""Analyze city-wide Bengaluru R3 results (all 509 slums, 2,166 blocks).
+"""Analyze city-wide Bengaluru R3 results (counts of slums and blocks are computed, never typed).
 
 Generates:
 - results/r3/table3_city_summary.csv and .tex (city-wide totals per width standard, k, and buffer mode)
+- results/r3/r3_data_checks.json (duplicates dropped, slum and block counts, blocks not fully connected)
 - reports/figures/fig5_width_elasticity.pdf and .png (displacement vs width curves and trade-offs)
+
+Rows are keyed on (slum_code, slum_name, block_id, width_m, lam). The slum boundary file holds REDDY_PALYA
+(2901219090) twice with identical geometry (OBJECTID 86 and 87), so two shards solved it and every config CSV
+carries its 3 blocks twice; exact duplicate rows are dropped here before any total is taken.
 """
+import json
 import os
 import pathlib
+import re
 import pandas as pd
 import numpy as np
 import matplotlib
@@ -25,22 +32,84 @@ WIDTH_NAMES = {
     6.1: "6.1 m (IFC 503.2.1 Emergency)"
 }
 
+KEY = ["slum_code", "slum_name", "block_id", "width_m", "lam"]
+SLUM = ["slum_code", "slum_name"]
+BLOCK = ["slum_code", "slum_name", "block_id"]
+
+
+def slum_type(value) -> str:
+    """'Notified' / 'Non-Notified' / 'Unknown' from the source's spellings (Notofied, Non_Notified, Non Notified...)."""
+    s = re.sub(r"[^a-z]", "", str(value).lower())
+    if s.startswith("non"):
+        return "Non-Notified"
+    if s.startswith("not"):
+        return "Notified"
+    return "Unknown"
+
+
+def clean(df: pd.DataFrame):
+    """Drop error rows and duplicate rows. Returns (solved rows, checks dict); the checks say what was dropped."""
+    checks = dict(rows_in=int(len(df)))
+    df = df[df.error.isna() | (df.error == "")]
+    checks["error_rows_dropped"] = checks["rows_in"] - int(len(df))
+    n = len(df)
+    df = df.drop_duplicates()
+    checks["exact_duplicate_rows_dropped"] = n - int(len(df))
+    solved = df[df.lam.notna()]
+    n = len(solved)
+    solved = solved.drop_duplicates(KEY)
+    checks["conflicting_duplicate_rows_dropped"] = n - int(len(solved))   # same key, different values (expected 0)
+    checks["slums_with_rows"] = int(df[SLUM].drop_duplicates().shape[0])
+    slums = solved.drop_duplicates(SLUM)
+    types = slums.slum_type.map(slum_type).value_counts()
+    checks["slums_with_solved_blocks"] = int(len(slums))
+    checks["slums_with_solved_blocks_by_type"] = {k: int(types.get(k, 0)) for k in ("Notified", "Non-Notified", "Unknown")}
+    checks["blocks_solved"] = int(solved[BLOCK].drop_duplicates().shape[0])
+    unc = solved[solved.all_terminals_connected.astype(str).str.lower() == "false"][BLOCK].drop_duplicates()
+    checks["blocks_not_fully_connected"] = [
+        dict(slum_code=None if pd.isna(r.slum_code) else str(int(r.slum_code)), slum_name=r.slum_name,
+             block_id=int(r.block_id)) for r in unc.itertuples()]
+    checks["note_not_fully_connected"] = ("included in the totals with their partial plans (a terminal has no path "
+                                          "to the street in the candidate graph)")
+    return solved.copy(), checks
+
+
 def load_data():
     files = {
         ("k1", "centred"): RESULTS_R3 / "bengaluru_r3_k1_centred.csv",
         ("k1", "best"): RESULTS_R3 / "bengaluru_r3_k1_best.csv",
         ("k2", "centred"): RESULTS_R3 / "bengaluru_r3_k2_centred.csv"
     }
-    dfs = {}
+    dfs, checks = {}, {}
     for (k_mode, buf_mode), path in files.items():
         if path.exists():
-            df = pd.read_csv(path)
-            # Filter out error rows if any
-            df = df[df.error.isna() | (df.error == "")].copy()
-            dfs[(k_mode, buf_mode)] = df
-    return dfs
+            dfs[(k_mode, buf_mode)], checks[f"{k_mode}_{buf_mode}"] = clean(pd.read_csv(path))
+    return dfs, checks
 
-def generate_table3(dfs):
+
+def n_slum_polygons():
+    """Slum polygons in the input (one audit row per polygon), or None if the audit file is missing."""
+    audit = RESULTS_R3 / "bengaluru_slum_audit.csv"
+    return int(len(pd.read_csv(audit))) if audit.exists() else None
+
+def caption(checks) -> str:
+    """Table 3 caption from the k = 1 centred counts (the main-text regime)."""
+    c = checks.get("k1_centred") or next(iter(checks.values()))
+    t = c["slums_with_solved_blocks_by_type"]
+    n_poly = n_slum_polygons()
+    of = f" of {n_poly:,} slum polygons" if n_poly else ""
+    unc = len(c["blocks_not_fully_connected"])
+    text = (f"City-wide new road length and structures affected (in the right-of-way) in Bengaluru: "
+            f"{c['blocks_solved']:,} street blocks in {c['slums_with_solved_blocks']:,} slums with at least one "
+            f"analysed block{of} ({t['Notified']} notified, {t['Non-Notified']} non-notified"
+            + (f", {t['Unknown']} with no type in the source" if t["Unknown"] else "") + ").")
+    if unc:
+        text += (f" {unc} block{'s' if unc > 1 else ''} with a building not connected to the street "
+                 f"{'are' if unc > 1 else 'is'} included with partial plans.")
+    return text
+
+
+def generate_table3(dfs, checks):
     print("Generating Table 3 (City-wide Bengaluru Summary)...")
     summary_rows = []
     
@@ -69,8 +138,9 @@ def generate_table3(dfs):
                 total_km = sub.length_m.sum() / 1000.0
                 total_any = sub.hit_any.sum()
                 total_50pct = sub.hit_50pct.sum()
-                n_blocks = len(sub)
-                n_slums = sub.slum_name.nunique()
+                n_blocks = sub[BLOCK].drop_duplicates().shape[0]
+                n_slums = sub[SLUM].drop_duplicates().shape[0]
+                n_unc = int((sub.all_terminals_connected.astype(str).str.lower() == "false").sum())
                 
                 summary_rows.append({
                     "Regime": label,
@@ -83,6 +153,7 @@ def generate_table3(dfs):
                     "New Road (km)": round(total_km, 1),
                     "Structures Affected (Any)": int(total_any),
                     "Structures Inside (≥50%)": int(total_50pct),
+                    "Blocks Not Fully Connected": n_unc,
                 })
                 
     summary_df = pd.DataFrame(summary_rows)
@@ -95,7 +166,7 @@ def generate_table3(dfs):
     with open(tex_out, "w", encoding="utf-8") as f:
         f.write("% Table 3: City-Wide Reblocking Infrastructure and Displacement in Bengaluru\n")
         f.write("\\begin{table*}[t]\n\\centering\\small\n")
-        f.write("\\caption{City-wide road construction and structure displacement across 509 notified slums in Bengaluru (2,166 street blocks).}\n")
+        f.write(f"\\caption{{{caption(checks)}}}\n")
         f.write("\\label{tab:bengaluru_city_r3}\n")
         f.write("\\begin{tabular}{llrcccc}\n\\toprule\n")
         f.write("Access Target & Road Standard & Width & Routing Mode & New Road & Affected & Inside $\\ge 50\\%$ \\\\\n")
@@ -210,11 +281,15 @@ def generate_figure5(dfs):
     print(f"Saved: {png_path}")
 
 def main():
-    dfs = load_data()
+    dfs, checks = load_data()
     if not dfs:
         print("Error: No R3 data found in results/r3/")
         return
-    summary = generate_table3(dfs)
+    checks_out = RESULTS_R3 / "r3_data_checks.json"
+    checks_out.write_text(json.dumps(dict(slum_polygons_in_input=n_slum_polygons(), configs=checks), indent=2) + "\n",
+                          encoding="utf-8")
+    print(f"Saved: {checks_out}")
+    summary = generate_table3(dfs, checks)
     generate_figure5(dfs)
     print("\nDone! City-wide Bengaluru analysis complete.")
 
