@@ -16,3 +16,4 @@ def test_freetown_crs_is_utm_28n():
     assert get_city_crs("freetown") == "EPSG:32628"
     assert utm_epsg(-13.23, 8.48) == 32628
     assert utm_epsg(77.59, 12.97) == 32643
+
