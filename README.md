@@ -23,7 +23,8 @@ python scripts/run_demo.py --buildings 200 --width 4
 | `patches/` | Fixes applied to the Tsinghua code before training |
 | `results/` | `r1/`, `r3/` metric tables (committed); `drl/` training runs (local only) |
 | `tests/` | Automated tests for the library |
-| `docs/` | Plan, novelty claims, data sources, compute log, Kaggle and laptop guides |
+| `docs/` | Technical reports, audits, novelty claims, roadmaps, and manuals (`docs/audits/`, `docs/reports/`) |
+| `presentations/` | Slide decks and presentations for capstone evaluations |
 | `research/` | Decision report, research notes, earlier dossier PDFs (`research/reference/`) |
 
 Local only (git-ignored): `data/` downloads and caches, `reports/` generated PDFs, `results/drl/`,

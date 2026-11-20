@@ -17,7 +17,7 @@ results/drl/
 results/r1/plans/
 
 # Generated locally
-reports/
+/reports/
 kaggle_working/
 
 # Kaggle output archives and temporary shard files (concatenated results are kept)
