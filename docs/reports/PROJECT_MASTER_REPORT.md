@@ -66,7 +66,7 @@ Our project followed a structured, hypothesis-driven engineering execution plan 
 * Ingested official Bruhat Bengaluru Mahanagara Palike (BBMP) slum boundaries (509 notified settlements, 1,057 hectares) from OpenCity.
 * Ingested satellite-derived building footprints from the Google Open Buildings & Microsoft Global ML Footprints merge via VIDA (Source Cooperative) in cloud-native GeoParquet format.
 * Extracted municipal road network topologies via OSMnx / Overpass API.
-* Implemented dynamic projection pipelines re-projecting geographic coordinates ($WGS84$, EPSG:4326) into metric Universal Transverse Mercator (UTM Zone 43N, EPSG:32643 for Bengaluru; UTM Zone 28N, EPSG:32737 for Freetown), ensuring all buffers, lengths, and areas are computed in exact meters.
+* Implemented dynamic projection pipelines re-projecting geographic coordinates ($WGS84$, EPSG:4326) into metric Universal Transverse Mercator (UTM Zone 43N, EPSG:32643 for Bengaluru; UTM Zone 28N, EPSG:32628 for Freetown), ensuring all buffers, lengths, and areas are computed in exact meters.
 
 #### Step 3: Block Decomposition & Morphological Tessellation (`src/reblock_core.py`)
 * Existing OpenStreetMap arterial and collector roads were used as topological cutlines to partition raw slum boundary polygons into discrete, walkable **blocks**.

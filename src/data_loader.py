@@ -51,6 +51,18 @@ def utm_epsg(lon: float, lat: float) -> int:
     return (32600 if lat >= 0 else 32700) + zone
 
 
+def get_city_crs(city_name: str) -> str:
+    """Standard projected UTM CRS for known study cities."""
+    c = city_name.strip().lower()
+    if "bengaluru" in c or "bangalore" in c:
+        return "EPSG:32643"
+    elif "freetown" in c:
+        return "EPSG:32628"
+    elif "harare" in c or "epworth" in c:
+        return "EPSG:32736"
+    raise ValueError(f"Unknown city: {city_name}")
+
+
 # ---------------------------------------------------------------- S2 file selection
 def _unsigned(i: int) -> int:
     return i + 2**64 if i < 0 else i

@@ -17,7 +17,7 @@
   * Zheng, Su, Ding, Jin & Li, *"Road Planning for Slums via Deep Reinforcement Learning"*, ACM SIGKDD 2023.
   * Brelsford, Martin, Hand & Bettencourt, *"Toward cities without slums: Topology and the spatial evolution of neighborhoods"*, Science Advances 2018; Environment and Planning B 2019.
   * Soman, Beukes & Bettencourt, *"Automated Identification and Scaled Up Reblocking of Informal Settlements"*, International Journal of Geo-Information (IJGI) 2020.
-  * Bettencourt & Marchio, *"The scaling of global human settlement complexity"*, Nature 2025.
+  * Bettencourt, L. M. A., & Marchio, N., *"Infrastructure deficits and informal settlements in sub-Saharan Africa"*, Nature, 645(8080), 399–406, 2025 (DOI: 10.1038/s41586-025-09465-2).
 * **Repository Architecture:** Python 3.11+, GeoPandas, Shapely 2.0 (GEOS C++), STRtree, SciPy, NetworkX, HiGHS MILP C++ Solver (`highspy`), PyTorch, Gymnasium, DuckDB.
 
 ---
@@ -129,7 +129,7 @@ The computational framework executes through 10 distinct, hypothesis-driven engi
 * **Street Networks:** Downloaded municipal road centerlines using OSMnx / Overpass API (`network_type="drive"`).
 * **Metric UTM Projection:** Re-projected all geometries into metric Universal Transverse Mercator systems:
   * Bengaluru: **UTM Zone 43N (EPSG:32643)**
-  * Freetown: **UTM Zone 28N (EPSG:32737)**
+  * Freetown: **UTM Zone 28N (EPSG:32628)**
   * All buffer operations, edge lengths, and area calculations operate strictly in physical meters.
 
 ### Phase 2: Morphological Tessellation (`src/reblock_core.py`)
