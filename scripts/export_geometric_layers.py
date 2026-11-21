@@ -114,13 +114,14 @@ def export_site_layers(
             "building_impacts": [],
         }
 
-    # Export smoothed corridors
+    # Export smoothed corridors / carriageways
     smoothed_geoms = audit.get("smoothed_corridors", [])
     if smoothed_geoms:
         smooth_gdf = gpd.GeoDataFrame([
             {"corridor_id": i, "length_m": round(line.length, 2), "geometry": line}
             for i, line in enumerate(smoothed_geoms)
         ], crs=target_crs)
+        smooth_gdf.to_file(out_dir / "smoothed_carriageways.gpkg", driver="GPKG")
         smooth_gdf.to_file(out_dir / "smoothed_corridors.gpkg", driver="GPKG")
 
     # Export swept-path road carriageway polygon
@@ -172,7 +173,7 @@ def export_site_layers(
         "tier_counts": audit.get("tier_counts", {}),
         "exported_files": [
             str(out_dir / "candidate_medial_graph.gpkg"),
-            str(out_dir / "smoothed_corridors.gpkg"),
+            str(out_dir / "smoothed_carriageways.gpkg"),
             str(out_dir / "swept_path_road_poly.gpkg"),
             str(out_dir / "buildings_severity_4color.gpkg"),
         ],

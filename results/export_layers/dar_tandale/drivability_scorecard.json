@@ -21,7 +21,7 @@
   },
   "exported_files": [
     "results\\export_layers\\dar_tandale\\candidate_medial_graph.gpkg",
-    "results\\export_layers\\dar_tandale\\smoothed_corridors.gpkg",
+    "results\\export_layers\\dar_tandale\\smoothed_carriageways.gpkg",
     "results\\export_layers\\dar_tandale\\swept_path_road_poly.gpkg",
     "results\\export_layers\\dar_tandale\\buildings_severity_4color.gpkg"
   ]

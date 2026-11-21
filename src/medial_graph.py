@@ -358,13 +358,15 @@ def compute_building_frontage_groups(
     G: nx.Graph,
     buildings_gdf,
     max_frontage_m: float = 12.0,
+    max_reach_m: float | None = None,
 ) -> list[set[int]]:
     """
     Computes frontage terminal groups for Group Steiner Tree optimization.
     For each building B_i, identifies all graph nodes in G that provide physical
-    access within max_frontage_m. If no node lies within max_frontage_m, assigns
-    the nearest node in G so every building is guaranteed at least one terminal.
+    access within max_frontage_m (or max_reach_m). If no node lies within access
+    distance, assigns the nearest node in G so every building is guaranteed at least one terminal.
     """
+    reach = max_reach_m if max_reach_m is not None else max_frontage_m
     if G.number_of_nodes() == 0 or buildings_gdf is None or buildings_gdf.empty:
         return []
 
@@ -377,13 +379,13 @@ def compute_building_frontage_groups(
         if geom.is_empty:
             groups.append(set())
             continue
-        search_zone = geom.buffer(max_frontage_m)
+        search_zone = geom.buffer(reach)
         matched_indices = tree.query(search_zone)
         valid_nodes = set()
         for idx in matched_indices:
             nid = node_ids[int(idx)]
             pt = node_pts[int(idx)]
-            if geom.distance(pt) <= max_frontage_m:
+            if geom.distance(pt) <= reach:
                 valid_nodes.add(nid)
 
         if not valid_nodes:
@@ -573,3 +575,7 @@ def prepare_solver_payload(
         "civic_lockout_edges": civic_lockout_edges,
         "junction_turn_penalties": turn_penalties,
     }
+
+
+# Standard alias matching inter-team interface contract
+prepare_solver_inputs = prepare_solver_payload
