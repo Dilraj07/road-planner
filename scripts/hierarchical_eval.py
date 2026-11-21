@@ -1,0 +1,274 @@
+"""Two-tier hierarchical reblocking vs the flat single-tier plan on Bengaluru blocks with k >= 3.
+
+    python scripts/hierarchical_eval.py --sample 45 --shard 0/4        # resumable; run shards in parallel
+    python scripts/hierarchical_eval.py --summarise    # merges the shard CSVs -> results/hierarchical/summary.json
+    python scripts/hierarchical_eval.py --retry --time-limit 1800 --out results/hierarchical/hier_blocks_retry.csv
+        # re-solve only the blocks not yet proven optimal (any earlier CSV); the summary keeps, per block, the
+        # solved row with the longest time limit
+
+Blocks: the k >= 3 blocks of the R3 table (results/r3/bengaluru_r3_k1_best.csv, 4 m rows), at most
+--max-inaccessible landlocked buildings, a seeded sample stratified by block k (3 / 4 / >= 5). Blocks with k <= 2
+need no vehicular spine (stage 1 is empty), so the spine-vs-flat comparison is only informative here.
+
+Per block (src/hierarchical_plan.solve_hierarchical_reblocking, compare_flat=True, same weights in all solves):
+  hierarchical: 4 m spine to k <= 2 (turn-penalised Version 2 MILP), then 1.5 m spurs to k = 1;
+  flat:         every building to k = 1 at 4 m (one Version 2 MILP).
+Lost floor area / severe demolitions are the exact union of each plan's right-of-ways. Every row records the
+solver status and gap of each stage; the summary pools only blocks where all three solves are proven optimal.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import pathlib
+import subprocess
+import sys
+import time
+import warnings
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from data_loader import load_area  # noqa: E402
+from hierarchical_plan import solve_hierarchical_reblocking  # noqa: E402
+
+OUT_DIR = ROOT / "results" / "hierarchical"
+COLUMNS = [
+    "slum_name", "slum_code", "block_id", "n_buildings", "n_buildings_r3", "block_k_r3", "block_k",
+    "n_terminals_k2", "n_terminals_k1", "spine_m", "spur_m", "flat_m", "lost_m2", "flat_lost_m2",
+    "severe", "flat_severe", "k_after_spine", "k_after_spurs", "share_k1", "served_k1",
+    "status", "stage1_status", "stage1_gap", "stage2_status", "stage2_gap", "flat_status", "flat_gap",
+    "stage1_s", "stage2_s", "flat_s", "detached_edges", "vehicular_width_m", "pedestrian_width_m", "lambda_area",
+    "lambda_demo", "beta_turn", "time_limit_s", "commit", "note",
+]
+
+
+def commit_id() -> str:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+        dirty = subprocess.run(["git", "status", "--porcelain", "src", "scripts"], cwd=ROOT,
+                               capture_output=True, text=True).stdout.strip()
+        return (sha.stdout.strip() + ("-dirty" if dirty else "")) if sha.returncode == 0 else "no-git"
+    except OSError:
+        return "no-git"
+
+
+def sample_k3_blocks(r3_csv, n: int, max_inaccessible: int, seed: int) -> pd.DataFrame:
+    d = pd.read_csv(r3_csv)
+    d = d[d.error.isna() & d.note.isna() & (d.width_m == 4.0) & (d.lam == 0.0) & (d.block_k >= 3)
+          & (d.n_inaccessible <= max_inaccessible)]
+    d = d.drop_duplicates(["slum_name", "block_id"])
+    strata = {"k3": d[d.block_k == 3], "k4": d[d.block_k == 4], "k5+": d[d.block_k >= 5]}
+    quota = n // 3
+    take = {s: min(len(g), quota) for s, g in strata.items()}
+    take["k3"] = min(len(strata["k3"]), n - take["k4"] - take["k5+"])     # k3 fills what k4 / k5+ cannot
+    parts = [g.sample(take[s], random_state=seed) for s, g in strata.items() if take[s]]
+    return pd.concat(parts).sample(frac=1.0, random_state=seed).reset_index(drop=True)
+
+
+def load_slum(slums, name):
+    s = slums.loc[name]
+    geom = s.geometry.iloc[0] if isinstance(s.geometry, gpd.GeoSeries) else s.geometry
+    x0, y0, x1, y1 = geom.bounds
+    return load_area((x0 - 0.003, y0 - 0.003, x1 + 0.003, y1 + 0.003))
+
+
+def find_block(blocks, bld, row, area_tol: float = 0.01):
+    """The R3 block in a freshly loaded area. Block ids come from polygonising OSM streets at load time and can
+    shift between runs, so a block counts as found only if its area (within 1 %) and building count match the
+    R3 row: first under the same id, else the unique block in the area that matches. None otherwise."""
+    counts = bld.groupby("block_id").size()
+    ok = lambda i: (abs(blocks.loc[i].area_m2 - row.block_area_m2) <= area_tol * row.block_area_m2
+                    and int(counts.get(i, 0)) == int(row.n_buildings))
+    bid = float(row.block_id)
+    if bid in blocks.index and ok(bid):
+        return bid
+    hits = [i for i in blocks.index if ok(i)]
+    return float(hits[0]) if len(hits) == 1 else None
+
+
+def shard_path(out, shard: str) -> pathlib.Path:
+    """One CSV per shard (parallel shards never share a file): hier_blocks.csv -> hier_blocks_s1of4.csv."""
+    out = pathlib.Path(out)
+    si, sn = shard.split("/")
+    return out if sn == "1" else out.with_name(f"{out.stem}_s{si}of{sn}{out.suffix}")
+
+
+def run(a):
+    out = shard_path(a.out, a.shard)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = set()
+    if out.exists() and out.stat().st_size:
+        prev = pd.read_csv(out, dtype=str)       # solved or definitively unmatched; load errors are retried
+        fin = prev.status.notna() | prev.note.fillna("").str.startswith("block not matched")
+        done = set(zip(prev.slum_name[fin], prev.block_id[fin]))
+    targets = sample_k3_blocks(a.r3_csv, a.sample, a.max_inaccessible, a.seed)
+    si, sn = (int(x) for x in a.shard.split("/"))
+    if a.retry:                                       # only blocks some earlier run solved but did not prove optimal
+        prev_all = load_rows(a.out)
+        bad = prev_all[prev_all.status.notna() & ~is_pooled(prev_all)]
+        keys = set(zip(bad.slum_name.astype(str), bad.block_id.astype(float)))
+        targets = targets[[(str(n), float(b)) in keys for n, b in zip(targets.slum_name, targets.block_id)]]
+    targets = targets.iloc[si::sn]
+    slums = gpd.read_file(a.slums).set_index("Slum_Name")
+    commit = commit_id()
+    print(f"hierarchical eval shard {a.shard}: {len(targets)} blocks, commit {commit}", flush=True)
+    fh = open(out, "a", newline="", encoding="utf-8")
+    w = csv.DictWriter(fh, fieldnames=COLUMNS)
+    if out.stat().st_size == 0:
+        w.writeheader()
+    areas = {}
+    if a.prefetch:                                    # one download at a time: parallel shards then read the cache
+        for name in targets.slum_name.unique():
+            for attempt in range(4):
+                try:
+                    load_slum(slums, name); print(f"prefetched {name}", flush=True); break
+                except Exception as e:
+                    print(f"prefetch {name} attempt {attempt + 1}: {type(e).__name__}", flush=True)
+                    time.sleep(30 * (attempt + 1))
+        return
+    for _, row in targets.iterrows():
+        key = (str(row.slum_name), str(row.block_id))
+        if key in done:
+            continue
+        base = dict(slum_name=row.slum_name, slum_code=row.slum_code, block_id=row.block_id,
+                    n_buildings_r3=int(row.n_buildings), block_k_r3=int(row.block_k),
+                    vehicular_width_m=a.width, pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
+                    lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, time_limit_s=a.time_limit, commit=commit)
+        try:
+            if row.slum_name not in areas:
+                areas = {row.slum_name: load_slum(slums, row.slum_name)}
+            blocks, bld = areas[row.slum_name]
+            bid = find_block(blocks, bld, row)
+            if bid is None:                                   # never guess: a wrong block is worse than none
+                w.writerow({**base, "note": "block not matched (id, area, building count)"}); fh.flush(); continue
+            poly = blocks.loc[bid].geometry
+            b = bld[bld.block_id == bid].reset_index(drop=True)
+            base["note"] = None if bid == float(row.block_id) else f"matched as block {bid:g}"
+            t0 = time.time()
+            r = solve_hierarchical_reblocking(poly, b, vehicular_width_m=a.width, pedestrian_width_m=a.ped_width,
+                                              lambda_area=a.lambda_area, lambda_demo=a.lambda_demo,
+                                              beta_turn=a.beta_turn, time_limit=a.time_limit, threads=a.threads,
+                                              compare_flat=True)
+            w.writerow({**base, "n_buildings": r["n_buildings"], "block_k": r["block_k"],
+                        "n_terminals_k2": r["n_terminals_k2"], "n_terminals_k1": r["n_terminals_k1"],
+                        "spine_m": round(r["total_vehicular_length_m"], 2),
+                        "spur_m": round(r["total_pedestrian_length_m"], 2),
+                        "flat_m": round(r["flat_vehicular_length_m"], 2),
+                        "lost_m2": round(r["destroyed_area_m2"], 2), "flat_lost_m2": round(r["flat_destroyed_area_m2"], 2),
+                        "severe": r["severe_demolitions"], "flat_severe": int(r["flat_severe_demolitions"]),
+                        "k_after_spine": r["k_after_spine"], "k_after_spurs": r["k_after_spurs"],
+                        "share_k1": round(r["share_k1"], 4), "served_k1": round(r["served_k1"], 4),
+                        "status": r["status"], "stage1_status": r["stage1"]["status"], "stage1_gap": r["stage1"]["gap"],
+                        "stage2_status": r["stage2"]["status"], "stage2_gap": r["stage2"]["gap"],
+                        "flat_status": r["flat_status"], "flat_gap": r["flat_gap"],
+                        "stage1_s": round(r["stage1"]["solve_s"], 2), "stage2_s": round(r["stage2"]["solve_s"], 2),
+                        "flat_s": round(r["flat_solve_s"], 2),
+                        "detached_edges": r["stage1"]["n_detached"] + r["stage2"]["n_detached"] + r["flat_n_detached"]})
+            print(f"{row.slum_name} {row.block_id}: k{r['block_k']} spine {r['total_vehicular_length_m']:.0f} + spur "
+                  f"{r['total_pedestrian_length_m']:.0f} m vs flat {r['flat_vehicular_length_m']:.0f} m, "
+                  f"{r['status']}/{r['flat_status']}, {time.time() - t0:.0f}s", flush=True)
+        except Exception as e:                                # record, never silently drop
+            w.writerow({**base, "note": f"error: {type(e).__name__}: {e}"[:200]})
+            print(f"{row.slum_name} {row.block_id}: ERROR {e}", flush=True)
+        fh.flush()
+    fh.close()
+
+
+def result_files(out):
+    d = OUT_DIR if pathlib.Path(out).parent == OUT_DIR else pathlib.Path(out).parent
+    return sorted(d.glob("hier_blocks*.csv"))
+
+
+def load_rows(out):
+    """Every block's best row across all result CSVs: a solved row beats an error / unmatched row, and among
+    solved rows the one with the longest time limit wins (a --retry run supersedes the first pass)."""
+    files = result_files(out)
+    if not files:
+        return pd.DataFrame(columns=COLUMNS)
+    d = pd.concat([pd.read_csv(f) for f in files if f.stat().st_size], ignore_index=True)
+    d["_solved"] = d.status.notna().astype(int)
+    d["_tl"] = pd.to_numeric(d.time_limit_s, errors="coerce").fillna(0)
+    d = d.reset_index().sort_values(["_solved", "_tl", "index"], kind="stable")
+    return (d.drop_duplicates(["slum_name", "block_id"], keep="last").drop(columns=["_solved", "_tl", "index"])
+            .sort_values(["slum_name", "block_id"]).reset_index(drop=True))
+
+
+def is_pooled(d):
+    return (d.status == "OPTIMAL") & d.flat_status.isin(["Optimal", "trivial"])
+
+
+def summarise(a):
+    files = result_files(a.out)
+    d = load_rows(a.out)
+    solved = d.status.notna()
+    ok = d[solved & is_pooled(d)]
+    spine_needed = ok[ok.spine_m > 0]
+    s = dict(
+        sources=[str(f.relative_to(ROOT)) if f.is_relative_to(ROOT) else str(f) for f in files], commits=sorted(d.commit.dropna().unique().tolist()),
+        n_rows=len(d), n_not_matched_or_error=int((~solved).sum()),
+        n_matched_under_other_id=int(d.note.fillna("").str.startswith("matched as").sum()),
+        n_not_proven_optimal=int((solved & ~d.index.isin(ok.index)).sum()), n_blocks_optimal=len(ok),
+        not_proven_optimal=[f"{r.slum_name} {r.block_id:g} (k{r.block_k_r3:g}): stage1 {r.stage1_status}, "
+                            f"flat {r.flat_status} gap {r.flat_gap:.3f}, limit {r.time_limit_s:g}s"
+                            for r in d[solved & ~d.index.isin(ok.index)].itertuples()],
+        time_limits_s=sorted(pd.to_numeric(d.time_limit_s, errors="coerce").dropna().unique().tolist()),
+        solved_blocks_by_k={k: int(v) for k, v in d[solved].block_k_r3.clip(upper=5).value_counts().items()},
+        detached_edges_pooled=int(ok.detached_edges.fillna(0).sum()),          # must be 0: pooled plans are optimal
+        detached_edges_all_rows=int(d.detached_edges.fillna(0).sum()),        # time-limit incumbents (dropped from plans)
+        n_k_differs_from_r3=int((solved & (d.block_k != d.block_k_r3)).sum()),
+        n_blocks_spine_nonempty=len(spine_needed),
+        share_k1_all_blocks_is_1=bool((ok.share_k1 == 1.0).all()) if len(ok) else None,
+        max_k_after_spine=int(ok.k_after_spine.max()) if len(ok) else None,
+        vehicular_m_hier=round(float(ok.spine_m.sum()), 1), pedestrian_m_hier=round(float(ok.spur_m.sum()), 1),
+        vehicular_m_flat=round(float(ok.flat_m.sum()), 1),
+        pooled_vehicular_reduction_pct=round(100 * (1 - ok.spine_m.sum() / ok.flat_m.sum()), 1) if len(ok) else None,
+        median_block_vehicular_reduction_pct=round(float(np.median(100 * (1 - ok.spine_m / ok.flat_m))), 1)
+        if len(ok) else None,
+        total_length_change_pct=round(100 * ((ok.spine_m.sum() + ok.spur_m.sum()) / ok.flat_m.sum() - 1), 1)
+        if len(ok) else None,
+        lost_m2_hier=round(float(ok.lost_m2.sum()), 1), lost_m2_flat=round(float(ok.flat_lost_m2.sum()), 1),
+        severe_hier=int(ok.severe.sum()), severe_flat=int(ok.flat_severe.sum()),
+        median_solve_s_hier=round(float((ok.stage1_s + ok.stage2_s).median()), 2) if len(ok) else None,
+        median_solve_s_flat=round(float(ok.flat_s.median()), 2) if len(ok) else None,
+    )
+    for k in ("k3", "k4", "k5+"):
+        g = ok[ok.block_k_r3 == 3] if k == "k3" else ok[ok.block_k_r3 == 4] if k == "k4" else ok[ok.block_k_r3 >= 5]
+        s[f"{k}_n"] = len(g)
+        s[f"{k}_pooled_vehicular_reduction_pct"] = (round(100 * (1 - g.spine_m.sum() / g.flat_m.sum()), 1)
+                                                    if len(g) else None)
+    path = OUT_DIR / "summary.json" if pathlib.Path(a.out).parent == OUT_DIR else pathlib.Path(a.out).with_name("summary.json")
+    path.write_text(json.dumps(s, indent=2))
+    print(json.dumps(s, indent=2))
+
+
+def main():
+    warnings.filterwarnings("ignore")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--r3-csv", default=str(ROOT / "results" / "r3" / "bengaluru_r3_k1_best.csv"))
+    ap.add_argument("--slums", default=str(ROOT / "data" / "raw" / "bengaluru" / "slum_boundaries.geojson"))
+    ap.add_argument("--sample", type=int, default=45)
+    ap.add_argument("--max-inaccessible", type=int, default=60)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--width", type=float, default=4.0)
+    ap.add_argument("--ped-width", type=float, default=1.5)
+    ap.add_argument("--lambda-area", type=float, default=5.0)
+    ap.add_argument("--lambda-demo", type=float, default=50.0)
+    ap.add_argument("--beta-turn", type=float, default=8.0)
+    ap.add_argument("--time-limit", type=float, default=120.0, help="seconds per MILP solve")
+    ap.add_argument("--threads", type=int, default=0)
+    ap.add_argument("--shard", default="0/1")
+    ap.add_argument("--out", default=str(OUT_DIR / "hier_blocks.csv"))
+    ap.add_argument("--summarise", action="store_true")
+    ap.add_argument("--retry", action="store_true", help="re-solve only blocks not proven optimal in earlier CSVs")
+    ap.add_argument("--prefetch", action="store_true", help="download every sampled slum's data, then exit")
+    a = ap.parse_args()
+    summarise(a) if a.summarise else run(a)
+
+
+if __name__ == "__main__":
+    main()
