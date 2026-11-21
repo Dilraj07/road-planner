@@ -275,3 +275,4 @@ def generate_master_showcase(out_path: Path = Path("results/figures/dilraj_geome
 
 if __name__ == "__main__":
     generate_master_showcase()
+

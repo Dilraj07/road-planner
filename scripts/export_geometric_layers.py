@@ -122,7 +122,6 @@ def export_site_layers(
             for i, line in enumerate(smoothed_geoms)
         ], crs=target_crs)
         smooth_gdf.to_file(out_dir / "smoothed_carriageways.gpkg", driver="GPKG")
-        smooth_gdf.to_file(out_dir / "smoothed_corridors.gpkg", driver="GPKG")
 
     # Export swept-path road carriageway polygon
     road_poly = audit.get("road_polygon", Polygon())
