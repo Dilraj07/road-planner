@@ -148,3 +148,4 @@ python scripts/export_geometric_layers.py --site dar_tandale --vehicle mini_fire
 
 3. **Civil Engineering Drivability Standards:**
    > *"Instead of abstract line graphs, we audit our networks against real statutory standards: Indian NBC 2016 Part 4 ($6\text{m}$ width, $9\text{m}$ turning radius), Cape Town By-law s.12 ($4\text{m}$ width, $5.5\text{m}$ radius), and IFC $45\text{m}$ dead-end turnaround limits—achieving over $94\%$ turning compliance on real informal settlements."*
+
