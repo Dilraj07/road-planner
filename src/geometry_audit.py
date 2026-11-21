@@ -132,7 +132,6 @@ def smooth_corridor_elastic_band(
 
     for _ in range(n_iters):
         forces = np.zeros_like(pts)
-        # Internal smoothness force + gentle anchor retention (endpoints stay pinned)
         for i in range(1, len(pts) - 1):
             f_smooth = w_smooth * (0.5 * (pts[i - 1] + pts[i + 1]) - pts[i])
             f_anchor = w_anchor * (init_pts[i] - pts[i])
@@ -147,7 +146,6 @@ def smooth_corridor_elastic_band(
                     dist = float(p_geom.distance(b_geom))
                     if dist >= d_safe:
                         continue
-                    # Repel away from nearest wall point (or building centroid if inside)
                     if dist > 1e-4:
                         _, q_wall = nearest_points(p_geom, b_geom)
                         vec = np.array([pts[i, 0] - q_wall.x, pts[i, 1] - q_wall.y], dtype=float)
@@ -159,7 +157,6 @@ def smooth_corridor_elastic_band(
                         norm = float(np.linalg.norm(vec))
                         vec = vec / max(norm, 1e-6)
 
-                    # Higher repulsion for civic landmarks or large concrete buildings
                     mult = 4.0 if (idx in civic_set or b_geom.area > 100.0) else 1.0
                     penetration = d_safe - dist
                     f_obs += (w_obs * mult * penetration) * vec
@@ -242,7 +239,6 @@ def audit_dead_ends(selected_graph: nx.Graph, max_dead_end_m: float = 45.0) -> l
     for leaf in list(selected_graph.nodes()):
         if selected_graph.degree(leaf) != 1 or leaf in gateway_nodes:
             continue
-        # Walk back from leaf until hitting a junction (deg >= 3) or gateway
         curr = leaf
         prev = None
         spur_len = 0.0
@@ -296,7 +292,7 @@ def audit_corridor_drivability(
         for i in range(1, len(pts) - 1):
             r_k, theta_deg = _menger_radius_and_angle(pts[i - 1], pts[i], pts[i + 1])
             if theta_deg < 12.0:
-                continue  # ignore near-straight sections
+                continue
             total_bends += 1
             if theta_deg > 60.0:
                 sharp_turns_gt60 += 1
@@ -305,7 +301,6 @@ def audit_corridor_drivability(
             else:
                 failing_bend_points.append(Point(pts[i, 0], pts[i, 1]))
 
-    # 1. Exact swept-path polygon & post-smoothing building audit
     road_poly = build_swept_path_polygon(smoothed_polylines, vehicle)
     tier_counts = {"none": 0, "facade_clip": 0, "partial_retrofit": 0, "severe_demolition": 0}
     destroyed_area_m2 = 0.0
@@ -331,10 +326,8 @@ def audit_corridor_drivability(
             "tier": tier,
         })
 
-    # 2. Dead-end turnaround violations
     dead_ends = audit_dead_ends(selected_graph, max_dead_end_m=vehicle.max_dead_end_m)
 
-    # 3. Closed-loop feedback: map failing bends back to original graph edges
     feedback_edges: list[tuple[int, int]] = []
     for pt in failing_bend_points:
         zone = pt.buffer(2.5)
@@ -358,3 +351,133 @@ def audit_corridor_drivability(
         "building_impacts": building_impacts,
         "feedback_penalized_edges": feedback_edges,
     }
+
+
+# =============================================================================
+# Post-Solve Corridor Extraction & End-to-End Drivability Pipeline
+# =============================================================================
+
+def reconstruct_corridor_graph(
+    G: nx.Graph,
+    chosen_edge_indices: list[int],
+) -> nx.Graph:
+    """
+    Extracts the subgraph of G chosen by Akshar's HiGHS MILP solver.
+    Preserves all node and edge spatial attributes.
+    """
+    edges_list = list(G.edges(data=True))
+    H = nx.Graph()
+    for idx in chosen_edge_indices:
+        if 0 <= idx < len(edges_list):
+            u, v, data = edges_list[idx]
+            if not H.has_node(u):
+                H.add_node(u, **G.nodes[u])
+            if not H.has_node(v):
+                H.add_node(v, **G.nodes[v])
+            H.add_edge(u, v, **data)
+    return H
+
+
+def extract_corridor_polylines(selected_graph: nx.Graph) -> list[LineString]:
+    """
+    Decomposes a selected road corridor graph into maximal continuous polylines
+    between junctions (degree != 2) or gateways, ready for Elastic Band smoothing.
+    """
+    if selected_graph.number_of_edges() == 0:
+        return []
+
+    H = selected_graph.copy()
+    junctions = {n for n, deg in H.degree() if deg != 2}
+    if not junctions:
+        junctions.add(next(iter(H.nodes())))
+
+    visited_edges: set[tuple[int, int]] = set()
+    corridors: list[LineString] = []
+
+    for start_node in junctions:
+        for nbr in list(H.neighbors(start_node)):
+            edge_key = tuple(sorted([start_node, nbr]))
+            if edge_key in visited_edges:
+                continue
+
+            path_nodes = [start_node, nbr]
+            visited_edges.add(edge_key)
+
+            curr = nbr
+            prev = start_node
+            while curr not in junctions and H.degree(curr) == 2:
+                next_nbrs = [n for n in H.neighbors(curr) if n != prev]
+                if not next_nbrs:
+                    break
+                nxt = next_nbrs[0]
+                visited_edges.add(tuple(sorted([curr, nxt])))
+                path_nodes.append(nxt)
+                prev, curr = curr, nxt
+
+            # Stitch coordinate sequences in continuous order
+            coords = []
+            for i in range(len(path_nodes) - 1):
+                u, v = path_nodes[i], path_nodes[i + 1]
+                geom = H[u][v]["geometry"]
+                c = list(geom.coords)
+                p_u = H.nodes[u]["pos"]
+                if Point(c[0]).distance(Point(p_u)) > Point(c[-1]).distance(Point(p_u)):
+                    c.reverse()
+                if not coords:
+                    coords.extend(c)
+                else:
+                    coords.extend(c[1:])
+
+            if len(coords) >= 2:
+                line = LineString(coords)
+                if line.length > 0.1:
+                    corridors.append(line)
+
+    # Any remaining unvisited edges
+    for u, v, d in H.edges(data=True):
+        edge_key = tuple(sorted([u, v]))
+        if edge_key not in visited_edges:
+            visited_edges.add(edge_key)
+            geom = d.get("geometry")
+            if geom is not None and geom.length > 0.1:
+                corridors.append(geom)
+
+    return corridors
+
+
+def smooth_and_audit_plan(
+    selected_graph: nx.Graph,
+    buildings_gdf,
+    vehicle: VehicleProfile,
+    civic_indices: set[int] | None = None,
+    n_iters: int = 25,
+) -> dict:
+    """
+    Master post-solve pipeline:
+      1. Extracts maximal continuous corridor polylines.
+      2. Smooths each corridor via Collision-Aware Elastic Band.
+      3. Audits Menger turning radius (R_k), off-tracking, swept-path, and dead ends.
+      4. Recomputes exact true union 4-tier building impacts.
+      5. Returns drivability scorecard + feedback_penalized_edges.
+    """
+    raw_corridors = extract_corridor_polylines(selected_graph)
+    smoothed_corridors = [
+        smooth_corridor_elastic_band(
+            corridor_line=line,
+            buildings_gdf=buildings_gdf,
+            road_width_m=vehicle.width_m,
+            civic_indices=civic_indices,
+            n_iters=n_iters,
+        )
+        for line in raw_corridors
+    ]
+
+    audit_result = audit_corridor_drivability(
+        smoothed_polylines=smoothed_corridors,
+        selected_graph=selected_graph,
+        buildings_gdf=buildings_gdf,
+        vehicle=vehicle,
+    )
+    audit_result["raw_corridors"] = raw_corridors
+    audit_result["smoothed_corridors"] = smoothed_corridors
+    return audit_result
