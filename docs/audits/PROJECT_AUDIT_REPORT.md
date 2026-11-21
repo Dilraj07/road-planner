@@ -1,4 +1,4 @@
-generate_professor_update.py# Comprehensive Project Audit, Codebase Analysis, and Remaining Work Assessment
+# Comprehensive Project Audit, Codebase Analysis, and Remaining Work Assessment
 
 **Project:** Displacement-Aware Reblocking for Informal Settlements (`road-planner`)  
 **Repository Root:** `/Users/aryawadhwa/Desktop/projects/EL SEM 5/road-planner`  
