@@ -1,0 +1,61 @@
+{
+  "sources": [
+    "results\\hierarchical\\eligible_medial\\hier_blocks.csv",
+    "results\\hierarchical\\eligible_medial\\hier_blocks_s0of2.csv",
+    "results\\hierarchical\\eligible_medial\\hier_blocks_s1of2.csv"
+  ],
+  "commits": [
+    "41f279f"
+  ],
+  "graphs": [
+    "medial"
+  ],
+  "n_rows": 51,
+  "n_not_matched_or_error": 3,
+  "n_matched_under_other_id": 47,
+  "n_not_proven_optimal": 0,
+  "n_blocks_optimal": 48,
+  "not_proven_optimal": [],
+  "time_limits_s": [
+    1800.0
+  ],
+  "solved_blocks_by_k": {
+    "3": 28,
+    "4": 12,
+    "5": 8
+  },
+  "detached_edges_pooled": 0,
+  "detached_edges_all_rows": 0,
+  "n_k_differs_from_r3": 0,
+  "n_blocks_spine_nonempty": 48,
+  "share_k1_all_blocks_is_1": false,
+  "share_k1_pooled": 0.9917,
+  "n_unreachable_k1_pooled": 0,
+  "n_frontage_fallback_pooled": 59,
+  "max_k_after_spine": 2,
+  "vehicular_m_hier": 17948.7,
+  "pedestrian_m_hier": 10132.0,
+  "vehicular_m_flat": 28320.2,
+  "pooled_vehicular_reduction_pct": 36.6,
+  "median_block_vehicular_reduction_pct": 44.9,
+  "total_length_change_pct": -0.8,
+  "lost_m2_hier": 10940.9,
+  "lost_m2_flat": 15674.4,
+  "severe_hier": 247,
+  "severe_flat": 290,
+  "retrofit_hier": 355,
+  "retrofit_flat": 509,
+  "clip_hier": 1796,
+  "clip_flat": 2063,
+  "tau_demo": [
+    0.5
+  ],
+  "median_solve_s_hier": 0.66,
+  "median_solve_s_flat": 1.61,
+  "k3_n": 28,
+  "k3_pooled_vehicular_reduction_pct": 57.7,
+  "k4_n": 12,
+  "k4_pooled_vehicular_reduction_pct": 35.8,
+  "k5+_n": 8,
+  "k5+_pooled_vehicular_reduction_pct": 23.3
+}

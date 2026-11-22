@@ -1,0 +1,9 @@
+hierarchical eval shard 0/1: 8 blocks, graph medial, commit 41f279f
+dar_tandale 0.0: k10 spine 0 + spur 0 m vs flat 0 m, INFEASIBLE/Infeasible, 201s
+dar_tandale 1.0: k4 spine 0 + spur 0 m vs flat 0 m, INFEASIBLE/Infeasible, 17s
+dar_tandale 2.0: k3 spine 0 + spur 0 m vs flat 0 m, INFEASIBLE/Infeasible, 3s
+dar_tandale 7.0: k8 spine 0 + spur 0 m vs flat 0 m, INFEASIBLE/Infeasible, 69s
+dar_tandale 12.0: k4 spine 369 + spur 323 m vs flat 667 m, OPTIMAL/Optimal, 151s
+dar_tandale 16.0: k3 spine 202 + spur 309 m vs flat 523 m, OPTIMAL/Optimal, 106s
+dar_tandale 21.0: k3 spine 36 + spur 0 m vs flat 0 m, INFEASIBLE/Infeasible, 1s
+dar_tandale 22.0: k3 spine 78 + spur 58 m vs flat 135 m, OPTIMAL/Optimal, 1s
