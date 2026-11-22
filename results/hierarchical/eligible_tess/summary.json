@@ -1,0 +1,65 @@
+{
+  "sources": [
+    "results\\hierarchical\\eligible_tess\\hier_blocks_s0of4.csv",
+    "results\\hierarchical\\eligible_tess\\hier_blocks_s1of4.csv",
+    "results\\hierarchical\\eligible_tess\\hier_blocks_s2of4.csv",
+    "results\\hierarchical\\eligible_tess\\hier_blocks_s3of4.csv"
+  ],
+  "commits": [
+    "d53e1f5"
+  ],
+  "graphs": [
+    "tess"
+  ],
+  "n_rows": 36,
+  "n_not_matched_or_error": 2,
+  "n_matched_under_other_id": 33,
+  "n_not_proven_optimal": 2,
+  "n_blocks_optimal": 32,
+  "not_proven_optimal": [
+    "AKKIYAPPA_GARDEN 35 (k3): stage1 Optimal, flat Time limit reached gap 0.048, limit 1800s",
+    "ANANDAPURA_SLUM 66 (k4): stage1 Time limit reached, flat Optimal gap 0.000, limit 1800s"
+  ],
+  "time_limits_s": [
+    1800.0
+  ],
+  "solved_blocks_by_k": {
+    "3": 28,
+    "4": 5,
+    "5": 1
+  },
+  "detached_edges_pooled": 0,
+  "detached_edges_all_rows": 0,
+  "n_k_differs_from_r3": 0,
+  "n_blocks_spine_nonempty": 32,
+  "share_k1_all_blocks_is_1": false,
+  "share_k1_pooled": 0.9919,
+  "n_unreachable_k1_pooled": 0,
+  "n_frontage_fallback_pooled": 0,
+  "max_k_after_spine": 2,
+  "vehicular_m_hier": 4082.2,
+  "pedestrian_m_hier": 6938.7,
+  "vehicular_m_flat": 11066.4,
+  "pooled_vehicular_reduction_pct": 63.1,
+  "median_block_vehicular_reduction_pct": 67.1,
+  "total_length_change_pct": -0.4,
+  "lost_m2_hier": 4562.7,
+  "lost_m2_flat": 9540.4,
+  "severe_hier": 50,
+  "severe_flat": 87,
+  "retrofit_hier": 143,
+  "retrofit_flat": 371,
+  "clip_hier": 1040,
+  "clip_flat": 912,
+  "tau_demo": [
+    0.5
+  ],
+  "median_solve_s_hier": 16.7,
+  "median_solve_s_flat": 69.82,
+  "k3_n": 27,
+  "k3_pooled_vehicular_reduction_pct": 66.4,
+  "k4_n": 4,
+  "k4_pooled_vehicular_reduction_pct": 56.0,
+  "k5+_n": 1,
+  "k5+_pooled_vehicular_reduction_pct": 38.0
+}

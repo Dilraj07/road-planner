@@ -17,7 +17,8 @@ stratified by block k (3 / 4 / >= 5), --sample 0 takes every block. Blocks with 
 (stage 1 is empty), so the spine-vs-flat comparison is only informative here.
 Blocks (--site): street blocks polygonised from the site's drive network inside its bbox (blocks cut by the bbox
 are skipped), its OSM buildings, existing alleys (alley discount on the medial graph) and civic anchors (never
-cut); k from the tessellation (reblock_core.parcel_depth).
+cut; --civic all | structures | none, select_civic); k from the tessellation (reblock_core.parcel_depth). A block
+whose terminals the lockout cuts off is reported INFEASIBLE, never patched.
 
 Candidate roads (--graph): 'tess' = the tessellation-boundary graph of R3 (terminal = cell vertex nearest the
 centroid); 'medial' = Dilraj's medial-axis gap graph (src/medial_graph.py; terminal = an edge along >= 1 m of the
@@ -61,7 +62,8 @@ COLUMNS = [
     "k_after_spine", "k_after_spurs", "share_k1", "served_k1", "n_unreachable_k1", "n_frontage_fallback",
     "status", "stage1_status", "stage1_gap", "stage2_status", "stage2_gap", "flat_status", "flat_gap",
     "stage1_s", "stage2_s", "flat_s", "detached_edges", "graph", "terminal_rule", "n_candidate_edges",
-    "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn", "tau_demo",
+    "civic_mode", "n_civic", "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn",
+    "tau_demo",
     "time_limit_s", "commit", "note",
 ]
 
@@ -125,6 +127,25 @@ def load_clean_site(site: str):
     return blocks, bld, to_crs(read("existing_alleys.gpkg")), to_crs(read("civic_anchors.gpkg"))
 
 
+MOVABLE_AMENITIES = ("toilets", "drinking_water")       # can be relocated with the lane they stand in
+
+
+def select_civic(civic, mode: str):
+    """Civic anchors the plan may never cut. 'all': every anchor of the site layer (structures, water points,
+    toilets, drains); 'structures': schools, clinics, worship places, community centres (drains can be culverted,
+    water points and toilets moved); 'none': no lockout."""
+    if civic is None or civic.empty or mode == "none":
+        return None
+    if mode == "all":
+        return civic
+    keep = civic.copy()
+    if "waterway" in keep:
+        keep = keep[keep.waterway.isna()]
+    if "amenity" in keep:
+        keep = keep[~keep.amenity.isin(MOVABLE_AMENITIES)]
+    return keep if len(keep) else None
+
+
 def site_targets(site, blocks, bld, max_inaccessible: int) -> pd.DataFrame:
     """The site's k >= 3 blocks with at most max_inaccessible landlocked buildings (blocks cut by the bbox skipped)."""
     rows = []
@@ -181,6 +202,7 @@ def run(a):
     site = None
     if a.site:
         site = load_clean_site(a.site)
+        site = site[:3] + (select_civic(site[3], a.civic),)
         targets = site_targets(a.site, site[0], site[1], a.max_inaccessible)
     else:
         elig = eligible_slums(a.eligible_csv) if a.eligible else None
@@ -216,7 +238,7 @@ def run(a):
         base = dict(slum_name=row.slum_name, slum_code=row.slum_code, block_id=row.block_id,
                     n_buildings_r3=int(row.n_buildings), block_k_r3=int(row.block_k), graph=a.graph,
                     vehicular_width_m=a.width, pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
-                    lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, tau_demo=TAU_DEMO,
+                    lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, tau_demo=TAU_DEMO, civic_mode=a.civic,
                     time_limit_s=a.time_limit, commit=commit)
         try:
             alleys = civic = None
@@ -236,6 +258,7 @@ def run(a):
             if site is not None:
                 alleys, civic_g = _clip(alleys_all, poly), _clip(civic_all, poly)
                 civic = None if civic_g is None else list(civic_g.geometry)
+                base["n_civic"] = 0 if civic is None else len(civic)
             G = None
             if a.graph == "medial":
                 from medial_graph import build_medial_axis_gap_graph
@@ -360,6 +383,8 @@ def main():
     ap.add_argument("--eligible-csv", default=str(ROOT / "results" / "audit" / "bengaluru_eligibility_funnel.csv"))
     ap.add_argument("--site", default=None, help="curated site in data/clean_sites (e.g. dar_tandale)")
     ap.add_argument("--graph", choices=["tess", "medial"], default="tess")
+    ap.add_argument("--civic", choices=["all", "structures", "none"], default="all",
+                    help="--site: which civic anchors are never cut (select_civic)")
     ap.add_argument("--sample", type=int, default=45, help="stratified sample size; 0 = every block")
     ap.add_argument("--max-inaccessible", type=int, default=60)
     ap.add_argument("--seed", type=int, default=42)
