@@ -1,0 +1,2 @@
+hierarchical eval shard 0/2: 1 blocks, graph tess, commit 6c69317
+AKKIYAPPA_GARDEN 35.0: k3 spine 131 + spur 342 m vs flat 471 m, OPTIMAL/Optimal, 2821s
