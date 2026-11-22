@@ -8,7 +8,7 @@ When every home in an informal settlement is given municipal street access, how 
 
 ---
 
-## 🚀 Recent Breakthroughs & Technical Upgrades
+## Recent Breakthroughs & Technical Upgrades
 
 1. **Adaptive Void-Space Medial-Axis Skeleton (`src/medial_graph.py`):**
    * Replaced flawed **Centroid Voronoi** (which caused $64.3\%$ of candidate centerlines to slice directly through building roofs) with an exterior boundary-sampled medial-axis skeleton.
@@ -21,10 +21,10 @@ When every home in an informal settlement is given municipal street access, how 
    * Implements **3 m Wheelbase-Chord Menger Curvature** ($R_k$), **AASHTO / IRC Off-Tracking Swept-Path Widening** ($\Delta w = \frac{L^2}{2 R_k}$), and **IFC 503.2.5 $45\,\text{m}$ Dead-End Turnaround Audits**.
 4. **4-Tier Architectural Damage Classification:**
    * Moves beyond crude binary building hits to realistic municipal damage tiers:
-     * 🟢 **Untouched (`none`, $0\%$ overlap)**
-     * 🟡 **Facade / Porch Clip (`facade_clip`, $<20\%$ overlap)**
-     * 🟠 **Partial Retrofit (`partial_retrofit`, $20\%-50\%$ overlap)**
-     * 🔴 **Severe Demolition (`severe_demolition`, $\ge 50\%$ overlap or remaining area $<12\,\text{m}^2$)**
+     * Tier 1: Untouched (`none`, $0\%$ overlap)
+     * Tier 2: Facade / Porch Clip (`facade_clip`, $<20\%$ overlap)
+     * Tier 3: Partial Retrofit (`partial_retrofit`, $20\%-50\%$ overlap)
+     * Tier 4: Severe Demolition (`severe_demolition`, $\ge 50\%$ overlap or remaining area $<12\,\text{m}^2$)
 5. **4-Rule Physical Feasibility Site Eligibility Gate (`src/site_eligibility.py`):**
    * Filters out formal/accessible or synthetic blocks via 4 empirical rules: paved lane exclusion, genuine landlocked deficit ($N \ge 20, k_{\max} \ge 3$), anti-blob footprint area, and orientation Shannon entropy ($H_\theta \ge 1.2$).
 6. **Standardized Municipal GIS Export Layers (`scripts/export_geometric_layers.py`):**
@@ -32,7 +32,7 @@ When every home in an informal settlement is given municipal street access, how 
 
 ---
 
-## 🛠️ Quick Start
+## Quick Start
 
 ```bash
 # 1. Install dependencies
@@ -50,7 +50,7 @@ python tools/reporting/generate_dilraj_showcase.py
 
 ---
 
-## 📂 Repository Layout
+## Repository Layout
 
 | Path | Purpose & Key Components |
 |---|---|
@@ -69,7 +69,7 @@ python tools/reporting/generate_dilraj_showcase.py
 
 ---
 
-## 👥 Team Subsystems & Handoff Interfaces
+## Team Subsystems & Handoff Interfaces
 
 ```
  [Arya: Data & Site Eligibility]
@@ -89,7 +89,7 @@ python tools/reporting/generate_dilraj_showcase.py
 
 ---
 
-## 📜 Citations & Statutory Standards
+## Citations & Statutory Standards
 
 * **Indian NBC 2016 Part 4:** Fire and Life Safety ($6.0\,\text{m}$ width, $9.0\,\text{m}$ turning radius).
 * **City of Cape Town By-law s.12:** Community Fire Safety ($4.0\,\text{m}$ width, $5.5\,\text{m}$ turning radius).
