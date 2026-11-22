@@ -1,0 +1,8 @@
+hierarchical eval shard 5/7: 6 blocks, commit 6b9e468
+AK_COLONY_KORAMANGALA 97.0: k4 spine 162 + spur 270 m vs flat 424 m, OPTIMAL/Time limit reached, 1951s
+VIJAYANANDA_NAGAR 184.0: k4 spine 380 + spur 432 m vs flat 811 m, OPTIMAL/Optimal, 689s
+LINGARAJPUR_B_BLOCK 38.0: k3 spine 76 + spur 213 m vs flat 308 m, OPTIMAL/Optimal, 181s
+VIJINAPUR_AMBEDKAR_NAGAR 153.0: k3 spine 40 + spur 133 m vs flat 178 m, OPTIMAL/Optimal, 9s
+SHIVASHAKTI_COLONY 60.0: k4 spine 313 + spur 261 m vs flat 498 m, OPTIMAL/Optimal, 1057s
+ROOPENA AGRAHARA_DINNE MANEGALU 46.0: k3 spine 94 + spur 143 m vs flat 220 m, OPTIMAL/Optimal, 264s
+hierarchical eval shard 5/7: 6 blocks, commit 6b9e468

@@ -1,0 +1,2 @@
+hierarchical eval shard 1/4: 1 blocks, commit 6b9e468
+RAJGOPAL_NAGAR 129.0: k4 spine 271 + spur 345 m vs flat 601 m, OPTIMAL/Time limit reached, 4185s

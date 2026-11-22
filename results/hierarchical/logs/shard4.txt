@@ -1,0 +1,8 @@
+hierarchical eval shard 4/7: 6 blocks, commit 6b9e468
+BHUVANESHVARINAGARA 84.0: k4 spine 330 + spur 232 m vs flat 575 m, OPTIMAL/Optimal, 227s
+DEVARABEESANAHALLI 7.0: k3 spine 17 + spur 211 m vs flat 214 m, OPTIMAL/Optimal, 35s
+BESTHAR_BEEDI 45.0: k3 spine 98 + spur 220 m vs flat 308 m, OPTIMAL/Optimal, 18s
+BHUVANESHVARINAGARA 90.0: k4 spine 484 + spur 255 m vs flat 757 m, OPTIMAL/Optimal, 2100s
+VIVEKANANDA_BLOCK 52.0: k3 spine 39 + spur 113 m vs flat 135 m, OPTIMAL/Optimal, 32s
+HEMMIGEPURA_JATTIGANARAHALLI 27.0: k5 spine 404 + spur 265 m vs flat 647 m, OPTIMAL/Optimal, 1229s
+hierarchical eval shard 4/7: 6 blocks, commit 6b9e468

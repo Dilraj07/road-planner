@@ -1,0 +1,62 @@
+{
+  "sources": [
+    "results\\hierarchical\\dar_tandale_medial_structures\\hier_blocks.csv"
+  ],
+  "commits": [
+    "d53e1f5"
+  ],
+  "graphs": [
+    "medial"
+  ],
+  "n_rows": 8,
+  "n_not_matched_or_error": 1,
+  "n_matched_under_other_id": 0,
+  "n_not_proven_optimal": 2,
+  "n_blocks_optimal": 5,
+  "not_proven_optimal": [
+    "dar_tandale 2 (k3): stage1 Infeasible, flat Infeasible gap nan, limit 1800s",
+    "dar_tandale 7 (k8): stage1 Time limit reached, flat Time limit reached gap 0.836, limit 1800s"
+  ],
+  "time_limits_s": [
+    1800.0
+  ],
+  "solved_blocks_by_k": {
+    "3": 4,
+    "4": 2,
+    "5": 1
+  },
+  "detached_edges_pooled": 0,
+  "detached_edges_all_rows": 14,
+  "n_k_differs_from_r3": 0,
+  "n_blocks_spine_nonempty": 5,
+  "share_k1_all_blocks_is_1": false,
+  "share_k1_pooled": 0.9887,
+  "n_unreachable_k1_pooled": 0,
+  "n_frontage_fallback_pooled": 7,
+  "max_k_after_spine": 2,
+  "vehicular_m_hier": 1587.9,
+  "pedestrian_m_hier": 1528.5,
+  "vehicular_m_flat": 3182.9,
+  "pooled_vehicular_reduction_pct": 50.1,
+  "median_block_vehicular_reduction_pct": 49.3,
+  "total_length_change_pct": -2.1,
+  "lost_m2_hier": 1227.8,
+  "lost_m2_flat": 2041.4,
+  "severe_hier": 32,
+  "severe_flat": 44,
+  "retrofit_hier": 14,
+  "retrofit_flat": 31,
+  "clip_hier": 218,
+  "clip_flat": 275,
+  "tau_demo": [
+    0.5
+  ],
+  "median_solve_s_hier": 3.92,
+  "median_solve_s_flat": 62.92,
+  "k3_n": 3,
+  "k3_pooled_vehicular_reduction_pct": 64.2,
+  "k4_n": 2,
+  "k4_pooled_vehicular_reduction_pct": 44.6,
+  "k5+_n": 0,
+  "k5+_pooled_vehicular_reduction_pct": null
+}

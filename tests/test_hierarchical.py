@@ -1,0 +1,136 @@
+"""Two-tier hierarchical reblocking: 4 m vehicular spine to k <= 2, then 1.5 m spurs to k = 1."""
+import pathlib
+import sys
+
+import numpy as np
+import pytest
+import shapely
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+from exact_steiner import block_v2_inputs  # noqa: E402
+from hierarchical_plan import access_depth, solve_hierarchical_reblocking  # noqa: E402
+from reblock_core import build_graph, parcel_depth, synth_block, tessellate  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def block():
+    bld, poly = synth_block(36, seed=5, pitch=7.0)          # k = 3 before planning, 1-4 m between houses
+    return bld, poly, solve_hierarchical_reblocking(poly, bld, time_limit=120)
+
+
+def test_two_tiers_give_every_building_frontage(block):
+    """Measured on the geometry, not assumed: after the spine no parcel is deeper than layer 2, and after the
+    spurs every parcel shares >= 1 m of its boundary with a road (k = 1 for 100 % of buildings)."""
+    _, _, r = block
+    assert r["status"] == "OPTIMAL"
+    assert r["block_k"] >= 3 and r["n_terminals_k2"] > 0 and r["n_terminals_k1"] > r["n_terminals_k2"]
+    assert r["served_k2"] == 1.0 and r["served_k1"] == 1.0
+    assert r["k_after_spine"] <= 2 and r["share_k2_after_spine"] == 1.0
+    assert r["k_after_spurs"] == 1 and r["share_k1"] == 1.0
+
+
+def test_tiers_are_disjoint_and_measured_at_their_widths(block):
+    bld, _, r = block
+    assert r["spine_edges"] and r["spur_edges"]
+    assert not set(r["spine_edges"]) & set(r["spur_edges"])
+    length = lambda ks: sum(shapely.LineString(r["edges"][k]).length for k in ks)
+    assert r["total_vehicular_length_m"] == pytest.approx(length(r["spine_edges"]), abs=0.05)
+    assert r["total_pedestrian_length_m"] == pytest.approx(length(r["spur_edges"]), abs=0.05)
+    # lost floor area = exact union of 4 m spine and 1.5 m spur right-of-ways
+    row = shapely.union_all([shapely.LineString(r["edges"][k]).buffer(2.0, cap_style="flat") for k in r["spine_edges"]]
+                            + [shapely.LineString(r["edges"][k]).buffer(0.75, cap_style="flat") for k in r["spur_edges"]])
+    lost = sum(shapely.intersection(g, row).area for g in bld.geometry)
+    assert r["destroyed_area_m2"] == pytest.approx(lost, rel=1e-6, abs=1e-3)
+
+
+def test_spine_objective_never_exceeds_the_flat_plan():
+    """Stage 1 only has to reach the k <= 2 terminals, a subset of the k = 1 ones, so the flat single-tier plan
+    (every building to k = 1 at 4 m, same weights) is feasible for it: its optimum can only be lower."""
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    r = solve_hierarchical_reblocking(poly, bld, beta_turn=0.0, compare_flat=True, time_limit=120)
+    assert r["status"] == "OPTIMAL" and r["flat_status"] == "Optimal"
+    assert r["stage1"]["objective"] <= r["flat_objective"] + 1e-6
+
+
+def test_block_with_full_frontage_needs_nothing():
+    bld, poly = synth_block(4, seed=0)                     # 2 x 2 houses: every parcel touches the street
+    r = solve_hierarchical_reblocking(poly, bld)
+    assert r["status"] == "OPTIMAL" and r["n_terminals_k1"] == 0
+    assert r["spine_edges"] == [] and r["spur_edges"] == [] and r["destroyed_area_m2"] == 0.0
+    assert r["share_k1"] == 1.0
+
+
+def test_access_depth_reduces_to_parcel_depth_on_the_street():
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    tess = tessellate(bld, poly)
+    assert np.array_equal(access_depth(tess, [poly.exterior]), parcel_depth(tess, poly))
+
+
+def test_civic_structures_are_never_cut(block):
+    bld, poly, r = block
+    k = r["spine_edges"][0]
+    civic = [shapely.LineString(r["edges"][k]).centroid.buffer(0.05)]     # a shrine on the planned spine
+    G, _ = build_graph(bld, tessellate(bld, poly), poly, max_k=1)
+    banned = set(block_v2_inputs(G, bld, 4.0, civic=civic)["forbidden"]) | \
+        set(block_v2_inputs(G, bld, 1.5, civic=civic)["forbidden"])
+    assert k in banned
+    r2 = solve_hierarchical_reblocking(poly, bld, civic=civic, time_limit=120)
+    assert r2["status"] in ("OPTIMAL", "INFEASIBLE")
+    assert not set(r2["spine_edges"]) & banned
+    assert not set(r2["spur_edges"]) & set(block_v2_inputs(G, bld, 1.5, civic=civic)["forbidden"])
+
+
+def test_frontage_rule_gives_measured_frontage_on_the_tessellation_graph():
+    """terminal_rule="frontage": a building is served only through an edge that runs along >= 1 m of its parcel, so
+    measured frontage is 100 % (the vertex rule can leave corner-only touches)."""
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    r = solve_hierarchical_reblocking(poly, bld, terminal_rule="frontage", time_limit=120)
+    assert r["status"] == "OPTIMAL" and r["terminal_rule"] == "frontage" and r["n_frontage_fallback"] == 0
+    assert r["served_k1"] == 1.0 and r["share_k1"] == 1.0 and r["k_after_spine"] <= 2
+
+
+def test_link_street_and_frontage_groups():
+    import networkx as nx
+    from hierarchical_plan import frontage_groups, link_street
+    poly = shapely.box(0, 0, 20, 20)
+    G = nx.Graph()
+    G.add_edge(0, 1); G.add_edge(1, 2)
+    for n, p in {0: (0.5, 10.0), 1: (10.0, 10.0), 2: (14.0, 10.0)}.items():
+        G.nodes[n]["pos"] = p
+    H = link_street(G, poly, street_tol_m=1.5)
+    assert set(H["ROAD"]) == {0} and "ROAD" not in G           # copy; only the vertex near the block edge
+    import geopandas as gpd
+    houses = gpd.GeoDataFrame(geometry=[shapely.box(11, 11, 13, 13), shapely.box(3, 2, 4, 3)])
+    g = frontage_groups(H, houses, [0, 1], reach_m=3.0)
+    assert g[0] == {1, 2} and g[1] == {0}                      # nearest vertex when none is within reach
+
+
+medial_graph = pytest.importorskip("medial_graph")
+
+
+@pytest.fixture(scope="module")
+def medial_block():
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    G = medial_graph.build_medial_axis_gap_graph(poly, bld, sample_step_m=1.5)
+    return bld, poly, G, solve_hierarchical_reblocking(poly, bld, corridor_graph=G, compare_flat=True, time_limit=120)
+
+
+def test_medial_axis_graph_plugs_in(medial_block):
+    """Dilraj's medial-axis gap graph as corridor_graph: street links added, every building reached through an edge
+    along its parcel, frontage measured inside the right-of-way, both tiers and the flat plan optimal."""
+    bld, _, G, r = medial_block
+    assert r["status"] == "OPTIMAL" and r["flat_status"] == "Optimal" and r["terminal_rule"] == "frontage"
+    assert r["n_unreachable_k1"] == 0 and r["served_k2"] == 1.0 and r["served_k1"] == 1.0
+    assert r["share_k1"] >= 1.0 - r["n_frontage_fallback"] / len(bld)
+    assert r["stage1"]["n_detached"] == 0 and r["stage2"]["n_detached"] == 0
+
+
+def test_medial_plan_loss_is_the_union_of_its_polyline_right_of_ways(medial_block):
+    bld, _, _, r = medial_block
+    assert r["spine_lines"] or r["spur_lines"]
+    # shapely.buffer (quad_segs=8 at polyline bends), as block_v2_inputs builds the right-of-ways
+    row = shapely.union_all([shapely.buffer(ln, 2.0, cap_style="flat") for ln in r["spine_lines"]]
+                            + [shapely.buffer(ln, 0.75, cap_style="flat") for ln in r["spur_lines"]])
+    lost = sum(shapely.intersection(g, row).area for g in bld.geometry)
+    assert r["destroyed_area_m2"] == pytest.approx(lost, rel=1e-6, abs=1e-3)
+    assert r["total_vehicular_length_m"] == pytest.approx(sum(ln.length for ln in r["spine_lines"]), rel=1e-6)

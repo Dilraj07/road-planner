@@ -1,0 +1,9 @@
+hierarchical eval shard 0/7: 7 blocks, commit 6b9e468
+TR_SHAMANNA 79.0: k4 spine 128 + spur 191 m vs flat 356 m, OPTIMAL/Optimal, 194s
+PAPAREDDY_PALYA 75.0: k3 spine 37 + spur 289 m vs flat 363 m, OPTIMAL/Optimal, 15s
+LINGARAJPUR_E_BLOCK 62.0: k3 spine 26 + spur 251 m vs flat 304 m, OPTIMAL/Optimal, 64s
+RAJGOPAL_NAGAR 129.0: k4 spine 271 + spur 345 m vs flat 583 m, OPTIMAL/Time limit reached, 2618s
+DODDABIDIRAKALLU 64.0: k4 spine 229 + spur 242 m vs flat 464 m, OPTIMAL/Optimal, 344s
+DR_AMBEDKAR_NAGAR 115.0: k4 spine 192 + spur 386 m vs flat 561 m, OPTIMAL/Time limit reached, 48248s
+KENGUNTE 104.0: k3 spine 55 + spur 173 m vs flat 226 m, OPTIMAL/Time limit reached, 1849s
+hierarchical eval shard 0/7: 7 blocks, commit 6b9e468
