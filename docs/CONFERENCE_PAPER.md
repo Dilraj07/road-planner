@@ -19,7 +19,7 @@ In this paper, we present an end-to-end explainable access planning and adaptive
 ---
 
 ## I. Introduction
-Over one billion people reside in informal settlements worldwide, characterized by severe spatial density, irregular tenure, and an acute deficit of paved vehicular access [1]. The absence of street frontage prevents fire tenders and ambulances from reaching settlement interiors, while obstructing the installation of underground water, sewerage, and electrical utilities [2], [3].
+Over 1.16 billion people reside in informal settlements worldwide, characterized by severe spatial density, irregular tenure, and an acute deficit of paved vehicular access [1]. The absence of street frontage prevents fire tenders and ambulances from reaching settlement interiors, while obstructing the installation of underground water, sewerage, and electrical utilities [2], [3].
 
 Urban reblocking aims to carve minimal access corridors through informal fabric. Seminal computational approaches [2], [4] framed access planning as topological network design on parcel dual graphs. Recently, Zheng et al. [5] proposed Deep Reinforcement Learning (DRL) to automate road layout generation. However, three fundamental physical barriers prevent the adoption of existing methods in real-world municipal planning:
 
@@ -177,13 +177,13 @@ This paper resolves the long-standing physical and mathematical gaps in computat
 ---
 
 ## References
-[1] UN-Habitat, *World Cities Report 2022: Envisaging the Future of Cities*, United Nations Human Settlements Programme, Nairobi, 2022.  
+[1] UN-Habitat, *World Cities Report 2026: Enhancing the Value of Urban Life (2024 Baseline)*, United Nations Human Settlements Programme, Nairobi, 2026 (reporting 1.16 billion informal settlement residents).  
 [2] C. Brelsford, T. Martin, J. Hand, and L. M. A. Bettencourt, "Toward cities without slums: Topology and the spatial evolution of neighborhoods," *Science Advances*, vol. 4, no. 8, p. eaar4644, 2018.  
 [3] C. Brelsford, T. Martin, and L. M. A. Bettencourt, "Optimal reblocking as a practical tool for neighborhood development," *Environment and Planning B: Urban Analytics and City Science*, vol. 46, no. 2, pp. 303–321, 2019.  
 [4] S. Soman, C. Brelsford, and L. M. A. Bettencourt, "Universal access to basic services in informal settlements," *ISPRS International Journal of Geo-Information*, vol. 9, no. 11, p. 685, 2020.  
 [5] Y. Zheng, G. Su, J. Ding, D. Jin, and Y. Li, "Road Planning for Slums via Deep Reinforcement Learning," in *Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '23)*, 2023, pp. 3583–3594.  
 [6] Kenya Informal Settlements Improvement Project (KISIP), *Abbreviated Resettlement Action Plan for Maili Nne Settlement*, Ministry of Transport, Infrastructure, Housing and Urban Development, Nairobi, 2019.  
-[7] L. M. A. Bettencourt and R. Marchio, "Universal patterns of street block complexity across Sub-Saharan Africa," *Nature*, vol. 645, pp. 399–406, 2025.  
+[7] L. M. A. Bettencourt and N. Marchio, "Infrastructure deficits and informal settlements in sub-Saharan Africa," *Nature*, vol. 645, no. 8080, pp. 399–406, 2025. DOI: 10.1038/s41586-025-09465-2.  
 [8] M. Accorsi, A. Lodi, and D. Vigo, "Guidelines for the computational testing of machine learning methods for combinatorial optimization," *Operations Research Letters*, vol. 50, no. 5, pp. 621–626, 2022.  
 [9] S. Liu et al., "A survey of machine learning for combinatorial optimization," *IEEE Transactions on Knowledge and Data Engineering*, 2022.  
 [10] Bureau of Indian Standards, *National Building Code of India 2016 (NBC 2016) Part 4: Fire and Life Safety*, New Delhi, 2016.  
