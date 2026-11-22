@@ -1,0 +1,26 @@
+hierarchical eval shard 0/2: 26 blocks, graph medial, commit 41f279f
+AGRAHARA_LAYOUT 43.0: k4 spine 217 + spur 126 m vs flat 330 m, OPTIMAL/Optimal, 3s
+AK_COLONY_BELLAHALLI 11.0: k3 spine 28 + spur 166 m vs flat 166 m, OPTIMAL/Optimal, 1s
+AK_COLONY_HOSAKEREHALLI 81.0: k3 spine 73 + spur 214 m vs flat 302 m, OPTIMAL/Optimal, 2s
+AMBEDKAR_CIRCLE 83.0: k4 spine 326 + spur 357 m vs flat 645 m, OPTIMAL/Optimal, 11s
+ANANDAPURA_SLUM 66.0: k4 spine 288 + spur 103 m vs flat 397 m, OPTIMAL/Optimal, 7s
+ASHOK_NAGAR 83.0: k3 spine 277 + spur 67 m vs flat 343 m, OPTIMAL/Optimal, 2s
+BEDARAHALLI 52.0: k3 spine 102 + spur 268 m vs flat 357 m, OPTIMAL/Optimal, 3s
+CHANDRA_NAGAR 104.0: k3 spine 224 + spur 335 m vs flat 559 m, OPTIMAL/Optimal, 5s
+CHINNAPPA_HUTS 17.0: k6 spine 1065 + spur 152 m vs flat 1213 m, OPTIMAL/Optimal, 58s
+DR_AMBEDKAR_NAGAR 115.0: k4 spine 210 + spur 281 m vs flat 497 m, OPTIMAL/Optimal, 6s
+HALAGEVADERA_HALLI 32.0: k3 spine 193 + spur 109 m vs flat 292 m, OPTIMAL/Optimal, 3s
+INDHIRA_GANDHI_BRI_COLONY 147.0: k3 spine 162 + spur 361 m vs flat 481 m, OPTIMAL/Optimal, 4s
+KRISHNAYYANAPALYA 7.0: k3 spine 238 + spur 101 m vs flat 339 m, OPTIMAL/Optimal, 1s
+MARUTHI_NAGAR 91.0: k4 spine 509 + spur 237 m vs flat 751 m, OPTIMAL/Optimal, 25s
+POLLERAMMA_SLUM 26.0: k3 spine 75 + spur 165 m vs flat 237 m, OPTIMAL/Optimal, 4s
+RAMA_BHOOMI_COLONY 67.0: k3 spine 145 + spur 75 m vs flat 206 m, OPTIMAL/Optimal, 3s
+SANJAYA_NAGAR 50.0: k3 spine 80 + spur 210 m vs flat 311 m, OPTIMAL/Optimal, 3s
+SIDDHARTHA_NAGAR 7.0: k3 spine 79 + spur 78 m vs flat 159 m, OPTIMAL/Optimal, 2s
+SIDDHARTHA_NAGAR 17.0: k4 spine 280 + spur 74 m vs flat 362 m, OPTIMAL/Optimal, 6s
+SIDDHARTHA_NAGAR 21.0: k3 spine 20 + spur 81 m vs flat 102 m, OPTIMAL/Optimal, 2s
+SK_GARDEN_1ST_CROSS 60.0: k3 spine 142 + spur 124 m vs flat 290 m, OPTIMAL/Optimal, 4s
+SRINIVASPURA 13.0: k5 spine 1528 + spur 344 m vs flat 1894 m, OPTIMAL/Optimal, 46s
+TR_SHAMANNA 79.0: k4 spine 137 + spur 98 m vs flat 239 m, OPTIMAL/Optimal, 3s
+VINOBHA_NAGAR 70.0: k7 spine 2298 + spur 717 m vs flat 3203 m, OPTIMAL/Optimal, 612s
+hierarchical eval shard 0/2: 26 blocks, graph medial, commit 41f279f

@@ -1,46 +1,97 @@
-# What does a street cost? Displacement-aware reblocking for informal settlements
+# What Does a Street Cost? Displacement-Aware Reblocking for Informal Settlements
 
-When every home in a slum is given street access, how many structures end up inside the new roads, and how
-much of that can smarter routing avoid, for how much extra road length? Research project, RVCE Bengaluru,
-Oct 2026 – Jan 2027. Project rules and status: [`CLAUDE.md`](CLAUDE.md). Plan and gates: [`docs/PLAN.md`](docs/PLAN.md).
+When every home in an informal settlement is given municipal street access, how many structures end up inside the new roads, and how much of that can smarter routing avoid for how much extra road length?
 
-## Quick start
+**Research Project · Experiential Learning Semester 5 (ELSEM5)**  
+*RV College of Engineering (RVCE), Bengaluru, India*  
+*Department of Computer Science & Engineering (Artificial Intelligence & Machine Learning)*
+
+---
+
+## Recent Breakthroughs & Technical Upgrades
+
+1. **Adaptive Void-Space Medial-Axis Skeleton (`src/medial_graph.py`):**
+   * Replaced flawed **Centroid Voronoi** (which caused $64.3\%$ of candidate centerlines to slice directly through building roofs) with an exterior boundary-sampled medial-axis skeleton.
+   * Achieves **$0.0\%$ roof cuts in void space** with a mean gap clearance of $7.06\,\text{m}$ and automatic `demolition_bridge` fallback for touching roofs.
+2. **Collision-Aware Elastic Band (EB) Smoothing (`src/geometry_audit.py`):**
+   * Replaced blind corner-cutting (which pulled centerlines into corner dwellings) with a physics-based elastic band optimizer that actively bends *away* from dwelling facades.
+   * Reduces centerline tortuosity to $\tau = 1.022$ while eliminating blind-smoothing building penetrations.
+3. **Statutory Vehicle Kinematics & Drivability Audits (`src/geometry_audit.py`):**
+   * Parameterized by dynamic `VehicleProfile` (e.g., Mini Fire Tender under Cape Town By-law s.12: $4.0\,\text{m}$ width, $5.5\,\text{m}$ turning radius; Indian NBC 2016 Part 4: $6.0\,\text{m}$ width, $9.0\,\text{m}$ radius).
+   * Implements **3 m Wheelbase-Chord Menger Curvature** ($R_k$), **AASHTO / IRC Off-Tracking Swept-Path Widening** ($\Delta w = \frac{L^2}{2 R_k}$), and **IFC 503.2.5 $45\,\text{m}$ Dead-End Turnaround Audits**.
+4. **4-Tier Architectural Damage Classification:**
+   * Moves beyond crude binary building hits to realistic municipal damage tiers:
+     * Tier 1: Untouched (`none`, $0\%$ overlap)
+     * Tier 2: Facade / Porch Clip (`facade_clip`, $<20\%$ overlap)
+     * Tier 3: Partial Retrofit (`partial_retrofit`, $20\%-50\%$ overlap)
+     * Tier 4: Severe Demolition (`severe_demolition`, $\ge 50\%$ overlap or remaining area $<12\,\text{m}^2$)
+5. **4-Rule Physical Feasibility Site Eligibility Gate (`src/site_eligibility.py`):**
+   * Filters out formal/accessible or synthetic blocks via 4 empirical rules: paved lane exclusion, genuine landlocked deficit ($N \ge 20, k_{\max} \ge 3$), anti-blob footprint area, and orientation Shannon entropy ($H_\theta \ge 1.2$).
+6. **Standardized Municipal GIS Export Layers (`scripts/export_geometric_layers.py`):**
+   * Exports 4 standardized GeoPackages (`candidate_medial_graph.gpkg`, `smoothed_carriageways.gpkg`, `swept_path_road_poly.gpkg`, `buildings_severity_4color.gpkg`) and `drivability_scorecard.json` for Streamlit co-design and QGIS cartography.
+
+---
+
+## Quick Start
+
 ```bash
+# 1. Install dependencies
 pip install -r requirements.txt
-python -m pytest -q tests
-python scripts/run_demo.py --buildings 200 --width 4
+
+# 2. Run unit and drivability test suites (< 4 seconds)
+python -m pytest -v tests/test_drivability.py tests/test_physical_feasibility.py
+
+# 3. Export standardized GIS layers for a settlement
+python scripts/export_geometric_layers.py --site dar_tandale --vehicle mini_fire_tender
+
+# 4. Generate the master 4-panel drivability showcase visual
+python tools/reporting/generate_dilraj_showcase.py
 ```
 
-## Repository layout
-| Path | Contents |
+---
+
+## Repository Layout
+
+| Path | Purpose & Key Components |
 |---|---|
-| `src/` | Library: road planner (`reblock_core.py`), real-data loader (`data_loader.py`), exact solver (`exact_steiner.py`) |
-| `scripts/` | One script per experiment: R1 benchmark, R3 Bengaluru slums, slum footprint audit, any-area run, demo |
-| `tools/drl/` | Baseline AI planner (Zheng et al. 2023): laptop setup/training, plan export, summary page |
-| `tools/kaggle/` | Builders for the Kaggle notebooks, account check script |
-| `tools/reporting/` | Progress-report PDF and the shareable R3 preview page |
-| `notebooks/` | Generated Kaggle notebooks (DRL training, exact R1 solves); guide in `docs/KAGGLE.md` |
-| `patches/` | Fixes applied to the Tsinghua code before training |
-| `results/` | `r1/`, `r3/` metric tables (committed); `drl/` training runs (local only) |
-| `tests/` | Automated tests for the library |
-| `docs/` | Technical reports, audits, novelty claims, roadmaps, and manuals (`docs/audits/`, `docs/reports/`) |
-| `presentations/` | Slide decks and presentations for capstone evaluations |
-| `research/` | Decision report, research notes, earlier dossier PDFs (`research/reference/`) |
+| `src/medial_graph.py` | Adaptive void-space medial axis skeleton, same-building Voronoi filter, demolition bridge fallback, frontage terminal groups, and solver payload generator. |
+| `src/geometry_audit.py` | Vehicle kinematics, 3-mode flat-cap buffers, 4-tier damage classification, Elastic Band smoothing, swept-path off-tracking, Menger curvature, and IFC dead-end audit. |
+| `src/site_eligibility.py` | 4-rule physical feasibility gate, CONSORT eligibility funnel, and Shannon orientation entropy. |
+| `src/exact_steiner.py` | HiGHS MILP Group Steiner solver with bidirected commodity flow constraints. |
+| `src/data_loader.py` | Multi-city spatial data loader (Bengaluru, Dar es Salaam, Nairobi, Cape Town, Freetown) with CRS management. |
+| `scripts/export_geometric_layers.py` | Standardized 4-color GeoPackage (.gpkg) and JSON scorecard exporter for UI & GIS. |
+| `scripts/compare_geometry_v1_v2.py` | Statistical & visual benchmark comparator (Centroid Voronoi vs. Medial Axis). |
+| `scripts/run_eligibility_gate.py` | Evaluates settlement blocks against the 4-rule feasibility gate. |
+| `tools/reporting/generate_dilraj_showcase.py` | Generates 300 DPI 4-panel master presentation visual (`results/figures/dilraj_geometry_showcase.png`). |
+| `results/export_layers/dar_tandale/` | Clean exported GeoPackages and drivability scorecard for Dar es Salaam Tandale ground truth. |
+| `tests/test_drivability.py` | 17 unit and regression tests verifying all geometric guarantees in $< 3.5\,\text{s}$. |
+| `docs/audits/DILRAJ_GEOMETRY_DRIVABILITY_REPORT.md` | Formal engineering specification, empirical benchmarks, and oral defense script. |
 
-Local only (git-ignored): `data/` downloads and caches, `reports/` generated PDFs, `results/drl/`,
-`road-planning-for-slums/` (Tsinghua clone), `.venv/`.
+---
 
-## Main commands
-| Task | Command |
-|---|---|
-| R1 benchmark on the 4 Tsinghua windows | `python scripts/r1_windows.py --widths 3 4 6` |
-| R3 on all Bengaluru slums (resumable) | `python scripts/r3_slums.py` (add `--max-k 2` for the k ≤ 2 target) |
-| Footprint audit (data gate) | `python scripts/slum_audit.py --osm-limit 0` |
-| Progress report PDF | `python tools/reporting/make_progress_report.py` |
-| R3 preview page | `python tools/reporting/make_r3_preview.py` |
-| Rebuild Kaggle notebooks | `python tools/kaggle/build_kaggle_notebook.py` · `python tools/kaggle/build_kaggle_r1_notebook.py` |
+## Team Subsystems & Handoff Interfaces
 
-## Data and licences
-Bengaluru slum boundaries: BBMP via OpenCity (public domain). Building footprints: Google and Microsoft via
-VIDA (ODbL). Streets: OpenStreetMap (ODbL). The Tsinghua/Brelsford windows have no data licence: they are used
-for research but never re-hosted, so `results/drl/` and anything drawn from them stay out of this repository.
+```
+ [Arya: Data & Site Eligibility]
+   │  Metric UTM buildings.gpkg, existing_alleys.gpkg, block boundary
+   ▼
+ [Dilraj: Adaptive Medial-Axis Geometry & Drivability]
+   │  Graph G (clearance w_gap, tangents, bridges), 3-mode overlaps, frontage groups
+   ▼
+ [Akshar: HiGHS Exact Group Steiner Solver]
+   │  Selected corridor subgraph T* (optimal street layout)
+   ▼
+ [Dilraj: Elastic Band Smoothing & Vehicle Drivability Audit]
+   │  Swept-path carriageway, smoothed polylines, 4-tier building impacts, scorecard
+   ▼
+ [Ayush: Municipal Co-Design Simulator & QGIS Cartography]
+```
+
+---
+
+## Citations & Statutory Standards
+
+* **Indian NBC 2016 Part 4:** Fire and Life Safety ($6.0\,\text{m}$ width, $9.0\,\text{m}$ turning radius).
+* **City of Cape Town By-law s.12:** Community Fire Safety ($4.0\,\text{m}$ width, $5.5\,\text{m}$ turning radius).
+* **International Fire Code (IFC 503.2.5):** Dead-End Turnaround Limits ($45.7\,\text{m} / 150\,\text{ft}$).
+* **Academic References:** Zheng et al. (*ACM SIGKDD 2023*), Brelsford et al. (*Science Advances 2018*), Soman et al. (*IJGI 2020*), Bettencourt & Marchio (*Nature 2025*).

@@ -78,3 +78,59 @@ def test_civic_structures_are_never_cut(block):
     assert r2["status"] in ("OPTIMAL", "INFEASIBLE")
     assert not set(r2["spine_edges"]) & banned
     assert not set(r2["spur_edges"]) & set(block_v2_inputs(G, bld, 1.5, civic=civic)["forbidden"])
+
+
+def test_frontage_rule_gives_measured_frontage_on_the_tessellation_graph():
+    """terminal_rule="frontage": a building is served only through an edge that runs along >= 1 m of its parcel, so
+    measured frontage is 100 % (the vertex rule can leave corner-only touches)."""
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    r = solve_hierarchical_reblocking(poly, bld, terminal_rule="frontage", time_limit=120)
+    assert r["status"] == "OPTIMAL" and r["terminal_rule"] == "frontage" and r["n_frontage_fallback"] == 0
+    assert r["served_k1"] == 1.0 and r["share_k1"] == 1.0 and r["k_after_spine"] <= 2
+
+
+def test_link_street_and_frontage_groups():
+    import networkx as nx
+    from hierarchical_plan import frontage_groups, link_street
+    poly = shapely.box(0, 0, 20, 20)
+    G = nx.Graph()
+    G.add_edge(0, 1); G.add_edge(1, 2)
+    for n, p in {0: (0.5, 10.0), 1: (10.0, 10.0), 2: (14.0, 10.0)}.items():
+        G.nodes[n]["pos"] = p
+    H = link_street(G, poly, street_tol_m=1.5)
+    assert set(H["ROAD"]) == {0} and "ROAD" not in G           # copy; only the vertex near the block edge
+    import geopandas as gpd
+    houses = gpd.GeoDataFrame(geometry=[shapely.box(11, 11, 13, 13), shapely.box(3, 2, 4, 3)])
+    g = frontage_groups(H, houses, [0, 1], reach_m=3.0)
+    assert g[0] == {1, 2} and g[1] == {0}                      # nearest vertex when none is within reach
+
+
+medial_graph = pytest.importorskip("medial_graph")
+
+
+@pytest.fixture(scope="module")
+def medial_block():
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    G = medial_graph.build_medial_axis_gap_graph(poly, bld, sample_step_m=1.5)
+    return bld, poly, G, solve_hierarchical_reblocking(poly, bld, corridor_graph=G, compare_flat=True, time_limit=120)
+
+
+def test_medial_axis_graph_plugs_in(medial_block):
+    """Dilraj's medial-axis gap graph as corridor_graph: street links added, every building reached through an edge
+    along its parcel, frontage measured inside the right-of-way, both tiers and the flat plan optimal."""
+    bld, _, G, r = medial_block
+    assert r["status"] == "OPTIMAL" and r["flat_status"] == "Optimal" and r["terminal_rule"] == "frontage"
+    assert r["n_unreachable_k1"] == 0 and r["served_k2"] == 1.0 and r["served_k1"] == 1.0
+    assert r["share_k1"] >= 1.0 - r["n_frontage_fallback"] / len(bld)
+    assert r["stage1"]["n_detached"] == 0 and r["stage2"]["n_detached"] == 0
+
+
+def test_medial_plan_loss_is_the_union_of_its_polyline_right_of_ways(medial_block):
+    bld, _, _, r = medial_block
+    assert r["spine_lines"] or r["spur_lines"]
+    # shapely.buffer (quad_segs=8 at polyline bends), as block_v2_inputs builds the right-of-ways
+    row = shapely.union_all([shapely.buffer(ln, 2.0, cap_style="flat") for ln in r["spine_lines"]]
+                            + [shapely.buffer(ln, 0.75, cap_style="flat") for ln in r["spur_lines"]])
+    lost = sum(shapely.intersection(g, row).area for g in bld.geometry)
+    assert r["destroyed_area_m2"] == pytest.approx(lost, rel=1e-6, abs=1e-3)
+    assert r["total_vehicular_length_m"] == pytest.approx(sum(ln.length for ln in r["spine_lines"]), rel=1e-6)

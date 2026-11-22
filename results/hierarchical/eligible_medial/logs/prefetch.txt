@@ -1,0 +1,62 @@
+hierarchical eval shard 0/1: 51 blocks, graph medial, commit 41f279f
+prefetched AGRAHARA_LAYOUT
+prefetched AKKIYAPPA_GARDEN
+prefetched AK_COLONY_BELLAHALLI
+prefetched AK_COLONY_DODDABOMMASANDRA
+prefetched AK_COLONY_HOSAKEREHALLI
+prefetched AK_COLONY_NAGAVARA
+prefetched AMBEDKAR_CIRCLE
+prefetched ANANDAPURA_SLUM
+prefetched ARUNDHATHI_NAGAR
+prefetched ASHOK_NAGAR
+prefetched BEDARAHALLI
+prefetched BESTHAR_BEEDI
+prefetched CHANDRA_NAGAR
+prefetched CHIKKABOMMASANDRA
+prefetched CHINNAPPA_HUTS
+prefetched DR_AMBEDKAR_NAGAR
+prefetched GAVIPURA_AK_COLONY
+prefetched HALAGEVADERA_HALLI
+prefetched HEMMIGEPURA_JATTIGANARAHALLI
+prefetched INDHIRA_GANDHI_BRI_COLONY
+prefetched INDIRA_HARIJAN_SEVA_SANGA
+prefetched JCW_NAGAR
+prefetched KRISHNAYYANAPALYA
+prefetch KS_GARDEN attempt 1: ConnectTimeout
+prefetch KS_GARDEN attempt 2: ConnectTimeout
+prefetch KS_GARDEN attempt 3: ConnectTimeout
+prefetch KS_GARDEN attempt 4: ConnectTimeout
+prefetch MARUTHI_NAGAR attempt 1: ConnectTimeout
+prefetch MARUTHI_NAGAR attempt 2: ConnectTimeout
+prefetch MARUTHI_NAGAR attempt 3: ConnectTimeout
+prefetch MARUTHI_NAGAR attempt 4: ConnectTimeout
+prefetch NAKKALEBANADU_NAGAR attempt 1: ConnectTimeout
+prefetch NAKKALEBANADU_NAGAR attempt 2: ConnectTimeout
+prefetch NAKKALEBANADU_NAGAR attempt 3: ConnectTimeout
+prefetch NAKKALEBANADU_NAGAR attempt 4: ConnectTimeout
+prefetch POLLERAMMA_SLUM attempt 1: ConnectTimeout
+prefetch POLLERAMMA_SLUM attempt 2: ConnectTimeout
+prefetch POLLERAMMA_SLUM attempt 3: ConnectTimeout
+prefetch POLLERAMMA_SLUM attempt 4: ConnectTimeout
+prefetch RACHENAHALLI attempt 1: ConnectTimeout
+prefetch RACHENAHALLI attempt 2: ConnectTimeout
+prefetch RACHENAHALLI attempt 3: ConnectTimeout
+prefetch RACHENAHALLI attempt 4: ConnectTimeout
+prefetch RAMA_BHOOMI_COLONY attempt 1: ConnectTimeout
+prefetch RAMA_BHOOMI_COLONY attempt 2: ConnectTimeout
+prefetch RAMA_BHOOMI_COLONY attempt 3: ConnectTimeout
+prefetch RAMA_BHOOMI_COLONY attempt 4: ConnectTimeout
+prefetched REESHILDAR_COLONY
+prefetch SANJAYA_NAGAR attempt 1: ConnectTimeout
+prefetch SANJAYA_NAGAR attempt 2: ConnectTimeout
+prefetch SANJAYA_NAGAR attempt 3: ConnectTimeout
+prefetch SANJAYA_NAGAR attempt 4: ConnectTimeout
+prefetch SHIVANAPALYA_VADDARAPALYA attempt 1: ConnectTimeout
+prefetched SHIVANAPALYA_VADDARAPALYA
+prefetched SIDDHARTHA_NAGAR
+prefetched SK_GARDEN_1ST_CROSS
+prefetched SOMESHWAR_NAGAR
+prefetched SRINIVASPURA
+prefetched TIGALARAPALYA
+prefetched TR_SHAMANNA
+prefetched VINOBHA_NAGAR
