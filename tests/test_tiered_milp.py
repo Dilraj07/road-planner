@@ -133,12 +133,31 @@ def test_area_weighting_separates_porch_trims_from_demolition():
     (0.05, 10.0, True),     # a 10 m2 house cannot lose anything and keep 12 m2
     (0.10, 14.0, False),    # 12.6 m2 left
     (0.20, 14.0, True),     # 11.2 m2 left
-    (0.44, 100.0, False),
-    (0.45, 100.0, True),    # the 45 % threshold is inclusive
+    (0.45, 100.0, False),   # retrofit, not severe (team tiers, 22 Nov 2026)
+    (0.49, 100.0, False),
+    (0.50, 100.0, True),    # the 50 % threshold is inclusive
     (1.00, 100.0, True),
 ])
 def test_severity_rule(alpha, area, severe):
     assert is_severe(alpha, area) is severe
+
+
+@pytest.mark.parametrize("alpha, area, tier", [
+    (0.0, 50.0, None),
+    (0.05, 50.0, "facade_clip"),
+    (0.19, 50.0, "facade_clip"),
+    (0.20, 50.0, "partial_retrofit"),     # inclusive, as geometry_audit.classify_impact_tier
+    (0.49, 100.0, "partial_retrofit"),
+    (0.50, 100.0, "severe_demolition"),
+    (0.30, 16.0, "severe_demolition"),    # 11.2 m2 left
+    (0.05, 10.0, "severe_demolition"),
+])
+def test_damage_tiers_match_geometry_audit(alpha, area, tier):
+    from exact_steiner import damage_tier
+    assert damage_tier(alpha, area) == tier
+    ga = pytest.importorskip("geometry_audit")
+    if alpha > 0:
+        assert ga.classify_impact_tier(alpha, area * (1 - alpha)) == tier
 
 
 def test_untouched_small_house_is_not_counted_severe():
@@ -313,3 +332,33 @@ def test_detached_edges_are_found_and_only_those():
     assert _detached(edges, "R") == {2, 3}
     assert _detached([("c", "d")], "R") == {0}
     assert _detached([], "R") == set()
+
+
+def test_polyline_edges_are_buffered_and_measured_along_their_geometry():
+    """Medial-axis edges are polylines: the right-of-way follows the polyline (not the chord between its ends), and
+    the construction length is length_m."""
+    G = nx.Graph()
+    G.add_node("a", pos=(0.0, 0.0)); G.add_node("b", pos=(10.0, 10.0))
+    G.add_edge("a", "b", geometry=shapely.LineString([(10, 10), (10, 0), (0, 0)]), length_m=20.0)   # stored b -> a
+    G.add_edge("ROAD", "a", weight=0.0)
+    house = shapely.box(9.5, 4.0, 12.0, 6.0)          # on the polyline's corner leg, 3.5 m off the chord
+    import geopandas as gpd
+    inp = block_v2_inputs(G, gpd.GeoDataFrame(geometry=[house]), 2.0)
+    k = inp["edges"].index(("a", "b"))
+    assert inp["lengths"][k] == 20.0
+    assert [b for b, _ in inp["edge_overlaps"][k]] == [0]
+    assert inp["edge_overlaps"][k][0][1] == pytest.approx(0.6, abs=1e-6)       # 1.5 of its 2.5 m inside x = 9..11
+
+
+def test_turns_on_polyline_edges_use_the_segment_at_the_junction():
+    """Chords a-v-b are collinear, but edge v-b leaves v at a right angle: a 90 deg turn (p = 1), not 0."""
+    from exact_steiner import turn_pairs_for
+    G = nx.Graph()
+    for n, p in {"a": (-10.0, 0.0), "v": (0.0, 0.0), "b": (10.0, 0.0)}.items():
+        G.add_node(n, pos=p)
+    G.add_edge("a", "v")
+    G.add_edge("v", "b", geometry=shapely.LineString([(0, 0), (0, 5), (10, 5), (10, 0)]))
+    edges = [("a", "v"), ("v", "b")]
+    assert turn_pairs_for(G, edges) == [(0, 1, pytest.approx(1.0))]
+    G["v"]["b"].pop("geometry")
+    assert turn_pairs_for(G, edges) == []

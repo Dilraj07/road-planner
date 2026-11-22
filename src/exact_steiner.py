@@ -33,8 +33,9 @@ Version 2 objective (all terms optional, each off by default):
   the faces ("atoms") of the arrangement of the right-of-ways that overlap it, s_a = atom area / A_i; an atom is
   lost iff any chosen edge covers it (u_a = OR of its edges, linear because u_a is minimised), so z_i is the exact
   share of the footprint inside the union of the chosen right-of-ways, equal to realised_displacement.
-  "Severe" (is_severe): loss >= tau_demo (default 0.45) OR the remaining floor area A_i (1 - loss) is below
-  min_habitable_m2 (default 12 m2). tau_i is clamped at 0: the spec's unclamped tau_i = 1 - 12/A_i < 0 for
+  "Severe" (is_severe): loss >= tau_demo (default 0.50) OR the remaining floor area A_i (1 - loss) is below
+  min_habitable_m2 (default 12 m2): the team's damage tiers (damage_tier; Dilraj's
+  geometry_audit.classify_impact_tier): facade clip < 20 %, partial retrofit 20-50 %, severe demolition. tau_i is clamped at 0: the spec's unclamped tau_i = 1 - 12/A_i < 0 for
   A_i < 12 m2 would force d_i = 1 on an untouched small house.
 
 Formulation (bidirected multi-commodity flow, whose LP relaxation matches the directed-cut bound): all
@@ -54,8 +55,11 @@ import math
 
 import numpy as np
 
-TAU_DEMO = 0.45
+TAU_DEMO = 0.50                  # severe demolition: >= 50 % of the footprint lost (team decision, 22 Nov 2026)
+TAU_RETROFIT = 0.20              # partial retrofit: 20-50 %; below 20 % a facade clip
 MIN_HABITABLE_M2 = 12.0
+SEVERE_EPS = 1e-4                # tau margin, far outside the solver's feasibility tolerance (severe_threshold)
+DAMAGE_TIERS = ("facade_clip", "partial_retrofit", "severe_demolition")
 
 
 def is_severe(alpha: float, area: float, tau_demo: float = TAU_DEMO,
@@ -68,9 +72,32 @@ def is_severe(alpha: float, area: float, tau_demo: float = TAU_DEMO,
 
 
 def severe_threshold(area: float, tau_demo: float = TAU_DEMO, min_habitable_m2: float = MIN_HABITABLE_M2) -> float:
-    """tau_i: a loss share strictly above it is severe. min(tau_demo, 1 - 12/A_i), clamped at 0; tau_demo is
-    lowered by 1e-6 so that exactly 45 % counts (and stays clear of the solver's feasibility tolerance)."""
-    return max(0.0, min(tau_demo - 1e-6, 1.0 - min_habitable_m2 / area)) if area > 0 else 0.0
+    """tau_i: a loss share strictly above it is severe. min(tau_demo, 1 - 12/A_i), clamped at 0. tau_demo is
+    lowered by SEVERE_EPS (1e-4, 0.01 % of a footprint) so that exactly 50 % counts AND the solver's Big-M row sees
+    it: a margin within HiGHS's 1e-6 MIP feasibility tolerance let a building at exactly 50 % (two 25 % faces)
+    go uncharged. The 12 m2 branch stays strict (exactly 12 m2 left is habitable, as classify_impact_tier)."""
+    return max(0.0, min(tau_demo - SEVERE_EPS, 1.0 - min_habitable_m2 / area)) if area > 0 else 0.0
+
+
+def damage_tier(alpha: float, area: float, tau_demo: float = TAU_DEMO, tau_retrofit: float = TAU_RETROFIT,
+                min_habitable_m2: float = MIN_HABITABLE_M2):
+    """None (untouched), 'facade_clip' (< 20 %), 'partial_retrofit' (20-50 %) or 'severe_demolition' (is_severe):
+    the tiers of geometry_audit.classify_impact_tier, applied to the exact union loss of a whole plan."""
+    if alpha <= 0:
+        return None
+    if is_severe(alpha, area, tau_demo, min_habitable_m2):
+        return "severe_demolition"
+    return "partial_retrofit" if alpha >= tau_retrofit - 1e-9 else "facade_clip"
+
+
+def tier_counts(loss: dict, area: dict, **kw) -> dict:
+    """{tier: number of buildings} for a {building: loss share} map (DAMAGE_TIERS keys, zeros included)."""
+    out = dict.fromkeys(DAMAGE_TIERS, 0)
+    for b, a in loss.items():
+        t = damage_tier(a, area[b], **kw)
+        if t:
+            out[t] += 1
+    return out
 
 
 def model_loss(chosen, edge_overlaps, loss_atoms=None):
@@ -421,9 +448,36 @@ def _node_xy(G, n):
     return float(d["x"]), float(d["y"])
 
 
+def edge_line(G, u, v):
+    """An edge's centreline oriented u -> v: its 'geometry' attribute when it has one (a polyline, as on the
+    medial-axis graph), else the straight segment between the vertex positions (the tessellation graph)."""
+    import shapely
+
+    g = G[u][v].get("geometry") if G.has_edge(u, v) else None
+    pu, pv = _node_xy(G, u), _node_xy(G, v)
+    if g is None or g.is_empty:
+        return shapely.LineString([pu, pv])
+    c = list(g.coords)
+    if math.dist(c[0][:2], pu) > math.dist(c[-1][:2], pu):
+        c.reverse()
+    return shapely.LineString(c)
+
+
+def edge_length(G, u, v) -> float:
+    """Construction length of an edge: 'weight' (tessellation graph), else 'length_m' (medial-axis graph), else
+    the length of its centreline."""
+    d = G[u][v]
+    if "weight" in d:
+        return float(d["weight"])
+    if "length_m" in d:
+        return float(d["length_m"])
+    return float(edge_line(G, u, v).length)
+
+
 def turn_pairs_for(G, edges, roots=(), threshold_deg: float = 45.0):
     """(k1, k2, p) for every two candidate edges meeting at a non-root vertex with deflection theta > threshold.
-    theta = 180 deg - the angle between the two edges at the shared vertex (0 = straight through)."""
+    theta = 180 deg - the angle between the two edges at the shared vertex (0 = straight through), measured on
+    the first segment of each edge's centreline (edge_line), so polyline edges turn where they actually meet."""
     roots = set(roots)
     inc = {}
     for k, (u, v) in enumerate(edges):
@@ -435,10 +489,10 @@ def turn_pairs_for(G, edges, roots=(), threshold_deg: float = 45.0):
     for v, lst in inc.items():
         if len(lst) < 2:
             continue
-        vx, vy = _node_xy(G, v)
         vec = []
         for k, w in lst:
-            wx, wy = _node_xy(G, w)
+            c = edge_line(G, v, w).coords
+            (vx, vy), (wx, wy) = c[0][:2], c[1][:2]
             dx, dy = wx - vx, wy - vy
             nrm = math.hypot(dx, dy)
             vec.append((k, dx / nrm, dy / nrm) if nrm > 1e-9 else None)
@@ -456,8 +510,9 @@ def turn_pairs_for(G, edges, roots=(), threshold_deg: float = 45.0):
 
 def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buffer_mode: str = "centred",
                     edge_overlaps=None, turn_threshold_deg: float = 45.0, min_overlap_m2: float = 1e-4):
-    """Everything solve_group_steiner's Version 2 needs, from a candidate graph G (tessellation boundaries today,
-    the medial-axis graph later) whose street-front vertices link to `root` by zero-length edges.
+    """Everything solve_group_steiner's Version 2 needs, from a candidate graph G (tessellation boundaries, or
+    Dilraj's medial-axis graph: edge 'geometry' polylines and 'length_m' are used when present, see edge_line /
+    edge_length) whose street-front vertices link to `root` by zero-length edges.
 
     Edge order follows scripts/r2_exact_fronts.py: non-root edges first, then the root links.
       edge_overlaps: given (Dilraj's flat-cap module, {k: [(b, alpha)]} over the non-root edges) or computed
@@ -474,10 +529,10 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
     core = [(u, v) for u, v in G.edges if root not in (u, v)]
     links = [(root, v if u == root else u) for u, v in G.edges(root)] if root in G else []
     edges = core + links
-    lengths = [float(G[u][v]["weight"]) for u, v in core] + [0.0] * len(links)
+    lengths = [edge_length(G, u, v) for u, v in core] + [0.0] * len(links)
     geoms = buildings.geometry.values
     areas = shapely.area(geoms)
-    lines = shapely.linestrings([[_node_xy(G, u), _node_xy(G, v)] for u, v in core]) if core else np.array([])
+    lines = np.array([edge_line(G, u, v) for u, v in core], dtype=object) if core else np.array([])
     bufs = shapely.buffer(lines, width / 2.0, cap_style="flat") if core else np.array([])
     tree = shapely.STRtree(geoms)
     if core and buffer_mode == "best":
