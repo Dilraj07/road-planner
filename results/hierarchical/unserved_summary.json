@@ -1,0 +1,44 @@
+{
+  "medial": {
+    "n_blocks": 48,
+    "n_buildings": 4689,
+    "n_unserved_benchmark": 39,
+    "share_served": 0.9917,
+    "n_blocks_rerun": 24,
+    "n_blocks_matched": 24,
+    "n_blocks_plan_differs": 0,
+    "plan_differs": [],
+    "n_unserved_rerun": 39,
+    "reasons": {
+      "no_cell": 0,
+      "no_frontage_edge": 39,
+      "vertex_rule": 0,
+      "other": 0
+    },
+    "frontage_fallback_rerun": 53,
+    "commits": [
+      "cc4d2ca"
+    ]
+  },
+  "tess": {
+    "n_blocks": 34,
+    "n_buildings": 2012,
+    "n_unserved_benchmark": 15,
+    "share_served": 0.9925,
+    "n_blocks_rerun": 11,
+    "n_blocks_matched": 11,
+    "n_blocks_plan_differs": 0,
+    "plan_differs": [],
+    "n_unserved_rerun": 15,
+    "reasons": {
+      "no_cell": 0,
+      "no_frontage_edge": 0,
+      "vertex_rule": 15,
+      "other": 0
+    },
+    "frontage_fallback_rerun": 0,
+    "commits": [
+      "cc4d2ca"
+    ]
+  }
+}

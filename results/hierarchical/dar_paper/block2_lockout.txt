@@ -1,0 +1,26 @@
+dar_tandale block 2: 93 buildings, 1 locked anchors (--civic structures)
+  locked: Polygon amenity=place_of_worship, name=E.A.G.T Church, building=public; forbids 8 candidate edges
+  buildings needing access: 54; cut off from the street by the lockout: 23
+    building 0: 125 m2, 15.9 m from the nearest locked anchor
+    building 16: 93 m2, 31.3 m from the nearest locked anchor
+    building 18: 16 m2, 43.2 m from the nearest locked anchor
+    building 21: 96 m2, 45.4 m from the nearest locked anchor
+    building 22: 107 m2, 35.9 m from the nearest locked anchor
+    building 23: 91 m2, 15.5 m from the nearest locked anchor
+    building 24: 96 m2, 6.5 m from the nearest locked anchor
+    building 31: 143 m2, 43.1 m from the nearest locked anchor
+    building 43: 37 m2, 8.9 m from the nearest locked anchor
+    building 48: 119 m2, 25.3 m from the nearest locked anchor
+    building 49: 60 m2, 49.1 m from the nearest locked anchor
+    building 52: 118 m2, 34.4 m from the nearest locked anchor
+    building 56: 30 m2, 58.2 m from the nearest locked anchor
+    building 58: 95 m2, 22.2 m from the nearest locked anchor
+    building 59: 63 m2, 35.4 m from the nearest locked anchor
+    building 61: 124 m2, 5.6 m from the nearest locked anchor
+    building 69: 35 m2, 36.6 m from the nearest locked anchor
+    building 73: 67 m2, 24.2 m from the nearest locked anchor
+    building 75: 96 m2, 14.4 m from the nearest locked anchor
+    building 80: 57 m2, 51.2 m from the nearest locked anchor
+    building 82: 12 m2, 1.9 m from the nearest locked anchor
+    building 84: 32 m2, 48.5 m from the nearest locked anchor
+    building 91: 33 m2, 13.6 m from the nearest locked anchor

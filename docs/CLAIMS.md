@@ -62,3 +62,14 @@ Do not paraphrase these into weaker or unsupported forms.
 * **Academic Foundations:** Zheng et al. (*ACM SIGKDD 2023*); Brelsford et al. (*Science Advances 2018*, *EPB 2019*); Soman et al. (*IJGI 2020*); Bettencourt & Marchio (*Nature 2025*).
 * **Optimization & Evaluation Standards:** Accorsi, Lodi & Vigo (*Oper. Res. Lett. 2022*); Leitner, Ljubić & Sinnl (*INFORMS JOC*); HiGHS C++ Branch-and-Cut Solver.
 * **Statutory Civil Engineering Codes:** Indian National Building Code (NBC 2016 Part 4, Cl. 4.7.1.1); City of Cape Town Community Fire Safety By-law s.12; International Fire Code (IFC 503.2.1, 503.2.5).
+
+---
+
+## Search log
+Earlier rows (4–7 Oct 2026) were dropped in the 22 Nov rewrite (commit `dadbdfa`); see `git show dadbdfa^:docs/CLAIMS.md`.
+
+| Date | Who | Query / source | Result |
+|---|---|---|---|
+| 2026-11-23 | Claude (for Akshar) | WebSearch "hierarchical two-tier road network informal settlement reblocking vehicular spine pedestrian paths" | Only Brelsford et al. 2017/2018, Open Reblock, Soman 2020, Hafner 2025: all single-tier access networks. No two-tier (vehicular spine + pedestrian spur) reblocking found. Not claimed as novel; needs a fuller search (Leitner/Ljubić hierarchical network design) before any "to our knowledge". |
+| 2026-11-23 | Claude (for Akshar) | WebSearch "road alignment MILP fractional building area loss demolition right-of-way partial taking" | ScienceDirect S0950061822038351 (railway alignment in dense urban areas): MILP with demolition area inside the right-of-way in the objective. So area-weighted demolition inside a MILP is NOT new in general; only claim D (tiers, in reblocking) stands. Do not say "prior literature assumed binary any-touch". |
+| 2026-11-23 | Claude (for Akshar) | WebSearch "Steiner tree turn penalty linearization MILP" | Turn costs are standard in routing (line-graph models; covering tours with turn costs, arXiv cs/0309014, 1808.04417). The x1 + x2 − 1 product linearization is textbook. Describe, never claim. |

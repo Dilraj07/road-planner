@@ -1,0 +1,13 @@
+hierarchical eval shard 1/2: 12 blocks, graph medial, commit cc4d2ca
+AK_COLONY_HOSAKEREHALLI 81.0: k3 spine 73 + spur 214 m vs flat 302 m, OPTIMAL/Optimal, 1s
+ASHOK_NAGAR 89.0: k3 spine 41 + spur 127 m vs flat 183 m, OPTIMAL/Optimal, 2s
+BESTHAR_BEEDI 45.0: k3 spine 72 + spur 320 m vs flat 394 m, OPTIMAL/Optimal, 2s
+CHINNAPPA_HUTS 17.0: k6 spine 1065 + spur 152 m vs flat 1213 m, OPTIMAL/Optimal, 50s
+DR_AMBEDKAR_NAGAR 115.0: k4 spine 210 + spur 281 m vs flat 497 m, OPTIMAL/Optimal, 6s
+INDIRA_HARIJAN_SEVA_SANGA 9.0: k4 spine 571 + spur 239 m vs flat 819 m, OPTIMAL/Optimal, 18s
+KS_GARDEN 41.0: k7 spine 1660 + spur 565 m vs flat 2265 m, OPTIMAL/Optimal, 204s
+REESHILDAR_COLONY 36.0: k3 spine 241 + spur 87 m vs flat 321 m, OPTIMAL/Optimal, 2s
+SHIVANAPALYA_VADDARAPALYA 56.0: k4 spine 578 + spur 122 m vs flat 687 m, OPTIMAL/Optimal, 6s
+SIDDHARTHA_NAGAR 16.0: k6 spine 1519 + spur 257 m vs flat 1778 m, OPTIMAL/Optimal, 96s
+SIDDHARTHA_NAGAR 18.0: k4 spine 309 + spur 204 m vs flat 498 m, OPTIMAL/Optimal, 5s
+VINOBHA_NAGAR 70.0: k7 spine 2298 + spur 717 m vs flat 3203 m, OPTIMAL/Optimal, 469s

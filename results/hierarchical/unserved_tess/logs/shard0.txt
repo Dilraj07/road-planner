@@ -1,0 +1,5 @@
+hierarchical eval shard 0/3: 4 blocks, graph tess, commit cc4d2ca
+AGRAHARA_LAYOUT 43.0: k4 spine 215 + spur 211 m vs flat 448 m, OPTIMAL/Optimal, 62s
+BESTHAR_BEEDI 45.0: k3 spine 98 + spur 220 m vs flat 308 m, OPTIMAL/Optimal, 15s
+REESHILDAR_COLONY 36.0: k3 spine 200 + spur 144 m vs flat 316 m, OPTIMAL/Optimal, 78s
+TR_SHAMANNA 79.0: k4 spine 119 + spur 191 m vs flat 356 m, OPTIMAL/Optimal, 116s

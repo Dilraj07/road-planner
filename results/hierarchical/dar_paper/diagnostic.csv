@@ -1,0 +1,9 @@
+block_id,all,structures,none,n_locked_structures
+0.0,infeasible,"feasible, gap 92.7 %","feasible, gap 93.0 %",9
+1.0,infeasible,optimal,"feasible, gap 0.2 %",0
+2.0,infeasible,infeasible,optimal,1
+7.0,infeasible,"feasible, gap 87.7 %","feasible, gap 87.9 %",4
+12.0,optimal,optimal,optimal,1
+16.0,optimal,optimal,optimal,0
+21.0,infeasible,optimal,optimal,1
+22.0,optimal,optimal,optimal,0
