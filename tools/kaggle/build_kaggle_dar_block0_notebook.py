@@ -87,10 +87,12 @@ for mode in MODES:
     peak_gb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024 ** 2
     print(f"{mode}: {round(time.time() - t)} s, peak memory so far {peak_gb:.1f} GB")
     print(r.stdout[-1500:], r.stderr[-1500:])
-    if os.path.exists(out) and os.path.getsize(out) > 0:
-        d = pd.read_csv(out)
+    for f in glob.glob(out[:-4] + "*.csv"):           # the script appends the shard (_s0of8) to the name
+        if os.path.getsize(f) == 0:
+            continue
+        d = pd.read_csv(f)
         d["commit"] = d["commit"].astype(str).str.replace("no-git", COMMIT)
-        d.to_csv(out, index=False)
+        d.to_csv(f, index=False)
         print(d[["block_id", "n_buildings", "status", "spine_m", "spur_m", "flat_m", "flat_status", "stage1_gap",
                  "flat_gap", "severe", "flat_severe", "note"]].to_string())
 """

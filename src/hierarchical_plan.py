@@ -250,7 +250,7 @@ def solve_hierarchical_reblocking(
     if rule not in ("vertex", "frontage"):
         raise ValueError(f"terminal_rule must be 'vertex' or 'frontage', not {rule!r}")
     need_k1, need_k2 = np.flatnonzero(depth0 > 1), np.flatnonzero(depth0 > 2)
-    n_fallback = 0
+    n_fallback, lacking = 0, []
     if corridor_graph is None:
         G, terms_k1 = build_graph(bld, tess, block_poly, max_k=1)
         _, terms_k2 = build_graph(bld, tess, block_poly, max_k=2)
@@ -309,8 +309,11 @@ def solve_hierarchical_reblocking(
     d_spine = access_depth(tess, [block_poly.exterior] + spine_lines, zones=zs)
     d_all = access_depth(tess, [block_poly.exterior] + spine_lines + spur_lines, zones=(zs or []) + (zp or []))
     fin = lambda d: d[np.isfinite(d)]
+    unserved = unserved_reasons(tess, d_all, lacking, rule)
     out = dict(
         spine_edges=spine, spur_edges=spur, edges=edges, spine_lines=spine_lines, spur_lines=spur_lines,
+        row_spine=[veh["buffers"][k] for k in spine], row_spur=[ped["buffers"][k] for k in spur],
+        unserved_k1=unserved, n_unserved_k1=len(unserved),
         total_vehicular_length_m=float(sum(veh["lengths"][k] for k in spine)),
         total_pedestrian_length_m=float(sum(ped["lengths"][k] for k in spur)),
         destroyed_area_m2=float(sum(veh["building_area"][b] * a for b, a in loss.items())),
@@ -346,6 +349,28 @@ def solve_hierarchical_reblocking(
                    flat_damage_tiers=tier_counts(floss, veh["building_area"]),
                    flat_objective=sf["objective"], flat_n_detached=sf["n_detached"],
                    flat_solve_s=time.time() - t0)
+    return out
+
+
+UNSERVED_REASONS = ("no_cell", "no_frontage_edge", "vertex_rule", "other")
+
+
+def unserved_reasons(tess, depth, lacking, rule) -> dict:
+    """{building index: reason} for every building whose parcel is not at layer 1 after the plan (depth != 1):
+    'no_cell': its tessellation cell is empty (nothing to front onto);
+    'no_frontage_edge': no candidate edge runs along >= 1 m of its parcel boundary, so the plan could only reach a
+      vertex near its walls (the frontage rule's nearest-vertex fallback, n_frontage_fallback);
+    'vertex_rule': reached at a cell vertex under the corner-touch rule (terminal_rule 'vertex'), which does not
+      require frontage;
+    'other': anything else (should not happen; reported, never hidden)."""
+    cells = tess.geometry.values
+    lacking = {int(i) for i in lacking}
+    out = {}
+    for i in np.flatnonzero(np.asarray(depth) != 1):
+        i = int(i)
+        g = cells[i]
+        out[i] = ("no_cell" if g is None or g.is_empty else "no_frontage_edge" if i in lacking
+                  else "vertex_rule" if rule == "vertex" else "other")
     return out
 
 
