@@ -109,7 +109,7 @@ $$\text{Tier}(B_i, e) = \begin{cases}
 \end{cases}$$
 
 ### C. Exact Bi-Objective Group Steiner Optimization
-Given candidate graph $G = (V, E)$, external street roots $S \subset V$, and terminal frontage groups $T_i \subset V$ for each landlocked dwelling $B_i$, the HiGHS MILP solves:
+Given candidate graph $G = (V, E)$, external street roots $S \subset V$, and terminal frontage groups $T_i \subset V$ for each landlocked dwelling $B_i$, the MILP below is solved by branch-and-cut in HiGHS [13]; the length-versus-displacement front is traced with the $\varepsilon$-constraint method used for bi-objective Steiner problems by Leitner, Ljubić and Sinnl [14]:
 $$\min_{y, z} \quad \sum_{e \in E} l_e y_e + \lambda \sum_{i=1}^N \sum_{k=1}^4 c_k z_{i, k} + \sum_{v \in V} \sum_{(e_1, e_2) \in \text{Turns}(v)} P(\theta) y_{e_1} y_{e_2}$$
 Subject to:
 1. **Connectivity to External Streets:** Bidirected commodity flow constraints ensuring every terminal group $T_i$ is reached from root $S$.
@@ -189,3 +189,5 @@ This paper resolves the long-standing physical and mathematical gaps in computat
 [10] Bureau of Indian Standards, *National Building Code of India 2016 (NBC 2016) Part 4: Fire and Life Safety*, New Delhi, 2016.  
 [11] City of Cape Town, *Community Fire Safety By-law*, Provincial Gazette 5832, Section 12, Cape Town, 2002.  
 [12] International Code Council, *International Fire Code 2021 (IFC 2021) Section 503: Fire Apparatus Access Roads*, 2021.  
+[13] Q. Huangfu and J. A. J. Hall, "Parallelizing the dual revised simplex method," *Mathematical Programming Computation*, vol. 10, no. 1, pp. 119–142, 2018. DOI: 10.1007/s12532-017-0130-5.  
+[14] M. Leitner, I. Ljubić, and M. Sinnl, "A computational study of exact approaches for the bi-objective prize-collecting Steiner tree problem," *INFORMS Journal on Computing*, vol. 27, no. 1, pp. 118–134, 2015. DOI: 10.1287/ijoc.2014.0614.  
