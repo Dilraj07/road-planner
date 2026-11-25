@@ -1,19 +1,22 @@
 {
   "sources": [
-    "results\\hierarchical\\dar_tandale_medial_structures\\hier_blocks.csv"
+    "results\\hierarchical\\dar_tandale_medial_structures\\hier_blocks.csv",
+    "results\\hierarchical\\dar_tandale_medial_structures\\hier_blocks_kaggle_block0.csv"
   ],
   "commits": [
+    "6c69317",
     "d53e1f5"
   ],
   "graphs": [
     "medial"
   ],
   "n_rows": 8,
-  "n_not_matched_or_error": 1,
+  "n_not_matched_or_error": 0,
   "n_matched_under_other_id": 0,
-  "n_not_proven_optimal": 2,
+  "n_not_proven_optimal": 3,
   "n_blocks_optimal": 5,
   "not_proven_optimal": [
+    "dar_tandale 0 (k10): stage1 Time limit reached, flat Time limit reached gap 0.917, limit 1800s",
     "dar_tandale 2 (k3): stage1 Infeasible, flat Infeasible gap nan, limit 1800s",
     "dar_tandale 7 (k8): stage1 Time limit reached, flat Time limit reached gap 0.836, limit 1800s"
   ],
@@ -22,11 +25,11 @@
   ],
   "solved_blocks_by_k": {
     "3": 4,
-    "4": 2,
-    "5": 1
+    "5": 2,
+    "4": 2
   },
   "detached_edges_pooled": 0,
-  "detached_edges_all_rows": 14,
+  "detached_edges_all_rows": 106,
   "n_k_differs_from_r3": 0,
   "n_blocks_spine_nonempty": 5,
   "share_k1_all_blocks_is_1": false,

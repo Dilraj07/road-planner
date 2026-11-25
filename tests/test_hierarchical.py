@@ -134,3 +134,42 @@ def test_medial_plan_loss_is_the_union_of_its_polyline_right_of_ways(medial_bloc
     lost = sum(shapely.intersection(g, row).area for g in bld.geometry)
     assert r["destroyed_area_m2"] == pytest.approx(lost, rel=1e-6, abs=1e-3)
     assert r["total_vehicular_length_m"] == pytest.approx(sum(ln.length for ln in r["spine_lines"]), rel=1e-6)
+
+
+# ---- unserved reasons (Dilraj's review, 24 Nov 2026) and civic impacts of a plan ----
+def test_unserved_reasons_classifies_every_non_k1_parcel():
+    import geopandas as gpd
+    from hierarchical_plan import unserved_reasons
+
+    cells = [shapely.box(0, 0, 1, 1), shapely.box(1, 0, 2, 1), shapely.Polygon(), shapely.box(3, 0, 4, 1)]
+    tess = gpd.GeoDataFrame(geometry=cells)
+    depth = np.array([1, 2, np.inf, 2])
+    assert unserved_reasons(tess, depth, lacking=[1], rule="frontage") == {1: "no_frontage_edge", 2: "no_cell",
+                                                                          3: "other"}
+    assert unserved_reasons(tess, depth, lacking=[], rule="vertex")[3] == "vertex_rule"
+
+
+def test_solver_reports_unserved_and_row_polygons():
+    bld, poly = synth_block(36, seed=5, pitch=7.0)
+    r = solve_hierarchical_reblocking(poly, bld, time_limit=60)
+    assert r["n_unserved_k1"] == round(len(bld) * (1 - r["share_k1"]))
+    assert set(r["unserved_k1"].values()) <= {"no_cell", "no_frontage_edge", "vertex_rule", "other"}
+    assert len(r["row_spine"]) == len(r["spine_edges"]) and len(r["row_spur"]) == len(r["spur_edges"])
+
+
+def test_civic_impacts_counts_culverts_taps_and_toilets():
+    import geopandas as gpd
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+    from hierarchical_eval import civic_impacts, select_civic
+
+    civic = gpd.GeoDataFrame({
+        "amenity": [None, None, "drinking_water", "toilets", "school", "drinking_water"],
+        "waterway": ["drain", "ditch", None, None, None, None],
+    }, geometry=[shapely.LineString([(2, -5), (2, 5)]),            # crosses the road once
+                 shapely.LineString([(-5, 0.5), (15, 0.5)]),       # runs inside the road: one long piece
+                 shapely.Point(5, 0), shapely.Point(8, 0.2), shapely.Point(30, 30), shapely.Point(6, 9)])
+    road = [shapely.box(0, -2, 10, 2)]
+    got = civic_impacts(civic, road, select_civic(civic, "structures"))
+    assert got == dict(culvert_sites=1, drains_crossed=2, taps_in_row=1, toilets_in_row=1, locked_in_row=0)
+    assert civic_impacts(civic, [], None)["culvert_sites"] == 0
+    assert civic_impacts(civic, [shapely.box(29, 29, 31, 31)], select_civic(civic, "structures"))["locked_in_row"] == 1

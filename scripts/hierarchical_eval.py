@@ -18,7 +18,12 @@ stratified by block k (3 / 4 / >= 5), --sample 0 takes every block. Blocks with 
 Blocks (--site): street blocks polygonised from the site's drive network inside its bbox (blocks cut by the bbox
 are skipped), its OSM buildings, existing alleys (alley discount on the medial graph) and civic anchors (never
 cut; --civic all | structures | none, select_civic); k from the tessellation (reblock_core.parcel_depth). A block
-whose terminals the lockout cuts off is reported INFEASIBLE, never patched.
+whose terminals the lockout cuts off is reported INFEASIBLE, never patched. Each row also counts what the plan's
+right-of-way (spine at 4 m + spurs at 1.5 m) does to the site's movable features (civic_impacts): culvert sites
+(separate places where it crosses a mapped drain, ditch or stream), taps to relocate (amenity=drinking_water) and
+public toilets / pit latrines under it (amenity=toilets, reported apart from taps), plus locked anchors (must be 0).
+Unserved buildings (parcel not at layer 1 after the plan) are split by reason: hierarchical_plan.unserved_reasons.
+--blocks restricts a run to listed blocks (e.g. "1,12" for a site, "SLUM:block" for Bengaluru).
 
 Candidate roads (--graph): 'tess' = the tessellation-boundary graph of R3 (terminal = cell vertex nearest the
 centroid); 'medial' = Dilraj's medial-axis gap graph (src/medial_graph.py; terminal = an edge along >= 1 m of the
@@ -63,7 +68,8 @@ COLUMNS = [
     "status", "stage1_status", "stage1_gap", "stage2_status", "stage2_gap", "flat_status", "flat_gap",
     "stage1_s", "stage2_s", "flat_s", "detached_edges", "graph", "terminal_rule", "n_candidate_edges",
     "civic_mode", "n_civic", "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn",
-    "tau_demo",
+    "tau_demo", "n_unserved_k1", "unserved_no_cell", "unserved_no_frontage_edge", "unserved_vertex_rule",
+    "unserved_other", "culvert_sites", "drains_crossed", "taps_in_row", "toilets_in_row", "locked_in_row",
     "time_limit_s", "commit", "note",
 ]
 
@@ -146,6 +152,30 @@ def select_civic(civic, mode: str):
     return keep if len(keep) else None
 
 
+def civic_impacts(civic, row_polys, locked=None) -> dict:
+    """What a plan's right-of-way (row_polys) does to a site's civic layer (all anchors, before select_civic):
+    culvert_sites = connected pieces of right-of-way overlap with waterway lines/areas (one culvert or bridge each),
+    drains_crossed = waterway features touched, taps_in_row = amenity=drinking_water features inside it (to relocate),
+    toilets_in_row = amenity=toilets (public toilets / pit latrines: a sanitation issue, not a simple move),
+    locked_in_row = locked anchors (select_civic) touched, which the lockout makes impossible (sanity check)."""
+    keys = ("culvert_sites", "drains_crossed", "taps_in_row", "toilets_in_row", "locked_in_row")
+    row_polys = [g for g in (row_polys or []) if g is not None and not g.is_empty]
+    if civic is None or civic.empty or not row_polys:
+        return dict.fromkeys(keys, 0)
+    row = shapely.union_all(row_polys)
+    hit = civic[civic.intersects(row)]
+    col = lambda c: hit[c] if c in hit else pd.Series(None, index=hit.index, dtype=object)
+    water = hit[col("waterway").notna()]
+    pieces = shapely.intersection(shapely.union_all(list(water.geometry)), row) if len(water) else None
+    n_pieces = 0 if pieces is None or pieces.is_empty else len(shapely.get_parts(shapely.buffer(pieces, 0.5)))
+    lk = 0
+    if locked is not None and not locked.empty:
+        lk = int(locked.intersects(row).sum())
+    return dict(culvert_sites=n_pieces, drains_crossed=len(water),
+                taps_in_row=int((col("amenity") == "drinking_water").sum()),
+                toilets_in_row=int((col("amenity") == "toilets").sum()), locked_in_row=lk)
+
+
 def site_targets(site, blocks, bld, max_inaccessible: int) -> pd.DataFrame:
     """The site's k >= 3 blocks with at most max_inaccessible landlocked buildings (blocks cut by the bbox skipped)."""
     rows = []
@@ -202,6 +232,7 @@ def run(a):
     site = None
     if a.site:
         site = load_clean_site(a.site)
+        civic_full = site[3]
         site = site[:3] + (select_civic(site[3], a.civic),)
         targets = site_targets(a.site, site[0], site[1], a.max_inaccessible)
     else:
@@ -213,6 +244,10 @@ def run(a):
         bad = prev_all[prev_all.status.notna() & ~is_pooled(prev_all)]
         keys = set(zip(bad.slum_name.astype(str), bad.block_id.astype(float)))
         targets = targets[[(str(n), float(b)) in keys for n, b in zip(targets.slum_name, targets.block_id)]]
+    if a.blocks:
+        want = {x.strip() for x in a.blocks.split(",") if x.strip()}
+        keyf = (lambda n, b: f"{float(b):g}") if a.site else (lambda n, b: f"{n}:{float(b):g}")
+        targets = targets[[keyf(n, b) in want for n, b in zip(targets.slum_name, targets.block_id)]]
     targets = targets.iloc[si::sn]
     slums = None if a.site else gpd.read_file(a.slums).set_index("Slum_Name")
     commit = commit_id()
@@ -257,6 +292,7 @@ def run(a):
             b = bld[bld.block_id == bid].reset_index(drop=True)
             if site is not None:
                 alleys, civic_g = _clip(alleys_all, poly), _clip(civic_all, poly)
+                civic_block = _clip(civic_full, poly)
                 civic = None if civic_g is None else list(civic_g.geometry)
                 base["n_civic"] = 0 if civic is None else len(civic)
             G = None
@@ -269,6 +305,11 @@ def run(a):
                                               lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, civic=civic,
                                               time_limit=a.time_limit, threads=a.threads, compare_flat=True)
             tiers, ftiers = r["damage_tiers"], r["flat_damage_tiers"]
+            why = list(r["unserved_k1"].values())
+            extra = {"n_unserved_k1": r["n_unserved_k1"],
+                     **{f"unserved_{k}": why.count(k) for k in ("no_cell", "no_frontage_edge", "vertex_rule", "other")}}
+            if site is not None and r["status"] in ("OPTIMAL", "FEASIBLE"):
+                extra.update(civic_impacts(civic_block, r["row_spine"] + r["row_spur"], civic_g))
             w.writerow({**base, "n_buildings": r["n_buildings"], "block_k": r["block_k"],
                         "n_terminals_k2": r["n_terminals_k2"], "n_terminals_k1": r["n_terminals_k1"],
                         "spine_m": round(r["total_vehicular_length_m"], 2),
@@ -286,7 +327,7 @@ def run(a):
                         "flat_status": r["flat_status"], "flat_gap": r["flat_gap"],
                         "stage1_s": round(r["stage1"]["solve_s"], 2), "stage2_s": round(r["stage2"]["solve_s"], 2),
                         "flat_s": round(r["flat_solve_s"], 2), "terminal_rule": r["terminal_rule"],
-                        "n_candidate_edges": r["n_candidate_edges"],
+                        "n_candidate_edges": r["n_candidate_edges"], **extra,
                         "detached_edges": r["stage1"]["n_detached"] + r["stage2"]["n_detached"] + r["flat_n_detached"]})
             print(f"{row.slum_name} {row.block_id}: k{r['block_k']} spine {r['total_vehicular_length_m']:.0f} + spur "
                   f"{r['total_pedestrian_length_m']:.0f} m vs flat {r['flat_vehicular_length_m']:.0f} m, "
@@ -398,6 +439,7 @@ def main():
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--out", default=str(OUT_DIR / "hier_blocks.csv"))
     ap.add_argument("--summarise", action="store_true")
+    ap.add_argument("--blocks", default=None, help='only these blocks: "1,12" (--site) or "SLUM:block,..."')
     ap.add_argument("--retry", action="store_true", help="re-solve only blocks not proven optimal in earlier CSVs")
     ap.add_argument("--prefetch", action="store_true", help="download every sampled slum's data, then exit")
     a = ap.parse_args()

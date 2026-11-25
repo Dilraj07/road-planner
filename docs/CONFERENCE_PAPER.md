@@ -108,13 +108,24 @@ $$\text{Tier}(B_i, e) = \begin{cases}
 \text{severe\_demolition} & \text{if } \frac{\text{Area}(B_i \cap \text{Buf}(e))}{\text{Area}(B_i)} \ge 0.50 \text{ or Remaining Area} < 12\,\text{m}^2
 \end{cases}$$
 
-### C. Exact Bi-Objective Group Steiner Optimization
-Given candidate graph $G = (V, E)$, external street roots $S \subset V$, and terminal frontage groups $T_i \subset V$ for each landlocked dwelling $B_i$, the HiGHS MILP solves:
-$$\min_{y, z} \quad \sum_{e \in E} l_e y_e + \lambda \sum_{i=1}^N \sum_{k=1}^4 c_k z_{i, k} + \sum_{v \in V} \sum_{(e_1, e_2) \in \text{Turns}(v)} P(\theta) y_{e_1} y_{e_2}$$
-Subject to:
-1. **Connectivity to External Streets:** Bidirected commodity flow constraints ensuring every terminal group $T_i$ is reached from root $S$.
-2. **Displacement Linking:** $z_{i, k} \ge y_e$ for all $e$ overlapping building $B_i$ in tier $k$.
-3. **Turn Penalties:** $P(\theta) = P_{\text{turn}} \cdot (1 - \cos\theta)$ for junction deflection angles $\theta > 60^\circ$, penalizing sharp hairpins.
+### C. Exact Group Steiner Optimization
+Given candidate graph $G = (V, E)$ with edge lengths $l_e$, the existing street contracted into a single root $r$, and for each landlocked dwelling $B_i$ a terminal group $T_i \subset V$ (the vertices at which a road gives its parcel frontage), the solver chooses edges $y_e \in \{0, 1\}$ so that every group is connected to $r$. All variants below are mixed-integer linear programs solved by branch-and-cut in HiGHS [13] (`src/exact_steiner.py`).
+
+1. **Connectivity (bidirected multi-commodity flow).** Each edge $e = \{u, v\}$ gets two arc variables with $a_{uv} + a_{vu} \le y_e$; commodity $g$ carries one unit from $r$ to any vertex of $T_g$, with $f^g_{uv} \le a_{uv}$. Its LP relaxation matches the directed-cut bound. The undirected variant ($f^g_{uv} + f^g_{vu} \le y_e$) still had 14–16 % optimality gaps after 10 h on the two hardest benchmark windows; the bidirected form proves both optimal within 15 minutes on a laptop.
+
+2. **Displacement as structures in the right-of-way (Version 1).**
+$$\min \sum_{e \in E} l_e y_e + \lambda \sum_i h_i, \qquad h_i \ge y_e \;\; \text{for every edge } e \text{ whose } w\text{-metre right-of-way touches } B_i.$$
+The benchmark of Section IV.C uses the shortest network ($\lambda = 0$). The citywide front of Section V comes from a $\lambda$ sweep with a fast Steiner heuristic; on a stratified sample of 160 Bengaluru blocks it was checked against exact optima traced with the $\varepsilon$-constraint method used for bi-objective Steiner problems by Leitner, Ljubić and Sinnl [14]: all 503 front points were proven optimal, and the median heuristic gap is 0.07 %.
+
+3. **Displacement as floor area lost (Version 2)**, used by the two-tier planner:
+$$\min \sum_{e \in E} \eta_e l_e y_e + \lambda_{\text{area}} \sum_i A_i z_i + \lambda_{\text{demo}} \sum_i d_i + \beta_{\text{turn}} \sum_{(e_1, e_2)} p_{e_1 e_2} t_{e_1 e_2}$$
+   * **Exact floor-area loss.** Each building is cut into the faces ("atoms") $a$ of the arrangement of the right-of-ways that overlap it, with area share $s_a$; $u_a \ge y_e$ for every edge whose right-of-way covers $a$, and $z_i \ge \sum_a s_a u_a$. Thus $z_i$ is exactly the share of $B_i$ inside the union of the chosen right-of-ways; a per-edge maximum would undercount it and a per-edge sum would overcount it.
+   * **Severe demolition.** $d_i \in \{0, 1\}$ with $d_i \ge (z_i - \tau_i)/M_i$, where $\tau_i = \max(0, \min(0.50, 1 - 12/A_i))$ and $M_i = \max(1, \sum_e \alpha_{i,e}) - \tau_i$: at least 50 % of the footprint lost or less than $12\,\text{m}^2$ left, the top tier of Section III.B.
+   * **Turn penalty.** For two edges meeting at a vertex with deflection angle $\theta$, $p_{e_1 e_2} = \max(0, (\theta - 45^\circ)/45^\circ)$ and $t_{e_1 e_2} \ge y_{e_1} + y_{e_2} - 1$, $0 \le t_{e_1 e_2} \le 1$. Since $z$, $u$ and $t$ are continuous, the only binaries are the edges $y$ and the severity flags $d$.
+   * **Existing alleys and civic lockout.** $\eta_e = 0.5$ on mapped alleys and 1 otherwise; $y_e = 0$ for every edge whose right-of-way touches a locked civic anchor (schools, clinics, places of worship, community centres).
+   * Defaults: $\lambda_{\text{area}} = 5$, $\lambda_{\text{demo}} = 50$, $\beta_{\text{turn}} = 8$.
+
+4. **Two-tier plan** (`src/hierarchical_plan.py`). Stage 1 builds a $4\,\text{m}$ vehicular spine until every parcel is at depth $k \le 2$ (Bettencourt & Marchio [7]). Stage 2 treats the spine as existing road and adds $1.5\,\text{m}$ pedestrian spurs until every parcel has at least $1\,\text{m}$ of its tessellation boundary on a right-of-way ($k = 1$).
 
 ### D. Collision-Aware Elastic Band (EB) Corridor Smoothing
 For each maximal degree-2 corridor polyline extracted from optimal tree $T^*$, waypoints $\{p_1, \dots, p_M\}$ are resampled at $\Delta s = 1.5\,\text{m}$ with pinned endpoints. The optimizer iteratively updates interior points:
@@ -189,3 +200,5 @@ This paper resolves the long-standing physical and mathematical gaps in computat
 [10] Bureau of Indian Standards, *National Building Code of India 2016 (NBC 2016) Part 4: Fire and Life Safety*, New Delhi, 2016.  
 [11] City of Cape Town, *Community Fire Safety By-law*, Provincial Gazette 5832, Section 12, Cape Town, 2002.  
 [12] International Code Council, *International Fire Code 2021 (IFC 2021) Section 503: Fire Apparatus Access Roads*, 2021.  
+[13] Q. Huangfu and J. A. J. Hall, "Parallelizing the dual revised simplex method," *Mathematical Programming Computation*, vol. 10, no. 1, pp. 119–142, 2018. DOI: 10.1007/s12532-017-0130-5.  
+[14] M. Leitner, I. Ljubić, and M. Sinnl, "A computational study of exact approaches for the bi-objective prize-collecting Steiner tree problem," *INFORMS Journal on Computing*, vol. 27, no. 1, pp. 118–134, 2015. DOI: 10.1287/ijoc.2014.0614.  

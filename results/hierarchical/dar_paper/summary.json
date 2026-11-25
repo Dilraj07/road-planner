@@ -1,0 +1,48 @@
+{
+  "site": "dar_tandale",
+  "graph": "medial",
+  "main_civic_mode": "structures",
+  "n_blocks": 8,
+  "outcomes": {
+    "optimal": 5,
+    "feasible, gap 92.7 %": 1,
+    "infeasible": 1,
+    "feasible, gap 87.7 %": 1
+  },
+  "optimal_blocks": [
+    1,
+    12,
+    16,
+    21,
+    22
+  ],
+  "pooled_optimal": {
+    "spine_m": 1587.9,
+    "spur_m": 1528.6,
+    "flat_m": 3182.9,
+    "lost_m2": 1227.8,
+    "flat_lost_m2": 2041.4,
+    "severe": 32,
+    "flat_severe": 44,
+    "culvert_sites": 11,
+    "drains_crossed": 9,
+    "taps_in_row": 0,
+    "toilets_in_row": 0,
+    "locked_in_row": 0
+  },
+  "diagnostic_optimal_counts": {
+    "all": 3,
+    "structures": 5,
+    "none": 5
+  },
+  "diagnostic_infeasible_counts": {
+    "all": 5,
+    "structures": 1,
+    "none": 0
+  },
+  "commits": [
+    "6c69317",
+    "cc4d2ca",
+    "d53e1f5"
+  ]
+}
