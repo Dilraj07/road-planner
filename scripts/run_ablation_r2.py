@@ -349,6 +349,7 @@ def run_block_models(
 
 def build_summary(df: pd.DataFrame, manifest_count: int | None, cohort_counts: dict[str, int], config: dict) -> dict:
     """Aggregate auditable ablation summary JSON with shared-bound Pareto metrics."""
+    df = df.drop_duplicates(subset=["slum_name", "block_id", "model_id"], keep="last")
     primary = df[df.cohort == "primary_160"] if "cohort" in df else df
     fronts = []
     for mid in MODELS:
