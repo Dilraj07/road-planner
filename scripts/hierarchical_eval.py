@@ -350,7 +350,10 @@ def load_rows(out):
     files = result_files(out)
     if not files:
         return pd.DataFrame(columns=COLUMNS)
-    d = pd.concat([pd.read_csv(f) for f in files if f.stat().st_size], ignore_index=True)
+    dfs = [df.dropna(axis=1, how="all") for f in files if f.stat().st_size for df in [pd.read_csv(f)] if not df.empty]
+    if not dfs:
+        return pd.DataFrame(columns=COLUMNS)
+    d = pd.concat(dfs, ignore_index=True).reindex(columns=COLUMNS)
     d["_solved"] = d.status.notna().astype(int)
     d["_tl"] = pd.to_numeric(d.time_limit_s, errors="coerce").fillna(0)
     d = d.reset_index().sort_values(["_solved", "_tl", "index"], kind="stable")

@@ -176,7 +176,18 @@ On identical benchmark settlement windows (CapeTown1, CapeTown2, India), exact G
 
 ## V. Citywide Analysis & Site Eligibility Filtering
 
-Applying Arya's **4-Rule Physical Feasibility Gate** across 509 BBMP slums in Bengaluru filtered out 38 unneeded/formal blocks, isolating verified high-deficit informal settlements (e.g., Priyanka Nagar, Vinobha Nagar). Across verified informal fabric:
+Applying the **4-Rule Physical Feasibility Gate** (`src/site_eligibility.py`) across 509 BBMP slums in Bengaluru (`results/audit/bengaluru_eligibility_funnel.csv`) filtered out 418 blocks that are already serviced, shallow, unsegmented, or vacant/formal, isolating **91 verified high-deficit informal settlements** ($17.9\%$), including **21 hero blocks** ($k_{\max} \ge 4$, e.g., Someshwar Nagar, KS Garden, Vinobha Nagar).
+
+| Funnel Stage | Criterion | Excluded | Share | Remaining |
+| :--- | :--- | ---: | ---: | ---: |
+| Evaluated BBMP Slums | Full Bengaluru inventory | — | — | 509 |
+| Rule 1: Already Serviced | `inaccessible_share` $< 0.15$ | 44 | $8.6\%$ | 465 |
+| Rule 2: Low Depth | $k_{\max} < 3$ | 234 | $46.0\%$ | 231 |
+| Rule 3: Merged Footprints | `giant_blob_share` $> 0.30$ | 5 | $1.0\%$ | 226 |
+| Rule 4: Vacant or Formal | `internal_lane_m_per_ha` $> 250$ or `built_ratio` $< 0.15$ | 135 | $26.5\%$ | **91** |
+| **Hero Blocks** | Eligible & $k_{\max} \ge 4$ | — | $4.1\%$ | **21** |
+
+Across verified informal fabric:
 * **Pareto Knee ($\lambda = 10$):** Spares **1,698 structures** from the right-of-way for merely $+3.44\%$ additional road length, achieving a marginal cost of avoidance of **$4.19\,\text{m}$ of road per structure spared**.
 * **Width Standard Elasticity:** Requiring rigid $6.0\,\text{m}$ carriageways (Indian NBC fire tender standard) increases severe structural demolitions by **$6.8\times$** compared to $4.0\,\text{m}$ corridors, without increasing 45 m emergency hose reach (which reaches $100\%$ saturation at $4.0\,\text{m}$).
 

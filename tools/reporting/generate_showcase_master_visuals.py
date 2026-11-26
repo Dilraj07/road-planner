@@ -362,7 +362,10 @@ def generate_enhanced_satellite_bengaluru():
     sat_extent = None
     try:
         sat_img, sat_extent = fetch_satellite_image(lon_min, lat_min, lon_max, lat_max, zoom=19)
-        sat_img_enhanced = ImageEnhance.Contrast(ImageEnhance.Brightness(sat_img).enhance(1.15)).enhance(1.20)
+        if sat_img.getbbox() is not None:
+            sat_img_enhanced = ImageEnhance.Contrast(ImageEnhance.Brightness(sat_img).enhance(1.15)).enhance(1.20)
+        else:
+            print("Satellite imagery returned empty tiles; rendering clean vector map.")
     except Exception as exc:
         print(f"Satellite imagery unavailable ({exc}); rendering clean vector map.")
 
