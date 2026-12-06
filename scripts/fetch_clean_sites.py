@@ -1,5 +1,5 @@
 """
-Programmatically download and curate Gold-Standard Ground-Truth Settlements
+Download and curate OpenStreetMap settlement snapshots
 (Dar es Salaam - Tandale, Nairobi - Kibera Kianda, Cape Town - Imizamo Yethu)
 using OSMnx, saving 4 distinct physical layers into clean GeoPackages (.gpkg):
   1. roads_drive.gpkg       (External vehicular street network)
@@ -68,6 +68,24 @@ def create_empty_layer(crs: str, geom_type: str = "Polygon") -> gpd.GeoDataFrame
     return gpd.GeoDataFrame({"name": []}, geometry=[], crs=crs)
 
 
+def mock_footprints(x0, y0):
+    return [shapely.box(x, y, x + 8, y + 8)
+            for x in range(int(x0) + 10, int(x0) + 120, 15)
+            for y in range(int(y0) + 10, int(y0) + 120, 15)]
+
+
+def is_mock_site(site_name, buildings):
+    """Recognize the deterministic fixture even in older unlabelled layers."""
+    info = CLEAN_SITES.get(site_name)
+    if info is None or buildings.crs is None:
+        return False
+    frame = gpd.GeoSeries([shapely.box(*info["bbox"])], crs=4326).to_crs(buildings.crs).iloc[0]
+    expected = mock_footprints(*frame.bounds[:2])
+    return len(buildings) == len(expected) and all(
+        left is not None and left.equals(right) for left, right in zip(buildings.geometry, expected)
+    )
+
+
 def fetch_site(site_key: str, site_info: dict, out_dir: pathlib.Path, mock: bool = False):
     """Fetch and export the 4 layers for a single site."""
     import osmnx as ox
@@ -77,6 +95,8 @@ def fetch_site(site_key: str, site_info: dict, out_dir: pathlib.Path, mock: bool
     ox.settings.log_console = False
 
     site_dir = out_dir / site_key
+    if mock and site_dir.resolve().is_relative_to(ROOT / "data" / "clean_sites"):
+        raise ValueError("Choose a mock output directory outside data/clean_sites")
     site_dir.mkdir(parents=True, exist_ok=True)
     bbox = site_info["bbox"]
     crs = site_info["crs"]
@@ -113,10 +133,7 @@ def fetch_site(site_key: str, site_info: dict, out_dir: pathlib.Path, mock: bool
         alleys.to_file(site_dir / "existing_alleys.gpkg", driver="GPKG")
 
         # Buildings
-        bldg_polys = []
-        for x in range(int(x0) + 10, int(x0) + 120, 15):
-            for y in range(int(y0) + 10, int(y0) + 120, 15):
-                bldg_polys.append(Polygon([(x, y), (x + 8, y), (x + 8, y + 8), (x, y + 8)]))
+        bldg_polys = mock_footprints(x0, y0)
         bldgs = gpd.GeoDataFrame({"building": ["yes"] * len(bldg_polys)}, geometry=bldg_polys, crs=crs)
         bldgs.to_file(site_dir / "buildings.gpkg", driver="GPKG")
 
@@ -187,15 +204,15 @@ def main():
     parser = argparse.ArgumentParser(description="Download gold-standard ground-truth settlement layers.")
     parser.add_argument("--site", choices=list(CLEAN_SITES.keys()) + ["all"], default="all",
                         help="Specific site to download (default: all)")
-    parser.add_argument("--out-dir", default=str(ROOT / "data" / "clean_sites"),
-                        help="Output directory for GeoPackages (default: data/clean_sites)")
+    parser.add_argument("--out-dir",
+                        help="GeoPackage directory (default: data/clean_sites, or data/mock_sites with --mock)")
     parser.add_argument("--mock", action="store_true",
                         help="Generate mock ground-truth layers without making remote Overpass network calls")
     args = parser.parse_args()
 
-    out_path = pathlib.Path(args.out_dir)
-    out_path.mkdir(parents=True, exist_ok=True)
-
+    out_path = pathlib.Path(args.out_dir) if args.out_dir else ROOT / "data" / (
+        "mock_sites" if args.mock else "clean_sites"
+    )
     sites_to_fetch = CLEAN_SITES if args.site == "all" else {args.site: CLEAN_SITES[args.site]}
 
     for key, info in sites_to_fetch.items():

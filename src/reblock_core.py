@@ -427,10 +427,11 @@ def emergency_reach_share(buildings: gpd.GeoDataFrame, roads, reach_m: float = 4
     net = shapely.unary_union([r for r in roads if r is not None and not r.is_empty])
     if net.is_empty:
         return 0.0
-    coords, owner = shapely.get_coordinates(buildings.geometry.exterior.values, return_index=True)
+    polygons, part_owner = shapely.get_parts(buildings.geometry.values, return_index=True)
+    coords, part = shapely.get_coordinates(shapely.get_exterior_ring(polygons), return_index=True)
     d = shapely.distance(shapely.points(coords), net)
     farthest = np.zeros(len(buildings))
-    np.maximum.at(farthest, owner, d)
+    np.maximum.at(farthest, part_owner[part], d)
     return float((farthest <= reach_m).mean())
 
 

@@ -123,7 +123,8 @@ def clean_buildings(gdf: gpd.GeoDataFrame, min_area: float = 2.0) -> gpd.GeoData
     g = g[g.geometry.geom_type == "Polygon"]
     g = g[g.geometry.area >= min_area]
     if len(g):
-        g = g[~pd.Series(shapely.to_wkb(g.geometry.values)).duplicated().values]
+        normalized = shapely.normalize(g.geometry.values)
+        g = g[~pd.Series(shapely.to_wkb(normalized)).duplicated().values]
     return g.reset_index(drop=True)
 
 
@@ -258,7 +259,8 @@ def load_streets(bbox, network_type: str = "drive", use_areas: bool = True) -> g
     to_undir = getattr(ox.convert, "to_undirected", None) or getattr(ox, "get_undirected", None) or (lambda g: g.to_undirected(as_view=False))
     to_gdfs = getattr(ox, "graph_to_gdfs", None) or getattr(ox.convert, "graph_to_gdfs")
     edges = to_gdfs(to_undir(G), nodes=False)
-    return edges[["highway", "geometry"]].reset_index(drop=True)
+    columns = ["highway", "bridge", "tunnel", "layer", "access", "geometry"]
+    return edges[[col for col in columns if col in edges]].reset_index(drop=True)
 
 
 def assign_buildings(buildings: gpd.GeoDataFrame, blocks: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -279,7 +281,8 @@ def assign_buildings(buildings: gpd.GeoDataFrame, blocks: gpd.GeoDataFrame) -> g
 
 
 # ---------------------------------------------------------------- one call
-def load_area(bbox, iso: str = "IND", network_type: str = "drive", sources=None, min_area: float = 2.0):
+def load_area(bbox, iso: str = "IND", network_type: str = "drive", sources=None, min_area: float = 2.0, *,
+              include_streets: bool = False):
     """(blocks, buildings) for bbox = (min_lon, min_lat, max_lon, max_lat), both in local UTM metres.
     buildings carries `block_id`; blocks carries `edge_block`, `area_m2`, `n_buildings`."""
     epsg = utm_epsg((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
@@ -289,4 +292,4 @@ def load_area(bbox, iso: str = "IND", network_type: str = "drive", sources=None,
     bld = clean_buildings(load_buildings(bbox, iso, sources).to_crs(epsg), min_area)
     bld = assign_buildings(bld, blocks)
     blocks["n_buildings"] = bld.groupby("block_id").size().reindex(blocks.index).fillna(0).astype(int)
-    return blocks, bld
+    return (blocks, bld, streets) if include_streets else (blocks, bld)

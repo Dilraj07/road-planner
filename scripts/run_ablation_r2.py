@@ -41,6 +41,7 @@ from exact_steiner import (  # noqa: E402
     v2_kwargs,
 )
 from geometry_audit import VEHICLE_PROFILES, make_flat_road_buffer  # noqa: E402
+from hierarchical_eval import mapped_street_lines  # noqa: E402
 from hierarchical_plan import solve_hierarchical_reblocking  # noqa: E402
 from medial_graph import build_medial_axis_gap_graph  # noqa: E402
 from metrics import (  # noqa: E402
@@ -54,7 +55,7 @@ from reblock_core import ROAD, build_graph, synth_block, tessellate  # noqa: E40
 DEFAULT_R2_FRONTS = ROOT / "results" / "r2" / "exact_fronts.csv"
 DEFAULT_MANIFEST = ROOT / "data" / "raw" / "bengaluru" / "r2_sample_blocks.csv"
 DEFAULT_SLUMS = ROOT / "data" / "raw" / "bengaluru" / "slum_boundaries.geojson"
-DEFAULT_OUT = ROOT / "results" / "r2" / "ablation_v2.csv"
+DEFAULT_OUT = ROOT / "results" / "r2" / "ablation_mapped_access.csv"
 
 MODELS = ("M1", "M2", "M3", "M4")
 
@@ -201,10 +202,10 @@ def run_block_models(
     beta_turn: float = 8.0,
     time_limit: float = 120.0,
     threads: int = 0,
+    existing_vehicular_lines=(),
 ) -> list[dict]:
     """Run M1, M2, M3, M4 on a single block and score each with `src/metrics.py`."""
     vehicle = _vehicle_for_width(vehicular_width_m)
-    existing_veh = [LineString(block_poly.exterior.coords)]
     tess = tessellate(bld, block_poly)
 
     if graph_type == "medial":
@@ -239,7 +240,7 @@ def run_block_models(
             model_id,
             bld,
             vehicular_graph=H,
-            existing_vehicular_lines=existing_veh,
+            existing_vehicular_lines=existing_vehicular_lines,
             vehicle=vehicle,
             vehicular_width_m=vehicular_width_m,
             pedestrian_width_m=0.0,
@@ -324,7 +325,7 @@ def run_block_models(
                 bld,
                 vehicular_graph=spine_graph,
                 pedestrian_lines=r4["spur_lines"],
-                existing_vehicular_lines=existing_veh,
+                existing_vehicular_lines=existing_vehicular_lines,
                 vehicle=vehicle,
                 vehicular_width_m=vehicular_width_m,
                 pedestrian_width_m=pedestrian_width_m,
@@ -413,11 +414,14 @@ def main():
 
     out_path = pathlib.Path(a.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    config_id = f"{a.graph}_{a.buffer_mode}_w{a.width:g}_ped{a.ped_width:g}"
+    source = "synthetic" if a.smoke_synthetic else "mapped_access"
+    config_id = f"{a.graph}_{a.buffer_mode}_w{a.width:g}_ped{a.ped_width:g}_{source}"
 
     done_blocks: set[tuple[str, str]] = set()
     if out_path.exists() and out_path.stat().st_size > 0:
-        prev = pd.read_csv(out_path, usecols=["slum_name", "block_id", "model_id"], dtype=str)
+        prev = pd.read_csv(out_path, usecols=["slum_name", "block_id", "model_id", "config_id"], dtype=str)
+        if set(prev.config_id.dropna()) - {config_id}:
+            ap.error(f"{out_path} contains results for a different configuration; choose a new --out")
         counts = prev.groupby(["slum_name", "block_id"])["model_id"].nunique()
         done_blocks = {k for k, cnt in counts.items() if cnt >= len(MODELS)}
 
@@ -450,6 +454,7 @@ def main():
             )
             block_rows = run_block_models(
                 poly, bld, base_meta,
+                existing_vehicular_lines=[LineString(poly.exterior.coords)],
                 graph_type=a.graph, buffer_mode=a.buffer_mode,
                 vehicular_width_m=a.width, pedestrian_width_m=a.ped_width,
                 lam_binary=a.lam_binary, lambda_area=a.lambda_area,
@@ -494,8 +499,9 @@ def main():
                     s = slums.loc[sname]
                     geom = s.geometry.iloc[0] if isinstance(s.geometry, gpd.GeoSeries) else s.geometry
                     x0, y0, x1, y1 = geom.bounds
-                    area_cache = {sname: load_area((x0 - 0.003, y0 - 0.003, x1 + 0.003, y1 + 0.003))}
-                blocks, bld = area_cache[sname]
+                    area_cache = {sname: load_area((x0 - 0.003, y0 - 0.003, x1 + 0.003, y1 + 0.003),
+                                                  include_streets=True)}
+                blocks, bld, streets = area_cache[sname]
                 matched_id, poly, b = find_matching_block(blocks, bld, row)
                 if poly is None or b is None or len(b) == 0:
                     for mid in MODELS:
@@ -504,6 +510,7 @@ def main():
                     continue
                 block_rows = run_block_models(
                     poly, b, base_meta,
+                    existing_vehicular_lines=mapped_street_lines(streets, poly),
                     graph_type=a.graph, buffer_mode=a.buffer_mode,
                     vehicular_width_m=a.width, pedestrian_width_m=a.ped_width,
                     lam_binary=a.lam_binary, lambda_area=a.lambda_area,

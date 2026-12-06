@@ -28,6 +28,7 @@ from geometry_audit import (
     extract_corridor_polylines,
     smooth_and_audit_plan,
 )
+from fetch_clean_sites import is_mock_site
 
 TIER_COLORS = {
     "none": "#2ca25f",              # Forest Green
@@ -156,6 +157,8 @@ def export_site_layers(
     # 4. Save Drivability & Spatial Scorecard JSON
     scorecard = {
         "site": site_name,
+        "input_origin": "synthetic_fixture" if is_mock_site(site_name, bldgs_gdf) else "site_layers",
+        "network_kind": "candidate_component",
         "vehicle_profile": vehicle.name,
         "carriageway_width_m": vehicle.width_m,
         "wheelbase_m": vehicle.wheelbase_m,

@@ -120,6 +120,8 @@ def _connect_isolated_components(
             u = comp_list[idx_c]
             v = main_list[idx_m]
             line = LineString([G.nodes[u]["pos"], G.nodes[v]["pos"]])
+            if not block_poly.covers(line):
+                continue
             G.add_edge(
                 u, v,
                 geometry=line,
@@ -134,32 +136,7 @@ def _connect_isolated_components(
             break
 
         if not added_any:
-            best_overall_dist = float("inf")
-            best_pair = None
-            for comp in isolated_comps:
-                comp_list = list(comp)
-                comp_xy = np.array([G.nodes[n]["pos"] for n in comp_list], dtype=float)
-                dists = np.linalg.norm(comp_xy[:, None, :] - main_xy[None, :, :], axis=2)
-                idx_c, idx_m = np.unravel_index(int(np.argmin(dists)), dists.shape)
-                d = float(dists[idx_c, idx_m])
-                if d < best_overall_dist:
-                    best_overall_dist = d
-                    best_pair = (comp_list[idx_c], main_list[idx_m])
-            if best_pair is not None:
-                u, v = best_pair
-                line = LineString([G.nodes[u]["pos"], G.nodes[v]["pos"]])
-                G.add_edge(
-                    u, v,
-                    geometry=line,
-                    length_m=best_overall_dist,
-                    w_gap_m=0.0,
-                    is_existing_alley=False,
-                    alley_match_ratio=0.0,
-                    edge_type="demolition_bridge",
-                    is_gateway_edge=False,
-                )
-            else:
-                break
+            break
     return G
 
 
@@ -167,6 +144,7 @@ def _merge_degree2_chains(
     G: nx.Graph,
     max_chain_len_m: float = 10.0,
     bldg_union: Polygon | MultiPolygon | None = None,
+    block_poly: Polygon | None = None,
 ) -> nx.Graph:
     """Contracts tiny Voronoi degree-2 micro-segments into clean polylines."""
     H = G.copy()
@@ -174,7 +152,7 @@ def _merge_degree2_chains(
     while changed:
         changed = False
         for node in list(H.nodes()):
-            if node not in H or H.degree(node) != 2:
+            if node not in H or H.degree(node) != 2 or H.nodes[node].get("is_gateway"):
                 continue
             nbrs = list(H.neighbors(node))
             if len(nbrs) != 2 or nbrs[0] == nbrs[1]:
@@ -200,10 +178,11 @@ def _merge_degree2_chains(
                 c2.reverse()
 
             merged_coords = c1 + c2[1:]
-            merged_line = LineString(merged_coords).simplify(0.30, preserve_topology=True)
-            if bldg_union is not None and not bldg_union.is_empty:
-                if merged_line.intersects(bldg_union) and not LineString(merged_coords).intersects(bldg_union):
-                    merged_line = LineString(merged_coords)
+            joined = LineString(merged_coords)
+            merged_line = joined.simplify(0.30, preserve_topology=True)
+            if ((bldg_union is not None and merged_line.intersects(bldg_union))
+                    or (block_poly is not None and not block_poly.covers(merged_line))):
+                merged_line = joined
 
             total_l = e1["length_m"] + e2["length_m"]
             weighted_alley = (
@@ -214,7 +193,8 @@ def _merge_degree2_chains(
                 u, v,
                 geometry=merged_line,
                 length_m=float(merged_line.length),
-                w_gap_m=min(e1["w_gap_m"], e2["w_gap_m"]),
+                w_gap_m=round(2.0 * merged_line.distance(bldg_union), 3)
+                if bldg_union is not None and not bldg_union.is_empty else min(e1["w_gap_m"], e2["w_gap_m"]),
                 is_existing_alley=bool(weighted_alley >= 0.50),
                 alley_match_ratio=round(weighted_alley, 3),
                 edge_type=e1["edge_type"],
@@ -284,14 +264,17 @@ def build_medial_axis_gap_graph(
     G = nx.Graph()
     node_map: dict[tuple[float, float], int] = {}
 
-    def get_node_id(xy: np.ndarray) -> int:
+    def snap_point(xy: np.ndarray) -> tuple[float, float]:
         rx = round(float(xy[0]) / snap_tol_m) * snap_tol_m
         ry = round(float(xy[1]) / snap_tol_m) * snap_tol_m
-        key = (round(rx + 0.0, 4), round(ry + 0.0, 4))
+        return round(rx, 4), round(ry, 4)
+
+    def get_node_id(key: tuple[float, float]) -> int:
         if key not in node_map:
             nid = len(node_map)
             node_map[key] = nid
-            G.add_node(nid, x=key[0], y=key[1], pos=key)
+            G.add_node(nid, x=key[0], y=key[1], pos=key,
+                       is_gateway=block_poly.exterior.distance(Point(key)) < 1.5)
         return node_map[key]
 
     for (p1_idx, p2_idx), (v1, v2) in zip(vor.ridge_points, vor.ridge_vertices):
@@ -301,7 +284,7 @@ def build_medial_axis_gap_graph(
         if v1 < 0 or v2 < 0:
             continue
 
-        pt1, pt2 = vor.vertices[v1], vor.vertices[v2]
+        pt1, pt2 = snap_point(vor.vertices[v1]), snap_point(vor.vertices[v2])
         line = LineString([pt1, pt2])
         if line.length < 0.20:
             continue
@@ -327,10 +310,7 @@ def build_medial_axis_gap_graph(
             inter = line.intersection(alley_union)
             alley_ratio = min(1.0, float(inter.length) / max(float(line.length), 1e-6))
 
-        on_boundary = (
-            block_poly.exterior.distance(Point(pt1)) < 1.5
-            or block_poly.exterior.distance(Point(pt2)) < 1.5
-        )
+        on_boundary = G.nodes[u]["is_gateway"] or G.nodes[v]["is_gateway"]
 
         G.add_edge(
             u, v,
@@ -343,7 +323,7 @@ def build_medial_axis_gap_graph(
             is_gateway_edge=on_boundary,
         )
 
-    G = _merge_degree2_chains(G, max_chain_len_m=10.0, bldg_union=bldg_union)
+    G = _merge_degree2_chains(G, max_chain_len_m=10.0, bldg_union=bldg_union, block_poly=block_poly)
     if enable_bridge_fallback:
         G = _connect_isolated_components(G, block_poly)
     _attach_tangents(G)

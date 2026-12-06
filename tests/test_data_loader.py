@@ -5,6 +5,7 @@ import warnings
 
 import geopandas as gpd
 import pytest
+import shapely
 from shapely.geometry import LineString, Polygon, box
 
 warnings.filterwarnings("ignore")
@@ -66,6 +67,12 @@ def test_clean_buildings():
     assert out.geometry.is_valid.all()
     assert (out.geometry.area >= 2.0).all()                           # 1 m² sliver dropped
     assert len(out) == 3                                              # bowtie -> 2 triangles, duplicate dropped
+
+
+def test_clean_buildings_deduplicates_reversed_rings():
+    footprint = shapely.box(0, 0, 10, 10)
+    bld = gpd.GeoDataFrame(geometry=[footprint, shapely.reverse(footprint)], crs=32643)
+    assert len(clean_buildings(bld)) == 1
 
 
 def test_only_buildings_without_frontage_are_terminals():

@@ -25,7 +25,7 @@ import networkx as nx
 import numpy as np
 import shapely
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
-from shapely.ops import nearest_points, substring, unary_union
+from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
 from exact_steiner import (
@@ -565,32 +565,44 @@ def evaluate_polygon_human_impact(
 # 4. Service Access (30 m Planned-Network Reach + 45 m Legacy Reach)
 # ---------------------------------------------------------------------------
 
-def _node_key(pt: tuple[float, float]) -> tuple[float, float]:
-    return (round(float(pt[0]), 3), round(float(pt[1]), 3))
+def _valid_lines(lines):
+    return [line for line in lines if line is not None and not line.is_empty and line.length > 0]
 
 
-def _add_split_lines(G: nx.Graph, lines: Sequence[LineString], is_vehicular: bool, target_nodes: set) -> None:
-    valid = [ln for ln in lines if ln is not None and not ln.is_empty and ln.length > 1e-6]
-    if not valid:
-        return
-    for seg in shapely.get_parts(unary_union(valid)):
-        if seg.geom_type != "LineString" or seg.is_empty or seg.length <= 1e-6:
+def _noded_access_graph(existing, proposed_vehicular, walking):
+    """Node the supplied at-grade network once and preserve segment modes."""
+    if not existing:
+        return nx.Graph(), set()
+    # A shared millimetre grid keeps computed street contacts connected despite
+    # projection/interpolation roundoff. Require actual noded junctions.
+    grid_m = 0.001
+    streets = STRtree(existing)
+    vehicle_lines = STRtree(existing + proposed_vehicular)
+    noded = shapely.get_parts(shapely.union_all(existing + proposed_vehicular + walking, grid_size=grid_m))
+    pedestrian, vehicular = nx.Graph(), nx.Graph()
+    public_nodes = set()
+    for line in noded:
+        if line.geom_type != "LineString":
             continue
-        coords = list(seg.coords)
-        for a, b in zip(coords, coords[1:]):
-            ka, kb = _node_key(a), _node_key(b)
-            if ka == kb:
+        coords = [xy[:2] for xy in line.coords]
+        for u, v in zip(coords, coords[1:]):
+            length = math.dist(u, v)
+            if length == 0:
                 continue
-            w = math.hypot(a[0] - b[0], a[1] - b[1])
-            if w <= 1e-6:
-                continue
-            if G.has_edge(ka, kb):
-                G[ka][kb]["weight"] = min(G[ka][kb]["weight"], w)
-            else:
-                G.add_edge(ka, kb, weight=w)
-            if is_vehicular:
-                target_nodes.add(ka)
-                target_nodes.add(kb)
+            midpoint = Point((u[0] + v[0]) / 2, (u[1] + v[1]) / 2)
+            pedestrian.add_edge(u, v, weight=length)
+            # Union nodes shared junctions but does not preserve source labels.
+            # A midpoint of the noded segment identifies its source within the precision grid.
+            if len(vehicle_lines.query(midpoint, predicate="dwithin", distance=grid_m)):
+                vehicular.add_edge(u, v)
+                if len(streets.query(midpoint, predicate="dwithin", distance=grid_m)):
+                    public_nodes.update((u, v))
+    rooted_edges = {
+        frozenset((u, v))
+        for nodes in nx.connected_components(vehicular) if nodes & public_nodes
+        for u, v in vehicular.subgraph(nodes).edges
+    }
+    return pedestrian, rooted_edges
 
 
 def compute_network_access_metrics(
@@ -604,11 +616,11 @@ def compute_network_access_metrics(
     legacy_reach_m: float = LEGACY_EMERGENCY_REACH_M,
     legacy_roads_for_45m: Sequence | None = None,
 ) -> ServiceAccessSummary:
-    """Compute 30 m planned-network reach to nearest vehicular road (width >= 4.0 m)
-    and preserve 45 m Euclidean emergency reach as a separate legacy metric.
+    """Measure walking distance to a vehicle road connected to an existing vehicle street.
 
-    Existing vehicular roads must be passed explicitly via ``existing_vehicular_lines``;
-    ``block_poly.exterior`` is never assumed to be a 4 m road automatically.
+    Inputs describe at-grade junctions. Building offsets to the nearest edge
+    remain a proxy for surveyed entrance routes. The legacy Euclidean metric
+    uses the same rooted vehicle segments unless the caller provides an override.
     """
     validate_metric_crs(buildings_gdf, label="buildings_gdf")
 
@@ -618,16 +630,22 @@ def compute_network_access_metrics(
     ]
     n_bldgs = len(bldg_geoms)
 
-    veh_target_lines = list(existing_vehicular_lines)
-    non_veh_lines = list(planned_pedestrian_lines)
+    existing = _valid_lines(existing_vehicular_lines)
+    walking = _valid_lines(planned_pedestrian_lines)
+    proposed = _valid_lines(planned_vehicular_lines)
     if vehicular_width_m >= VEHICULAR_MIN_WIDTH_M:
-        veh_target_lines.extend(planned_vehicular_lines)
+        G, rooted_edges = _noded_access_graph(existing, proposed, walking)
     else:
-        non_veh_lines.extend(planned_vehicular_lines)
+        G, rooted_edges = _noded_access_graph(existing, [], walking + proposed)
 
-    legacy_roads = list(legacy_roads_for_45m) if legacy_roads_for_45m is not None else veh_target_lines
+    edge_pairs = list(G.edges())
+    edge_geoms = [LineString([u, v]) for u, v in edge_pairs]
+    road_edges = [frozenset(edge) in rooted_edges for edge in edge_pairs]
+    legacy_roads = (legacy_roads_for_45m if legacy_roads_for_45m is not None
+                    else [line for line, is_rooted in zip(edge_geoms, road_edges) if is_rooted])
     legacy_45m = (
-        emergency_reach_share(buildings_gdf, legacy_roads, reach_m=legacy_reach_m)
+        emergency_reach_share(gpd.GeoDataFrame(geometry=bldg_geoms, crs=buildings_gdf.crs),
+                              legacy_roads, reach_m=legacy_reach_m)
         if n_bldgs > 0
         else 1.0
     )
@@ -644,9 +662,7 @@ def compute_network_access_metrics(
             legacy_emergency_reach_45m_share=legacy_45m,
         )
 
-    # Node all intersecting network edges first so graph shortest paths cross junctions properly
-    all_net_lines = [ln for ln in (veh_target_lines + non_veh_lines) if ln is not None and not ln.is_empty and ln.length > 1e-6]
-    if not all_net_lines or not veh_target_lines:
+    if not rooted_edges:
         return ServiceAccessSummary(
             network_reach_m=reach_m,
             network_reach_share=0.0,
@@ -658,73 +674,31 @@ def compute_network_access_metrics(
             legacy_emergency_reach_45m_share=legacy_45m,
         )
 
-    G = nx.Graph()
-    veh_nodes: set[tuple[float, float]] = set()
-    _add_split_lines(G, all_net_lines, is_vehicular=False, target_nodes=veh_nodes)
-    _add_split_lines(G, veh_target_lines, is_vehicular=True, target_nodes=veh_nodes)
-
-    # Build edge list for STRtree nearest-edge snapping (splits long edges at building entry point)
-    edge_pairs = list(G.edges())
-    edge_geoms = [LineString([u, v]) for u, v in edge_pairs]
-    edge_tree = STRtree(edge_geoms) if edge_geoms else None
-
-    bldg_entries: list[tuple[tuple[float, float], float]] = []
-    for i, geom in enumerate(bldg_geoms):
-        if edge_tree is None:
-            bldg_entries.append((("__UNREACHABLE__", i), float("inf")))
-            continue
+    vehicle_nodes = set().union(*rooted_edges)
+    net_dists = nx.multi_source_dijkstra_path_length(G, vehicle_nodes, weight="weight")
+    edge_tree = STRtree(edge_geoms)
+    reachable_dists = []
+    for geom in bldg_geoms:
         nearest_edge_idx = int(edge_tree.nearest(geom))
         u, v = edge_pairs[nearest_edge_idx]
         seg = edge_geoms[nearest_edge_idx]
         p_bldg, p_net = nearest_points(geom, seg)
-        connector_dist = float(p_bldg.distance(p_net))
-        entry_key = _node_key((p_net.x, p_net.y))
-        if entry_key != u and entry_key != v:
-            du = math.hypot(entry_key[0] - u[0], entry_key[1] - u[1])
-            dv = math.hypot(entry_key[0] - v[0], entry_key[1] - v[1])
-            G.add_edge(u, entry_key, weight=du)
-            G.add_edge(entry_key, v, weight=dv)
-            if u in veh_nodes and v in veh_nodes:
-                # Only mark split point vehicular if it lies on a verified vehicular segment
-                veh_union = unary_union([ln for ln in veh_target_lines if ln is not None and not ln.is_empty])
-                if Point(entry_key).distance(veh_union) <= 1e-2:
-                    veh_nodes.add(entry_key)
-        bldg_entries.append((entry_key, connector_dist))
-
-    if not veh_nodes:
-        return ServiceAccessSummary(
-            network_reach_m=reach_m,
-            network_reach_share=0.0,
-            mean_network_dist_to_vehicular_m=None,
-            median_network_dist_to_vehicular_m=None,
-            max_network_dist_to_vehicular_m=None,
-            n_unreachable_buildings=n_bldgs,
-            legacy_emergency_reach_m=legacy_reach_m,
-            legacy_emergency_reach_45m_share=legacy_45m,
+        along = seg.project(p_net)
+        route = 0.0 if road_edges[nearest_edge_idx] else min(
+            along + net_dists.get(u, math.inf),
+            seg.length - along + net_dists.get(v, math.inf),
         )
+        if math.isfinite(route):
+            reachable_dists.append(p_bldg.distance(p_net) + route)
 
-    net_dists = nx.multi_source_dijkstra_path_length(G, veh_nodes, weight="weight")
-    total_dists: list[float] = []
-    reachable_dists: list[float] = []
-    n_unreachable = 0
-
-    for entry_key, conn_d in bldg_entries:
-        if not math.isfinite(conn_d) or entry_key not in net_dists:
-            total_dists.append(float("inf"))
-            n_unreachable += 1
-        else:
-            d = conn_d + float(net_dists[entry_key])
-            total_dists.append(d)
-            reachable_dists.append(d)
-
-    reach_share = float(sum(1 for d in total_dists if math.isfinite(d) and d <= reach_m) / n_bldgs)
+    reach_share = sum(d <= reach_m for d in reachable_dists) / n_bldgs
     return ServiceAccessSummary(
         network_reach_m=reach_m,
         network_reach_share=reach_share,
         mean_network_dist_to_vehicular_m=float(np.mean(reachable_dists)) if reachable_dists else None,
         median_network_dist_to_vehicular_m=float(np.median(reachable_dists)) if reachable_dists else None,
         max_network_dist_to_vehicular_m=float(np.max(reachable_dists)) if reachable_dists else None,
-        n_unreachable_buildings=n_unreachable,
+        n_unreachable_buildings=n_bldgs - len(reachable_dists),
         legacy_emergency_reach_m=legacy_reach_m,
         legacy_emergency_reach_45m_share=legacy_45m,
     )

@@ -40,6 +40,10 @@ def test_medial_axis_never_cuts_through_building_interiors():
     bldgs = gpd.GeoDataFrame(geometry=[large_house, small_shack])
 
     G = build_medial_axis_gap_graph(block, bldgs, sample_step_m=1.5)
+    for u, v, edge in G.edges(data=True):
+        coords = edge["geometry"].coords
+        assert {coords[0], coords[-1]} == {G.nodes[u]["pos"], G.nodes[v]["pos"]}
+        assert block.covers(edge["geometry"])
     assert G.number_of_edges() > 0
 
     for _, _, d in G.edges(data=True):

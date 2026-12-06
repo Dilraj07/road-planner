@@ -1,13 +1,13 @@
 """Two-tier hierarchical reblocking vs the flat single-tier plan on blocks with k >= 3.
 
     python scripts/hierarchical_eval.py --sample 45 --shard 0/4        # resumable; run shards in parallel
-    python scripts/hierarchical_eval.py --summarise    # merges the shard CSVs -> results/hierarchical/summary.json
-    python scripts/hierarchical_eval.py --retry --time-limit 1800 --out results/hierarchical/hier_blocks_retry.csv
+    python scripts/hierarchical_eval.py --summarise    # merges mapped shards -> results/hierarchical/mapped/summary.json
+    python scripts/hierarchical_eval.py --retry --time-limit 1800 --out results/hierarchical/mapped/hier_blocks_retry.csv
         # re-solve only the blocks not yet proven optimal (any earlier CSV); the summary keeps, per block, the
         # solved row with the longest time limit
-    python scripts/hierarchical_eval.py --eligible --sample 0 --graph medial --out results/hierarchical/eligible_medial/hier_blocks.csv
+    python scripts/hierarchical_eval.py --eligible --sample 0 --graph medial --out results/hierarchical/mapped_eligible_medial/hier_blocks.csv
         # benchmark set: every k >= 3 block of the slums that pass the site eligibility gate, on the medial graph
-    python scripts/hierarchical_eval.py --site dar_tandale --graph medial --out results/hierarchical/dar_tandale_medial/hier_blocks.csv
+    python scripts/hierarchical_eval.py --site dar_tandale --graph medial --out results/hierarchical/mapped_tandale/hier_blocks.csv
         # a curated site (scripts/fetch_clean_sites.py -> data/clean_sites/<site>): its k >= 3 street blocks
 
 Blocks (Bengaluru): the k >= 3 blocks of the R3 table (results/r3/bengaluru_r3_k1_best.csv, 4 m rows), at most
@@ -25,9 +25,9 @@ public toilets / pit latrines under it (amenity=toilets, reported apart from tap
 Unserved buildings (parcel not at layer 1 after the plan) are split by reason: hierarchical_plan.unserved_reasons.
 --blocks restricts a run to listed blocks (e.g. "1,12" for a site, "SLUM:block" for Bengaluru).
 
-Candidate roads (--graph): 'tess' = the tessellation-boundary graph of R3 (terminal = cell vertex nearest the
-centroid); 'medial' = Dilraj's medial-axis gap graph (src/medial_graph.py; terminal = an edge along >= 1 m of the
-parcel, hierarchical_plan.split_for_frontage).
+Candidate roads (--graph): 'tess' = tessellation parcel edges; 'medial' = the medial-axis gap graph.
+Mapped mode uses street tie-ins and measured frontage on either graph. Boundary mode preserves
+the historical perimeter-root and terminal assumptions.
 
 Per block (src/hierarchical_plan.solve_hierarchical_reblocking, compare_flat=True, same weights in all solves):
   hierarchical: 4 m spine to k <= 2 (turn-penalised Version 2 MILP), then 1.5 m spurs to k = 1;
@@ -70,7 +70,7 @@ COLUMNS = [
     "civic_mode", "n_civic", "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn",
     "tau_demo", "n_unserved_k1", "unserved_no_cell", "unserved_no_frontage_edge", "unserved_vertex_rule",
     "unserved_other", "culvert_sites", "drains_crossed", "taps_in_row", "toilets_in_row", "locked_in_row",
-    "time_limit_s", "commit", "note",
+    "street_root_mode", "n_street_roots", "flat_share_k1", "time_limit_s", "commit", "note",
 ]
 
 
@@ -106,31 +106,37 @@ def sample_k3_blocks(r3_csv, n: int, max_inaccessible: int, seed: int, eligible=
     return pd.concat(parts).sample(frac=1.0, random_state=seed).reset_index(drop=True)
 
 
-def load_slum(slums, name):
+def load_slum(slums, name, *, include_streets=False):
     s = slums.loc[name]
     geom = s.geometry.iloc[0] if isinstance(s.geometry, gpd.GeoSeries) else s.geometry
     x0, y0, x1, y1 = geom.bounds
-    return load_area((x0 - 0.003, y0 - 0.003, x1 + 0.003, y1 + 0.003))
+    return load_area((x0 - 0.003, y0 - 0.003, x1 + 0.003, y1 + 0.003), include_streets=include_streets)
 
 
-def load_clean_site(site: str):
+def load_clean_site(site: str, *, include_streets=False):
     """(blocks, buildings, alleys, civic) of a curated site (scripts/fetch_clean_sites.py -> data/clean_sites/site),
     in the site's UTM CRS: blocks polygonised from its drive streets inside the site bbox, buildings assigned."""
     sys.path.insert(0, str(ROOT / "scripts"))
-    from fetch_clean_sites import CLEAN_SITES
+    from fetch_clean_sites import CLEAN_SITES, is_mock_site
 
     d = ROOT / "data" / "clean_sites" / site
     read = lambda f: gpd.read_file(d / f) if (d / f).exists() and (d / f).stat().st_size else None
     roads = read("roads_drive.gpkg")
     if roads is None or roads.empty:
         raise FileNotFoundError(f"{d / 'roads_drive.gpkg'}: run scripts/fetch_clean_sites.py --site {site}")
+    buildings = read("buildings.gpkg")
+    if buildings is None or buildings.empty:
+        raise ValueError(f"{site}: no mapped building footprints are available")
+    if is_mock_site(site, buildings):
+        raise ValueError(f"{site}: local inputs match the synthetic fixture; supply a mapped snapshot")
     crs = roads.crs
     frame = gpd.GeoSeries([shapely.box(*CLEAN_SITES[site]["bbox"])], crs=4326).to_crs(crs).iloc[0]
     blocks = polygonize_blocks(roads.geometry, frame)
-    bld = assign_buildings(clean_buildings(read("buildings.gpkg").to_crs(crs)), blocks)
+    bld = assign_buildings(clean_buildings(buildings.to_crs(crs)), blocks)
     blocks["n_buildings"] = bld.groupby("block_id").size().reindex(blocks.index).fillna(0).astype(int)
     to_crs = lambda g: None if g is None or g.empty else g.to_crs(crs)
-    return blocks, bld, to_crs(read("existing_alleys.gpkg")), to_crs(read("civic_anchors.gpkg"))
+    layers = (blocks, bld, to_crs(read("existing_alleys.gpkg")), to_crs(read("civic_anchors.gpkg")))
+    return (*layers, roads) if include_streets else layers
 
 
 MOVABLE_AMENITIES = ("toilets", "drinking_water")       # can be relocated with the lane they stand in
@@ -221,19 +227,35 @@ def _clip(gdf, poly, pad: float = 2.0):
     return g if len(g) else None
 
 
+def mapped_street_lines(streets, poly):
+    """Local drive lines, excluding marked non-surface and inaccessible features."""
+    local = _clip(streets, poly)
+    if local is None:
+        return []
+    for column in ("bridge", "tunnel", "layer"):
+        if column in local:
+            surface = local[column].fillna("").astype(str).str.lower().isin(("", "0", "0.0", "no", "false"))
+            local = local[surface]
+    if "access" in local:
+        local = local[~local.access.isin(("no", "private"))]
+    return list(local.geometry)
+
+
 def run(a):
     out = shard_path(a.out, a.shard)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists() and out.stat().st_size:
         prev = pd.read_csv(out, dtype=str)       # solved or definitively unmatched; load errors are retried
+        if list(prev.columns) != COLUMNS or set(prev.street_root_mode.dropna()) - {a.street_roots}:
+            raise ValueError(f"{out} has a different schema or street root mode; choose a new --out")
         fin = prev.status.notna() | prev.note.fillna("").str.startswith("block not matched")
         done = set(zip(prev.slum_name[fin], prev.block_id[fin]))
     site = None
     if a.site:
-        site = load_clean_site(a.site)
+        site = load_clean_site(a.site, include_streets=True)
         civic_full = site[3]
-        site = site[:3] + (select_civic(site[3], a.civic),)
+        site = site[:3] + (select_civic(site[3], a.civic), site[4])
         targets = site_targets(a.site, site[0], site[1], a.max_inaccessible)
     else:
         elig = eligible_slums(a.eligible_csv) if a.eligible else None
@@ -274,22 +296,23 @@ def run(a):
                     n_buildings_r3=int(row.n_buildings), block_k_r3=int(row.block_k), graph=a.graph,
                     vehicular_width_m=a.width, pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
                     lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, tau_demo=TAU_DEMO, civic_mode=a.civic,
-                    time_limit_s=a.time_limit, commit=commit)
+                    time_limit_s=a.time_limit, commit=commit, street_root_mode=a.street_roots)
         try:
             alleys = civic = None
             if site is not None:
-                blocks, bld, alleys_all, civic_all = site
+                blocks, bld, alleys_all, civic_all, streets = site
                 bid = float(row.block_id)
             else:
                 if row.slum_name not in areas:
-                    areas = {row.slum_name: load_slum(slums, row.slum_name)}
-                blocks, bld = areas[row.slum_name]
+                    areas = {row.slum_name: load_slum(slums, row.slum_name, include_streets=True)}
+                blocks, bld, streets = areas[row.slum_name]
                 bid = find_block(blocks, bld, row)
                 if bid is None:                               # never guess: a wrong block is worse than none
                     w.writerow({**base, "note": "block not matched (id, area, building count)"}); fh.flush(); continue
                 base["note"] = None if bid == float(row.block_id) else f"matched as block {bid:g}"
             poly = blocks.loc[bid].geometry
             b = bld[bld.block_id == bid].reset_index(drop=True)
+            existing = mapped_street_lines(streets, poly) if a.street_roots == "mapped" else None
             if site is not None:
                 alleys, civic_g = _clip(alleys_all, poly), _clip(civic_all, poly)
                 civic_block = _clip(civic_full, poly)
@@ -303,7 +326,8 @@ def run(a):
             r = solve_hierarchical_reblocking(poly, b, corridor_graph=G, vehicular_width_m=a.width,
                                               pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
                                               lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, civic=civic,
-                                              time_limit=a.time_limit, threads=a.threads, compare_flat=True)
+                                              time_limit=a.time_limit, threads=a.threads, compare_flat=True,
+                                              existing_street_lines=existing)
             tiers, ftiers = r["damage_tiers"], r["flat_damage_tiers"]
             why = list(r["unserved_k1"].values())
             extra = {"n_unserved_k1": r["n_unserved_k1"],
@@ -321,6 +345,7 @@ def run(a):
                         "clip": tiers["facade_clip"], "flat_clip": ftiers["facade_clip"],
                         "k_after_spine": r["k_after_spine"], "k_after_spurs": r["k_after_spurs"],
                         "share_k1": round(r["share_k1"], 4), "served_k1": round(r["served_k1"], 4),
+                        "n_street_roots": r["n_street_roots"], "flat_share_k1": r.get("flat_share_k1"),
                         "n_unreachable_k1": r["n_unreachable_k1"], "n_frontage_fallback": r["n_frontage_fallback"],
                         "status": r["status"], "stage1_status": r["stage1"]["status"], "stage1_gap": r["stage1"]["gap"],
                         "stage2_status": r["stage2"]["status"], "stage2_gap": r["stage2"]["gap"],
@@ -354,6 +379,9 @@ def load_rows(out):
     if not dfs:
         return pd.DataFrame(columns=COLUMNS)
     d = pd.concat(dfs, ignore_index=True).reindex(columns=COLUMNS)
+    d["street_root_mode"] = d.street_root_mode.fillna("boundary")
+    if d.street_root_mode.nunique() > 1:
+        raise ValueError("Mapped and boundary results must be stored in separate directories")
     d["_solved"] = d.status.notna().astype(int)
     d["_tl"] = pd.to_numeric(d.time_limit_s, errors="coerce").fillna(0)
     d = d.reset_index().sort_values(["_solved", "_tl", "index"], kind="stable")
@@ -375,6 +403,7 @@ def summarise(a):
     s = dict(
         sources=[str(f.relative_to(ROOT)) if f.is_relative_to(ROOT) else str(f) for f in files], commits=sorted(d.commit.dropna().unique().tolist()),
         graphs=sorted(d.graph.dropna().unique().tolist()) if "graph" in d else ["tess"],
+        street_root_modes=sorted(d.street_root_mode.dropna().unique()),
         n_rows=len(d), n_not_matched_or_error=int((~solved).sum()),
         n_matched_under_other_id=int(d.note.fillna("").str.startswith("matched as").sum()),
         n_not_proven_optimal=int((solved & ~d.index.isin(ok.index)).sum()), n_blocks_optimal=len(ok),
@@ -427,6 +456,8 @@ def main():
     ap.add_argument("--eligible-csv", default=str(ROOT / "results" / "audit" / "bengaluru_eligibility_funnel.csv"))
     ap.add_argument("--site", default=None, help="curated site in data/clean_sites (e.g. dar_tandale)")
     ap.add_argument("--graph", choices=["tess", "medial"], default="tess")
+    ap.add_argument("--street-roots", choices=["mapped", "boundary"], default="mapped",
+                    help="use mapped street ties, or the historical perimeter assumption")
     ap.add_argument("--civic", choices=["all", "structures", "none"], default="all",
                     help="--site: which civic anchors are never cut (select_civic)")
     ap.add_argument("--sample", type=int, default=45, help="stratified sample size; 0 = every block")
@@ -440,12 +471,14 @@ def main():
     ap.add_argument("--time-limit", type=float, default=120.0, help="seconds per MILP solve")
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--shard", default="0/1")
-    ap.add_argument("--out", default=str(OUT_DIR / "hier_blocks.csv"))
+    ap.add_argument("--out", help="result CSV (default: results/hierarchical/<street-roots>/hier_blocks.csv)")
     ap.add_argument("--summarise", action="store_true")
     ap.add_argument("--blocks", default=None, help='only these blocks: "1,12" (--site) or "SLUM:block,..."')
     ap.add_argument("--retry", action="store_true", help="re-solve only blocks not proven optimal in earlier CSVs")
     ap.add_argument("--prefetch", action="store_true", help="download every sampled slum's data, then exit")
     a = ap.parse_args()
+    if a.out is None:
+        a.out = str(OUT_DIR / a.street_roots / "hier_blocks.csv")
     summarise(a) if a.summarise else run(a)
 
 

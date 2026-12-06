@@ -172,6 +172,28 @@ def test_service_access_30m_network_vs_45m_euclidean_and_disconnected_buildings(
     assert sa_narrow.mean_network_dist_to_vehicular_m is None
 
 
+def test_service_access_requires_vehicle_connection_and_nodes_street_crossing():
+    street = LineString([(0, 0), (40, 0)])
+    orphan = LineString([(0, 50), (40, 50)])
+    bld = gpd.GeoDataFrame(geometry=[box(19, 48, 21, 49)], crs=CRS)
+    result = compute_network_access_metrics(bld, [street], [orphan], [LineString([(20, 0), (20, 50)])])
+    assert result.network_reach_share == 0
+    assert result.legacy_emergency_reach_45m_share == 0
+    assert 48 <= result.mean_network_dist_to_vehicular_m <= 49
+
+    bld = gpd.GeoDataFrame(geometry=[box(19, 11, 21, 12)], crs=CRS)
+    result = compute_network_access_metrics(
+        bld, [street], planned_pedestrian_lines=[LineString([(20, 0), (20, 20)])],
+    )
+    assert result.network_reach_share == 1
+    assert 11 <= result.mean_network_dist_to_vehicular_m <= 12
+
+    bld = gpd.GeoDataFrame(geometry=[box(19, 48, 21, 49)], crs=CRS)
+    result = compute_network_access_metrics(bld, [street], [orphan, LineString([(20, 0), (20, 50)])])
+    assert result.network_reach_share == 1
+    assert result.mean_network_dist_to_vehicular_m == pytest.approx(0)
+
+
 def test_optimisation_gap_edge_cases():
     assert compute_mip_gap_pct(0.05, "Optimal") == pytest.approx(5.0)
     assert compute_mip_gap_pct(0.1431, "Time limit reached") == pytest.approx(14.31)

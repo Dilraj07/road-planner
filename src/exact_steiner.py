@@ -560,13 +560,14 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
     ov += [[] for _ in links]
 
     alley = [bool(G[u][v].get("is_existing_alley", False)) for u, v in core] + [False] * len(links)
-    forbidden = []
+    forbidden = {i for i, (u, v) in enumerate(core)
+                 if G[u][v].get("is_street_connector") and ov[i]}
     if civic is not None and core:
         cg = np.asarray(list(civic.geometry) if hasattr(civic, "geometry") else list(civic), dtype=object)
         if len(cg):
-            forbidden = sorted({int(e) for e in shapely.STRtree(cg).query(bufs, predicate="intersects")[0]})
+            forbidden.update(int(e) for e in shapely.STRtree(cg).query(bufs, predicate="intersects")[0])
     return dict(edges=edges, lengths=lengths, roots=[root], edge_overlaps=ov, loss_atoms=atoms,
-                building_area={i: float(a) for i, a in enumerate(areas)}, alley=alley, forbidden=forbidden,
+                building_area={i: float(a) for i, a in enumerate(areas)}, alley=alley, forbidden=sorted(forbidden),
                 turn_pairs=turn_pairs_for(G, edges, roots=[root], threshold_deg=turn_threshold_deg),
                 buffers=list(bufs) + [None] * len(links))
 

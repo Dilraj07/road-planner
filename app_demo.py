@@ -155,13 +155,19 @@ def render_tandale_view(width_m: float, policy: str) -> None:
         return
 
     bldgs, smooth, swept, raw_sc = loaded
+    origin = raw_sc.get("input_origin")
+    if origin is None:
+        origin = "synthetic_fixture" if raw_sc.get("buildings_count") == 64 else "unverified"
+    if origin == "synthetic_fixture":
+        st.warning("This Tandale overlay uses a synthetic fixture and shows candidate road geometry.")
+    else:
+        st.info("This overlay audits a component of the candidate graph. Select and validate a route before using it as a plan.")
     swept_poly = swept.geometry.union_all() if not swept.empty else None
     hi = evaluate_polygon_human_impact(swept_poly, bldgs)
 
     if width_m != 4.0 or policy != POLICIES[0]:
         st.info(
-            f"Showing committed `4.0 m` Mini Fire Tender GeoPackages for Tandale (`results/export_layers/dar_tandale/`). "
-            f"Live re-solving for `{width_m:g} m` / `{policy}` requires `data/clean_sites/dar_tandale/`, which is not present locally."
+            f"The archived geometry uses the 4.0 m profile. Changing the width or policy does not rerun it."
         )
 
     if policy == POLICIES[1] and HIER_TANDALE_CSV.exists():
@@ -199,6 +205,8 @@ def render_tandale_view(width_m: float, policy: str) -> None:
         export_bldgs["tier"] = [b["tier"] for b in hi.building_impacts]
         export_bldgs["color_hex"] = [b["color_hex"] for b in hi.building_impacts]
         export_bldgs["remaining_m2"] = [b["remaining_m2"] for b in hi.building_impacts]
+        export_bldgs["input_origin"] = origin
+        export_bldgs["network_kind"] = raw_sc.get("network_kind", "candidate_component")
         c_dl1, c_dl2 = st.columns(2)
         c_dl1.download_button(
             "Export GeoJSON (WGS84)",

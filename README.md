@@ -50,6 +50,25 @@ python tools/reporting/generate_dilraj_showcase.py
 
 ---
 
+### Run the mapped-street planner
+
+```bash
+python scripts/hierarchical_eval.py --graph medial --sample 3 --threads 1
+```
+
+The hierarchical runner uses mapped drive streets by default. New tie-ins are
+included in route length and checked for footprint and civic conflicts. A
+`PARTIAL` result has a solved subset or misses the measured access target.
+Parcel frontage is a screening metric. Practical access still depends on
+verified entrances, street eligibility, and a constructible final corridor.
+
+Mapped runs write to `results/hierarchical/mapped/`. Use `--street-roots boundary`
+to run the historical perimeter assumption in its own output directory.
+The committed 64-building Tandale GIS overlay is a synthetic candidate-geometry
+demonstration. The mapped planner requires a real source snapshot for that site.
+New fixtures generated with `scripts/fetch_clean_sites.py --mock` go under
+`data/mock_sites/`.
+
 ## Repository Layout
 
 | Path | Purpose & Key Components |

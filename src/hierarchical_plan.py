@@ -31,6 +31,7 @@ import numpy as np
 import shapely
 
 import networkx as nx
+from shapely.ops import substring
 
 from exact_steiner import (_node_xy, block_v2_inputs, edge_length, edge_line, is_severe, solve_group_steiner,
                            tier_counts, v2_kwargs)
@@ -86,14 +87,15 @@ def _status(*sols) -> str:
     return "FAILED"
 
 
-def _served(edges, chosen, roots, groups) -> float:
-    """Share of terminal groups with a vertex reached from a root by the chosen edges (1.0 when there are none)."""
-    if not groups:
+def _served(edges, chosen, roots, groups, n_unreachable=0) -> float:
+    """Share of requested groups reached from a root by the chosen edges."""
+    total = len(groups) + n_unreachable
+    if not total:
         return 1.0
     H = nx.Graph(); H.add_nodes_from(roots); H.add_edges_from(edges[k] for k in chosen)
     H.add_edges_from((roots[0], q) for q in roots[1:])
     comp = nx.node_connected_component(H, roots[0])
-    return float(np.mean([not comp.isdisjoint(g) for g in groups]))
+    return sum(not comp.isdisjoint(g) for g in groups) / total
 
 
 def link_street(G, block_poly, street_tol_m: float = 1.5):
@@ -109,6 +111,53 @@ def link_street(G, block_poly, street_tol_m: float = 1.5):
     d = shapely.distance(shapely.points(np.array([_node_xy(H, n) for n in nodes])), block_poly.exterior)
     gate = [n for n, x in zip(nodes, d) if x < street_tol_m] or [nodes[int(np.argmin(d))]]
     H.add_edges_from((ROAD, n, {"weight": 0.0}) for n in gate)
+    return H
+
+
+def link_mapped_streets(G, street_lines, max_connector_m: float):
+    """Attach to supplied at-grade streets, charging any new tie-in as a road edge."""
+    if not np.isfinite(max_connector_m) or max_connector_m < 0:
+        raise ValueError("max_connector_m must be finite and nonnegative")
+    H = G.copy()
+    if ROAD in H:
+        H.remove_node(ROAD)
+    H.add_node(ROAD)
+    network = shapely.union_all([line for line in street_lines if line is not None and not line.is_empty])
+    if network.is_empty:
+        return H
+
+    for u, v, attrs in G.edges(data=True):
+        if ROAD in (u, v):
+            continue
+        line = edge_line(G, u, v)
+        coords = shapely.get_coordinates(line.intersection(network))
+        cuts = sorted({line.project(shapely.Point(p)) for p in coords})
+        cuts = [d for d in cuts if 1e-8 < d < line.length - 1e-8]
+        if not cuts:
+            continue
+        marks = [0.0, *cuts, line.length]
+        mids = [("street_contact", u, v, i) for i in range(len(cuts))]
+        for node, distance in zip(mids, cuts):
+            H.add_node(node, pos=tuple(line.interpolate(distance).coords[0]))
+        H.remove_edge(u, v)
+        vertices = [u, *mids, v]
+        for a, b, start, end in zip(vertices, vertices[1:], marks, marks[1:]):
+            part = substring(line, start, end)
+            H.add_edge(a, b, **{**attrs, "geometry": part, "length_m": part.length, "weight": part.length})
+
+    for node in list(H.nodes):
+        if node == ROAD:
+            continue
+        tie = shapely.shortest_line(shapely.Point(_node_xy(H, node)), network)
+        if tie.length > max(max_connector_m, 1e-8):
+            continue
+        if tie.length <= 1e-8:
+            H.add_edge(ROAD, node, weight=0.0)
+        else:
+            street_node = ("street_tie", node)
+            H.add_node(street_node, pos=tuple(tie.coords[-1]))
+            H.add_edge(node, street_node, geometry=tie, length_m=tie.length, is_street_connector=True)
+            H.add_edge(ROAD, street_node, weight=0.0)
     return H
 
 
@@ -136,8 +185,6 @@ def split_for_frontage(G, tess, idx, width_m: float, min_frontage: float = 1.0, 
     in the gaps between cells, e.g. the medial-axis graph) or its centreline (row=False, for roads on the cell
     boundaries, the tessellation graph), widened by snap_tol.
     Returns (H, {parcel index: set of midpoint vertices}); parcels no edge gives frontage get an empty set."""
-    from shapely.ops import substring
-
     cells = tess.geometry.values
     bnd = shapely.boundary(cells)
     tree = shapely.STRtree(cells)
@@ -147,7 +194,7 @@ def split_for_frontage(G, tess, idx, width_m: float, min_frontage: float = 1.0, 
             else (lambda h: shapely.buffer(h, snap_tol)))
     H = G.copy()
     for u, v in list(G.edges):
-        if ROAD in (u, v) or not need:
+        if ROAD in (u, v) or not need or G[u][v].get("is_street_connector"):
             continue
         line = edge_line(G, u, v)
         L = line.length
@@ -215,17 +262,23 @@ def solve_hierarchical_reblocking(
     terminal_rule: str | None = None,
     frontage_reach_m: float = 3.0,
     street_tol_m: float = 1.5,
+    existing_street_lines=None,
 ) -> dict:
     """Two-stage hierarchical reblocking (module docstring). Buildings in a projected (metre) CRS.
 
     corridor_graph: candidate road graph (default: the tessellation-boundary graph of reblock_core.build_graph),
       e.g. medial_graph.build_medial_axis_gap_graph(block_poly, buildings_gdf). Vertices need 'pos' (or x, y);
       edges may carry 'geometry' (polyline) and 'length_m'. Without a ROAD node, one is linked to every vertex
-      within street_tol_m of the block edge (link_street).
+      within street_tol_m of the block edge in legacy mode.
+    existing_street_lines: eligible at-grade street geometries in the graph CRS.
+      Supplying these, including an empty sequence, enables mapped mode.
+      Only mapped contacts serve as roots, and short new tie-ins are costed
+      and checked at the selected width. Frontage remains a geometric proxy.
     terminal_rule: when a building counts as served.
       "frontage" (default with a corridor_graph): the road builds half of an edge that runs along >= 1 m of its
         parcel boundary (split_for_frontage), so served means measured frontage; a building no candidate edge
-        gives frontage falls back to "vertex" and is counted in n_frontage_fallback.
+      gives frontage falls back to "vertex" in legacy mode. Mapped mode reports
+      missing frontage as unserved.
       "vertex" (default on the tessellation graph, as in R3): the road reaches the cell vertex nearest the
         centroid (tessellation) or any vertex within frontage_reach_m of the walls (corridor graph).
       Groups no vertex of which connects to the street are dropped and counted in n_unreachable_k1 / k2.
@@ -240,27 +293,33 @@ def solve_hierarchical_reblocking(
       building_loss {building index: share lost}, n_terminals_k2, n_terminals_k1, served_k2, served_k1,
       block_k, k_after_spine, k_after_spurs, share_k1, stage1 / stage2 (status, gap, objective, solve_s),
       n_unreachable_k1 / k2, terminals_k1 / k2 (vertex sets), flat_vehicular_length_m (compare_flat),
-      status: OPTIMAL | FEASIBLE | INFEASIBLE | FAILED).
+      status: OPTIMAL | FEASIBLE | PARTIAL | INFEASIBLE | FAILED).
     """
     bld = buildings_gdf.reset_index(drop=True)
     tess = tessellate(bld, block_poly)
-    depth0 = parcel_depth(tess, block_poly)
+    mapped = existing_street_lines is not None
+    street_lines = list(existing_street_lines) if mapped else [block_poly.exterior]
+    depth0 = access_depth(tess, street_lines) if mapped else parcel_depth(tess, block_poly)
     finite = depth0[np.isfinite(depth0)]
-    rule = terminal_rule or ("vertex" if corridor_graph is None else "frontage")
+    rule = terminal_rule or ("frontage" if mapped or corridor_graph is not None else "vertex")
     if rule not in ("vertex", "frontage"):
         raise ValueError(f"terminal_rule must be 'vertex' or 'frontage', not {rule!r}")
     need_k1, need_k2 = np.flatnonzero(depth0 > 1), np.flatnonzero(depth0 > 2)
     n_fallback, lacking = 0, []
-    if corridor_graph is None:
+    if mapped:
+        base = corridor_graph if corridor_graph is not None else build_graph(bld, tess, block_poly)[0]
+        G = link_mapped_streets(base, street_lines, street_tol_m)
+    elif corridor_graph is None:
         G, terms_k1 = build_graph(bld, tess, block_poly, max_k=1)
         _, terms_k2 = build_graph(bld, tess, block_poly, max_k=2)
     else:
         G = link_street(corridor_graph, block_poly, street_tol_m)
+    use_row = mapped or corridor_graph is not None
     if rule == "frontage":
-        G, fr = split_for_frontage(G, tess, need_k1, pedestrian_width_m, row=corridor_graph is not None)
+        G, fr = split_for_frontage(G, tess, need_k1, pedestrian_width_m, row=use_row)
         lacking = [int(i) for i in need_k1 if not fr[int(i)]]
-        n_fallback = len(lacking)
-        if lacking:                                       # no edge gives them frontage: nearest-vertex rule
+        if lacking and not mapped:
+            n_fallback = len(lacking)
             if corridor_graph is None:
                 vert = dict(zip(lacking, [{t} for t in _centroid_vertices(G, bld, tess, lacking)]))
             else:
@@ -268,7 +327,7 @@ def solve_hierarchical_reblocking(
             fr.update(vert)
         groups_k1 = [fr[int(i)] for i in need_k1]
         groups_k2 = [fr[int(i)] for i in need_k2]
-    elif corridor_graph is None:                          # R3's graph and terminals (cell vertex nearest the centroid)
+    elif corridor_graph is None and not mapped:           # R3's graph and terminals (cell vertex nearest the centroid)
         groups_k1 = [{t} for t in terms_k1 if t != ROAD and t in G]
         groups_k2 = [{t} for t in terms_k2 if t != ROAD and t in G]
     else:
@@ -304,12 +363,16 @@ def solve_hierarchical_reblocking(
     loss = _union_loss(bufs, bld, veh["building_area"])
     severe = [b for b, a in loss.items() if is_severe(a, veh["building_area"][b])]
     spine_lines, spur_lines = [edge_line(G, *edges[k]) for k in spine], [edge_line(G, *edges[k]) for k in spur]
-    zs = [veh["buffers"][k] for k in spine] if corridor_graph is not None else None   # gap roads: frontage = in ROW
-    zp = [ped["buffers"][k] for k in spur] if corridor_graph is not None else None
-    d_spine = access_depth(tess, [block_poly.exterior] + spine_lines, zones=zs)
-    d_all = access_depth(tess, [block_poly.exterior] + spine_lines + spur_lines, zones=(zs or []) + (zp or []))
+    zs = [veh["buffers"][k] for k in spine] if use_row else None
+    zp = [ped["buffers"][k] for k in spur] if use_row else None
+    d_spine = access_depth(tess, street_lines + spine_lines, zones=zs)
+    d_all = access_depth(tess, street_lines + spine_lines + spur_lines, zones=(zs or []) + (zp or []))
     fin = lambda d: d[np.isfinite(d)]
     unserved = unserved_reasons(tess, d_all, lacking, rule)
+    status = _status(s1, s2)
+    n_street_roots = G.degree(ROAD) if ROAD in G else 0
+    if mapped and status in ("OPTIMAL", "FEASIBLE") and (unserved or np.any(d_spine > 2)):
+        status = "PARTIAL" if n_street_roots else "INFEASIBLE"
     out = dict(
         spine_edges=spine, spur_edges=spur, edges=edges, spine_lines=spine_lines, spur_lines=spur_lines,
         row_spine=[veh["buffers"][k] for k in spine], row_spur=[ped["buffers"][k] for k in spur],
@@ -322,8 +385,8 @@ def solve_hierarchical_reblocking(
         n_buildings=len(bld), n_terminals_k2=len(groups_k2), n_terminals_k1=len(groups_k1),
         n_unreachable_k2=n_unreach_k2, n_unreachable_k1=n_unreach_k1, n_candidate_edges=len(edges),
         terminal_rule=rule, n_frontage_fallback=n_fallback,
-        served_k2=_served(edges, s1["chosen"], veh["roots"], groups_k2),
-        served_k1=_served(edges, s1["chosen"] + s2["chosen"], [ROAD], groups_k1),   # s1 keeps its ROAD links
+        served_k2=_served(edges, s1["chosen"], veh["roots"], groups_k2, n_unreach_k2 if mapped else 0),
+        served_k1=_served(edges, s1["chosen"] + s2["chosen"], [ROAD], groups_k1, n_unreach_k1 if mapped else 0),
         block_k=int(finite.max()) if finite.size else 0,
         k_after_spine=int(fin(d_spine).max()) if fin(d_spine).size else 0,
         k_after_spurs=int(fin(d_all).max()) if fin(d_all).size else 0,
@@ -334,7 +397,7 @@ def solve_hierarchical_reblocking(
         widths_m=(vehicular_width_m, pedestrian_width_m),
         stage1_chosen=list(s1["chosen"]), stage2_chosen=list(s2["chosen"]), roots2=roots2,
         terminals_k1=groups_k1, terminals_k2=groups_k2,
-        status=_status(s1, s2),
+        status=status, street_root_mode="mapped" if mapped else "boundary", n_street_roots=n_street_roots,
     )
     if compare_flat:
         t0 = time.time()
@@ -350,6 +413,9 @@ def solve_hierarchical_reblocking(
                    flat_objective=sf["objective"], flat_n_detached=sf["n_detached"],
                    flat_solve_s=time.time() - t0, flat_edges=flat,
                    flat_lines=[edge_line(G, *edges[k]) for k in flat], flat_building_loss=floss)
+        if mapped:
+            flat_depth = access_depth(tess, street_lines + out["flat_lines"], zones=[veh["buffers"][k] for k in flat])
+            out["flat_share_k1"] = float(np.mean(flat_depth == 1)) if len(flat_depth) else 1.0
     return out
 
 

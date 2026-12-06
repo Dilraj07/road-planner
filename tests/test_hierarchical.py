@@ -2,14 +2,53 @@
 import pathlib
 import sys
 
+import geopandas as gpd
+import networkx as nx
 import numpy as np
 import pytest
 import shapely
+from shapely.geometry import LineString, box
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 from exact_steiner import block_v2_inputs  # noqa: E402
-from hierarchical_plan import access_depth, solve_hierarchical_reblocking  # noqa: E402
+from hierarchical_plan import access_depth, link_mapped_streets, solve_hierarchical_reblocking  # noqa: E402
 from reblock_core import build_graph, parcel_depth, synth_block, tessellate  # noqa: E402
+
+
+def test_mapped_street_roots_replace_boundary_roots_and_cost_tie_ins():
+    G = nx.Graph()
+    G.add_node("ROAD")
+    G.add_nodes_from([(0, {"pos": (1, 0)}), (1, {"pos": (19, 0)})])
+    G.add_edge("ROAD", 1, weight=0)
+    G.add_edge(0, 1)
+    streets = [LineString([(0, 0), (0, 20)])]
+    linked = link_mapped_streets(G, streets, 1.5)
+    assert list(linked["ROAD"]) == [("street_tie", 0)]
+    connector = linked[0][("street_tie", 0)]
+    assert connector["length_m"] == pytest.approx(1)
+    assert connector["geometry"].intersects(streets[0])
+    obstacle = gpd.GeoDataFrame(geometry=[box(0.25, -1, 0.75, 1)], crs=32643)
+    payload = block_v2_inputs(linked, obstacle, 1.5)
+    forbidden = [set(payload["edges"][i]) for i in payload["forbidden"]]
+    assert {0, ("street_tie", 0)} in forbidden
+
+    crossing = link_mapped_streets(G, [LineString([(10, -5), (10, 5)])], 0)
+    contact, = crossing["ROAD"]
+    assert crossing.nodes[contact]["pos"] == (10, 0)
+    assert set(crossing[contact]) == {0, 1, "ROAD"}
+
+    buildings = gpd.GeoDataFrame(geometry=[box(2, 2, 4, 4), box(14, 2, 16, 4)], crs=32643)
+    block = box(0, 0, 20, 20)
+    result = solve_hierarchical_reblocking(block, buildings, G, compare_flat=True, existing_street_lines=streets)
+    assert result["status"] == "OPTIMAL"
+    assert result["share_k1"] == 1
+    assert any(line.equals(connector["geometry"]) for line in result["spur_lines"])
+
+    unavailable = solve_hierarchical_reblocking(block, buildings, G, existing_street_lines=[])
+    assert unavailable["status"] == "INFEASIBLE"
+    assert unavailable["n_street_roots"] == 0
+    assert unavailable["served_k1"] == 0
+    assert unavailable["n_unserved_k1"] == len(buildings)
 
 
 @pytest.fixture(scope="module")
