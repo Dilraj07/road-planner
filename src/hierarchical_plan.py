@@ -348,7 +348,8 @@ def solve_hierarchical_reblocking(
                    flat_severe_demolitions=sum(is_severe(a, veh["building_area"][b]) for b, a in floss.items()),
                    flat_damage_tiers=tier_counts(floss, veh["building_area"]),
                    flat_objective=sf["objective"], flat_n_detached=sf["n_detached"],
-                   flat_solve_s=time.time() - t0)
+                   flat_solve_s=time.time() - t0, flat_edges=flat,
+                   flat_lines=[edge_line(G, *edges[k]) for k in flat], flat_building_loss=floss)
     return out
 
 
