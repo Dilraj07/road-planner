@@ -51,6 +51,39 @@ def test_mapped_street_roots_replace_boundary_roots_and_cost_tie_ins():
     assert unavailable["n_unserved_k1"] == len(buildings)
 
 
+def test_mapped_plan_uses_width_specific_right_of_way_screen():
+    block = box(0, 0, 20, 20)
+    buildings = gpd.GeoDataFrame(geometry=[box(2, 2, 4, 4), box(14, 2, 16, 4)], crs=32643)
+    graph = nx.Graph()
+    graph.add_node(0, pos=(1, 0))
+    graph.add_node(1, pos=(19, 0))
+    graph.add_edge(0, 1)
+    street = LineString([(0, 0), (0, 20)])
+    land = box(0, -1, 20, 1)
+    offset_land = box(0, 0, 20, 4)
+    offset = block_v2_inputs(graph, buildings, 4, buffer_mode="best", allowed_area=offset_land)
+    assert offset["forbidden"] == []
+    assert offset_land.covers(offset["buffers"][0])
+
+    result = solve_hierarchical_reblocking(
+        block, buildings, graph, compare_flat=True, existing_street_lines=[street], allowed_area=land,
+    )
+    assert result["status"] == "OPTIMAL"
+    assert result["widths_m"] == (4, 1.5)
+    assert result["spur_edges"]
+    assert all(land.covers(corridor) for corridor in result["row_spur"])
+    assert result["n_spatially_forbidden_pedestrian"] == 0
+    assert result["n_spatially_forbidden_vehicular"] > 0
+    assert result["flat_status"] == "Infeasible"
+
+    blocked = solve_hierarchical_reblocking(
+        block, buildings, graph, existing_street_lines=[street], allowed_area=land,
+        protected_barriers=LineString([(4, -1), (4, 1)]),
+    )
+    assert blocked["status"] == "INFEASIBLE"
+    assert blocked["spur_lines"] == []
+
+
 @pytest.fixture(scope="module")
 def block():
     bld, poly = synth_block(36, seed=5, pitch=7.0)          # k = 3 before planning, 1-4 m between houses

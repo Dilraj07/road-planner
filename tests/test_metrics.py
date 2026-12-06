@@ -194,6 +194,33 @@ def test_service_access_requires_vehicle_connection_and_nodes_street_crossing():
     assert result.mean_network_dist_to_vehicular_m == pytest.approx(0)
 
 
+def test_surveyed_access_counts_blocked_and_unknown_entrances_separately():
+    buildings = gpd.GeoDataFrame(geometry=[box(4, 4, 6, 6), box(12, 4, 14, 6), box(20, 4, 22, 6)], crs=CRS)
+    street = LineString([(0, 0), (30, 0)])
+    survey = [LineString([(5, 4), (5, 0)]), LineString([(13, 4), (13, 0)])]
+    barrier = LineString([(12, 2), (14, 2)])
+    result = compute_network_access_metrics(buildings, [street], entrance_approaches=survey,
+                                            protected_barriers=barrier)
+    assert result.access_basis == "entrance_approaches"
+    assert result.network_reach_share == pytest.approx(1 / 3)
+    assert result.mean_network_dist_to_vehicular_m == pytest.approx(4)
+    assert result.n_unreachable_buildings == 1
+    assert result.n_buildings_without_entrance_evidence == 1
+
+    missing = compute_network_access_metrics(buildings, [street], entrance_approaches=[])
+    assert missing.network_reach_share == 0
+    assert missing.n_unreachable_buildings == 0
+    assert missing.n_buildings_without_entrance_evidence == 3
+
+
+def test_final_scorecard_checks_corridor_polygon_not_only_centreline():
+    bld = gpd.GeoDataFrame(geometry=[box(5, 4, 8, 8)], crs=CRS)
+    road = LineString([(0, 0), (20, 0)])
+    score = score_plan("envelope", bld, vehicular_lines=[road], smooth_corridors=False,
+                       allowed_area=box(-1, -1, 21, 1))
+    assert score.to_flat_dict()["corridor_screen_passed"] is False
+
+
 def test_optimisation_gap_edge_cases():
     assert compute_mip_gap_pct(0.05, "Optimal") == pytest.approx(5.0)
     assert compute_mip_gap_pct(0.1431, "Time limit reached") == pytest.approx(14.31)

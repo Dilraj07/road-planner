@@ -70,7 +70,8 @@ COLUMNS = [
     "impact_geometry_source", "tau_demo", "network_reach_m",
     "network_reach_30m_share", "mean_network_dist_to_vehicular_m",
     "median_network_dist_to_vehicular_m", "max_network_dist_to_vehicular_m",
-    "n_unreachable_buildings", "legacy_emergency_reach_45m_share",
+    "n_unreachable_buildings", "access_basis", "n_buildings_without_entrance_evidence",
+    "corridor_screen_passed", "legacy_emergency_reach_45m_share",
     "vehicle_profile", "tortuosity", "turn_compliance_pct", "total_bends",
     "sharp_turns_gt60", "dead_end_violations", "solve_time_s", "notes", "error",
 ]
@@ -415,7 +416,7 @@ def main():
     out_path = pathlib.Path(a.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     source = "synthetic" if a.smoke_synthetic else "mapped_access"
-    config_id = f"{a.graph}_{a.buffer_mode}_w{a.width:g}_ped{a.ped_width:g}_{source}"
+    config_id = f"{a.graph}_{a.buffer_mode}_w{a.width:g}_ped{a.ped_width:g}_{source}_v2"
 
     done_blocks: set[tuple[str, str]] = set()
     if out_path.exists() and out_path.stat().st_size > 0:

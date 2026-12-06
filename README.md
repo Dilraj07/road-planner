@@ -69,6 +69,22 @@ demonstration. The mapped planner requires a real source snapshot for that site.
 New fixtures generated with `scripts/fetch_clean_sites.py --mock` go under
 `data/mock_sites/`.
 
+To screen a plan against local evidence, supply georeferenced files for any of
+the following layers:
+
+| Option | Contents |
+| --- | --- |
+| `--allowed-area` | Polygons covering permitted road works, including permitted street tie-ins. |
+| `--protected-barriers` | Protected lines or polygons such as drains, walls, or utility easements. Use a polygon when the feature requires a setback. |
+| `--entrance-approaches` | Surveyed or otherwise verified walking LineStrings, digitized from a building door toward a usable route. The door must match one footprint within 0.25 m. |
+
+The solver screens the full proposed right-of-way at each tier's width.
+Entrance approaches are scored separately from parcel frontage. Missing or
+ambiguous approaches receive no access credit and are reported as unknown.
+The entrance data are for evaluation in this release. The optimizer still
+uses parcel frontage as its target. The planar corridor screen leaves grade,
+permissions beyond the supplied envelope, and vehicle movements to field review.
+
 ## Repository Layout
 
 | Path | Purpose & Key Components |

@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -57,6 +58,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from data_loader import assign_buildings, clean_buildings, load_area, polygonize_blocks  # noqa: E402
 from exact_steiner import TAU_DEMO  # noqa: E402
 from hierarchical_plan import solve_hierarchical_reblocking  # noqa: E402
+from metrics import compute_network_access_metrics  # noqa: E402
 from reblock_core import parcel_depth, tessellate  # noqa: E402
 
 OUT_DIR = ROOT / "results" / "hierarchical"
@@ -70,7 +72,10 @@ COLUMNS = [
     "civic_mode", "n_civic", "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn",
     "tau_demo", "n_unserved_k1", "unserved_no_cell", "unserved_no_frontage_edge", "unserved_vertex_rule",
     "unserved_other", "culvert_sites", "drains_crossed", "taps_in_row", "toilets_in_row", "locked_in_row",
-    "street_root_mode", "n_street_roots", "flat_share_k1", "time_limit_s", "commit", "note",
+    "street_root_mode", "n_street_roots", "flat_share_k1", "evidence_id",
+    "n_spatially_forbidden_vehicular", "n_spatially_forbidden_pedestrian",
+    "access_basis", "network_reach_30m_share", "n_network_unreachable", "n_without_entrance_evidence",
+    "time_limit_s", "commit", "note",
 ]
 
 
@@ -241,14 +246,38 @@ def mapped_street_lines(streets, poly):
     return list(local.geometry)
 
 
+def load_spatial_evidence(a):
+    """Read optional project layers and fingerprint the evidence for resumable runs."""
+    specs = {
+        "allowed_area": (a.allowed_area, {"Polygon", "MultiPolygon"}),
+        "protected_barriers": (a.protected_barriers, {"LineString", "MultiLineString", "Polygon", "MultiPolygon"}),
+        "entrance_approaches": (a.entrance_approaches, {"LineString"}),
+    }
+    layers, fingerprint = {}, hashlib.sha256()
+    for key, (filename, types) in specs.items():
+        if filename is None:
+            continue
+        layer = gpd.read_file(filename)
+        if layer.crs is None or not layer.geom_type.isin(types).all() or not layer.is_valid.all():
+            raise ValueError(f"{filename}: expected valid {', '.join(sorted(types))} features with a CRS")
+        layers[key] = layer
+        fingerprint.update(f"{key}:{layer.crs.to_wkt()}".encode())
+        for wkb in layer.geometry.to_wkb():
+            fingerprint.update(wkb)
+    return layers, fingerprint.hexdigest() if layers else "none"
+
+
 def run(a):
+    evidence, evidence_id = load_spatial_evidence(a)
+    projected_evidence = {}
     out = shard_path(a.out, a.shard)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists() and out.stat().st_size:
         prev = pd.read_csv(out, dtype=str)       # solved or definitively unmatched; load errors are retried
-        if list(prev.columns) != COLUMNS or set(prev.street_root_mode.dropna()) - {a.street_roots}:
-            raise ValueError(f"{out} has a different schema or street root mode; choose a new --out")
+        if (list(prev.columns) != COLUMNS or set(prev.street_root_mode.dropna()) - {a.street_roots}
+                or set(prev.evidence_id.dropna()) - {evidence_id}):
+            raise ValueError(f"{out} has a different schema, street root mode or evidence; choose a new --out")
         fin = prev.status.notna() | prev.note.fillna("").str.startswith("block not matched")
         done = set(zip(prev.slum_name[fin], prev.block_id[fin]))
     site = None
@@ -296,7 +325,8 @@ def run(a):
                     n_buildings_r3=int(row.n_buildings), block_k_r3=int(row.block_k), graph=a.graph,
                     vehicular_width_m=a.width, pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
                     lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, tau_demo=TAU_DEMO, civic_mode=a.civic,
-                    time_limit_s=a.time_limit, commit=commit, street_root_mode=a.street_roots)
+                    time_limit_s=a.time_limit, commit=commit, street_root_mode=a.street_roots,
+                    evidence_id=evidence_id)
         try:
             alleys = civic = None
             if site is not None:
@@ -313,6 +343,17 @@ def run(a):
             poly = blocks.loc[bid].geometry
             b = bld[bld.block_id == bid].reset_index(drop=True)
             existing = mapped_street_lines(streets, poly) if a.street_roots == "mapped" else None
+            if b.crs not in projected_evidence:
+                projected = {key: layer.to_crs(b.crs) for key, layer in evidence.items()}
+                projected_evidence[b.crs] = {
+                    key: layer if key == "entrance_approaches" else layer.geometry.union_all()
+                    for key, layer in projected.items()
+                }
+            spatial = projected_evidence[b.crs]
+            allowed_area, barriers = spatial.get("allowed_area"), spatial.get("protected_barriers")
+            approaches = spatial.get("entrance_approaches")
+            if approaches is not None:
+                approaches = list(approaches.geometry.iloc[approaches.sindex.query(poly.buffer(2), predicate="intersects")])
             if site is not None:
                 alleys, civic_g = _clip(alleys_all, poly), _clip(civic_all, poly)
                 civic_block = _clip(civic_full, poly)
@@ -327,11 +368,20 @@ def run(a):
                                               pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
                                               lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, civic=civic,
                                               time_limit=a.time_limit, threads=a.threads, compare_flat=True,
-                                              existing_street_lines=existing)
+                                              existing_street_lines=existing, allowed_area=allowed_area,
+                                              protected_barriers=barriers)
             tiers, ftiers = r["damage_tiers"], r["flat_damage_tiers"]
             why = list(r["unserved_k1"].values())
             extra = {"n_unserved_k1": r["n_unserved_k1"],
                      **{f"unserved_{k}": why.count(k) for k in ("no_cell", "no_frontage_edge", "vertex_rule", "other")}}
+            if existing is not None:
+                reach = compute_network_access_metrics(
+                    b, existing, r["spine_lines"], r["spur_lines"], vehicular_width_m=a.width,
+                    entrance_approaches=approaches, protected_barriers=barriers,
+                )
+                extra.update(access_basis=reach.access_basis, network_reach_30m_share=round(reach.network_reach_share, 4),
+                             n_network_unreachable=reach.n_unreachable_buildings,
+                             n_without_entrance_evidence=reach.n_buildings_without_entrance_evidence)
             if site is not None and r["status"] in ("OPTIMAL", "FEASIBLE"):
                 extra.update(civic_impacts(civic_block, r["row_spine"] + r["row_spur"], civic_g))
             w.writerow({**base, "n_buildings": r["n_buildings"], "block_k": r["block_k"],
@@ -346,6 +396,8 @@ def run(a):
                         "k_after_spine": r["k_after_spine"], "k_after_spurs": r["k_after_spurs"],
                         "share_k1": round(r["share_k1"], 4), "served_k1": round(r["served_k1"], 4),
                         "n_street_roots": r["n_street_roots"], "flat_share_k1": r.get("flat_share_k1"),
+                        "n_spatially_forbidden_vehicular": r["n_spatially_forbidden_vehicular"],
+                        "n_spatially_forbidden_pedestrian": r["n_spatially_forbidden_pedestrian"],
                         "n_unreachable_k1": r["n_unreachable_k1"], "n_frontage_fallback": r["n_frontage_fallback"],
                         "status": r["status"], "stage1_status": r["stage1"]["status"], "stage1_gap": r["stage1"]["gap"],
                         "stage2_status": r["stage2"]["status"], "stage2_gap": r["stage2"]["gap"],
@@ -380,8 +432,9 @@ def load_rows(out):
         return pd.DataFrame(columns=COLUMNS)
     d = pd.concat(dfs, ignore_index=True).reindex(columns=COLUMNS)
     d["street_root_mode"] = d.street_root_mode.fillna("boundary")
-    if d.street_root_mode.nunique() > 1:
-        raise ValueError("Mapped and boundary results must be stored in separate directories")
+    d["evidence_id"] = d.evidence_id.fillna("none")
+    if d.street_root_mode.nunique() > 1 or d.evidence_id.nunique() > 1:
+        raise ValueError("Results with different street root modes or spatial evidence need separate directories")
     d["_solved"] = d.status.notna().astype(int)
     d["_tl"] = pd.to_numeric(d.time_limit_s, errors="coerce").fillna(0)
     d = d.reset_index().sort_values(["_solved", "_tl", "index"], kind="stable")
@@ -458,6 +511,9 @@ def main():
     ap.add_argument("--graph", choices=["tess", "medial"], default="tess")
     ap.add_argument("--street-roots", choices=["mapped", "boundary"], default="mapped",
                     help="use mapped street ties, or the historical perimeter assumption")
+    ap.add_argument("--allowed-area", help="polygon layer covering permitted works and street tie-ins")
+    ap.add_argument("--protected-barriers", help="line or polygon layer of hard obstacles (e.g. protected drains)")
+    ap.add_argument("--entrance-approaches", help="walking LineStrings digitized from doors towards the road network")
     ap.add_argument("--civic", choices=["all", "structures", "none"], default="all",
                     help="--site: which civic anchors are never cut (select_civic)")
     ap.add_argument("--sample", type=int, default=45, help="stratified sample size; 0 = every block")
@@ -477,8 +533,13 @@ def main():
     ap.add_argument("--retry", action="store_true", help="re-solve only blocks not proven optimal in earlier CSVs")
     ap.add_argument("--prefetch", action="store_true", help="download every sampled slum's data, then exit")
     a = ap.parse_args()
+    if a.entrance_approaches and a.street_roots != "mapped":
+        ap.error("--entrance-approaches requires mapped streets")
     if a.out is None:
-        a.out = str(OUT_DIR / a.street_roots / "hier_blocks.csv")
+        run_mode = a.street_roots
+        if a.allowed_area or a.protected_barriers or a.entrance_approaches:
+            run_mode += "_evidence"
+        a.out = str(OUT_DIR / run_mode / "hier_blocks.csv")
     summarise(a) if a.summarise else run(a)
 
 

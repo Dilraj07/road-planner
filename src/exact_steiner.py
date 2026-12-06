@@ -508,8 +508,21 @@ def turn_pairs_for(G, edges, roots=(), threshold_deg: float = 45.0):
     return out
 
 
+def blocked_rights_of_way(polygons, allowed_area=None, protected_barriers=None):
+    """Screen represented corridor polygons against a supplied land envelope and barriers."""
+    import shapely
+
+    blocked = np.zeros(len(polygons), dtype=bool)
+    if allowed_area is not None:
+        blocked |= ~shapely.covers(allowed_area, polygons)
+    if protected_barriers is not None:
+        blocked |= shapely.intersects(protected_barriers, polygons)
+    return blocked
+
+
 def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buffer_mode: str = "centred",
-                    edge_overlaps=None, turn_threshold_deg: float = 45.0, min_overlap_m2: float = 1e-4):
+                    edge_overlaps=None, turn_threshold_deg: float = 45.0, min_overlap_m2: float = 1e-4,
+                    allowed_area=None, protected_barriers=None):
     """Everything solve_group_steiner's Version 2 needs, from a candidate graph G (tessellation boundaries, or
     Dilraj's medial-axis graph: edge 'geometry' polylines and 'length_m' are used when present, see edge_line /
     edge_length) whose street-front vertices link to `root` by zero-length edges.
@@ -519,7 +532,9 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
                      here: flat-cap right-of-way of `width` m, centred or, with buffer_mode="best", the centred /
                      left / right buffer that touches the fewest buildings (reblock_core's rule).
       alley:         G edge attribute is_existing_alley (False when absent).
-      forbidden:     edges whose right-of-way intersects any `civic` geometry (schools, clinics, temples, drains).
+      forbidden:     edges whose right-of-way intersects civic or protected barriers, or leaves allowed_area.
+      allowed_area and protected_barriers are geometries in the building CRS. When provided, overlaps are
+      recomputed on the admissible buffer selected for each edge.
       loss_atoms:    (b, share, edges): faces of the right-of-way arrangement inside each building (exact loss).
     Returns dict(edges, lengths, roots, edge_overlaps, loss_atoms, building_area, alley, forbidden, turn_pairs,
     buffers); pass all but `buffers` (used by realised_displacement) to solve_group_steiner, e.g. via v2_kwargs.
@@ -535,18 +550,24 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
     lines = np.array([edge_line(G, u, v) for u, v in core], dtype=object) if core else np.array([])
     bufs = shapely.buffer(lines, width / 2.0, cap_style="flat") if core else np.array([])
     tree = shapely.STRtree(geoms)
+    screened = allowed_area is not None or protected_barriers is not None
+    blocked = blocked_rights_of_way(bufs, allowed_area, protected_barriers)
     if core and buffer_mode == "best":
         side_l = shapely.buffer(lines, width, cap_style="flat", single_sided=True)
         side_r = shapely.buffer(shapely.reverse(lines), width, cap_style="flat", single_sided=True)
-        cnt = [np.bincount(tree.query(b, predicate="intersects")[0], minlength=len(core)) for b in (bufs, side_l, side_r)]
-        for i in range(len(core)):
-            best = min(cnt[0][i], cnt[1][i], cnt[2][i])
-            if best < cnt[0][i]:
-                bufs[i] = side_l[i] if cnt[1][i] == best else side_r[i]
+        options = np.stack((bufs, side_l, side_r))
+        counts = np.stack([np.bincount(tree.query(b, predicate="intersects")[0], minlength=len(core))
+                           for b in options])
+        if screened:
+            permitted = ~np.stack([blocked, blocked_rights_of_way(side_l, allowed_area, protected_barriers),
+                                   blocked_rights_of_way(side_r, allowed_area, protected_barriers)])
+            counts = np.where(permitted, counts, np.inf)
+            blocked = ~permitted.any(axis=0)
+        bufs = options[counts.argmin(axis=0), np.arange(len(core))]
     elif buffer_mode not in ("centred", "best"):
         raise ValueError(f"buffer_mode must be 'centred' or 'best', not {buffer_mode!r}")
 
-    if edge_overlaps is None:
+    if edge_overlaps is None or screened:
         ov = [[] for _ in core]
         if core:
             ei, bi = tree.query(bufs, predicate="intersects")
@@ -560,8 +581,9 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
     ov += [[] for _ in links]
 
     alley = [bool(G[u][v].get("is_existing_alley", False)) for u, v in core] + [False] * len(links)
-    forbidden = {i for i, (u, v) in enumerate(core)
-                 if G[u][v].get("is_street_connector") and ov[i]}
+    forbidden = set(np.flatnonzero(blocked).tolist())
+    forbidden.update(i for i, (u, v) in enumerate(core)
+                     if G[u][v].get("is_street_connector") and ov[i])
     if civic is not None and core:
         cg = np.asarray(list(civic.geometry) if hasattr(civic, "geometry") else list(civic), dtype=object)
         if len(cg):
@@ -569,7 +591,7 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
     return dict(edges=edges, lengths=lengths, roots=[root], edge_overlaps=ov, loss_atoms=atoms,
                 building_area={i: float(a) for i, a in enumerate(areas)}, alley=alley, forbidden=sorted(forbidden),
                 turn_pairs=turn_pairs_for(G, edges, roots=[root], threshold_deg=turn_threshold_deg),
-                buffers=list(bufs) + [None] * len(links))
+                buffers=list(bufs) + [None] * len(links), n_spatially_forbidden=int(blocked.sum()))
 
 
 def loss_atoms_for(edge_overlaps, bufs, geoms, areas, min_area_m2: float = 1e-4):

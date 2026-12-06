@@ -32,6 +32,7 @@ from exact_steiner import (
     MIN_HABITABLE_M2 as _ES_MIN_HABITABLE_M2,
     TAU_DEMO as _ES_TAU_DEMO,
     TAU_RETROFIT as _ES_TAU_RETROFIT,
+    blocked_rights_of_way,
     damage_tier as _es_damage_tier,
 )
 from geometry_audit import (
@@ -51,6 +52,7 @@ MIN_HABITABLE_M2: float = float(_ES_MIN_HABITABLE_M2) # 12.0
 VEHICULAR_MIN_WIDTH_M: float = 4.0
 DEFAULT_NETWORK_REACH_M: float = 30.0
 LEGACY_EMERGENCY_REACH_M: float = 45.0
+NETWORK_GRID_M: float = 0.001
 
 TIER_ORDER: tuple[str, ...] = (
     "none",
@@ -112,6 +114,8 @@ class ServiceAccessSummary:
     n_unreachable_buildings: int
     legacy_emergency_reach_m: float
     legacy_emergency_reach_45m_share: float
+    access_basis: str = "footprint_proxy"
+    n_buildings_without_entrance_evidence: int | None = None
 
 
 @dataclass(frozen=True)
@@ -158,6 +162,7 @@ class PlanScorecard:
     drivability: DrivabilitySummary
     solve_time_s: float | None
     notes: str = ""
+    corridor_screen_passed: bool | None = None
 
     def to_flat_dict(self) -> dict[str, Any]:
         """Serialize scorecard to a flat dictionary for CSV, JSON, and UI tables."""
@@ -214,6 +219,9 @@ class PlanScorecard:
                 else None
             ),
             "n_unreachable_buildings": sa.n_unreachable_buildings,
+            "access_basis": sa.access_basis,
+            "n_buildings_without_entrance_evidence": sa.n_buildings_without_entrance_evidence,
+            "corridor_screen_passed": self.corridor_screen_passed,
             "legacy_emergency_reach_45m_share": round(sa.legacy_emergency_reach_45m_share, 4),
             "vehicle_profile": dr.vehicle_profile,
             "tortuosity": dr.tortuosity,
@@ -575,7 +583,7 @@ def _noded_access_graph(existing, proposed_vehicular, walking):
         return nx.Graph(), set()
     # A shared millimetre grid keeps computed street contacts connected despite
     # projection/interpolation roundoff. Require actual noded junctions.
-    grid_m = 0.001
+    grid_m = NETWORK_GRID_M
     streets = STRtree(existing)
     vehicle_lines = STRtree(existing + proposed_vehicular)
     noded = shapely.get_parts(shapely.union_all(existing + proposed_vehicular + walking, grid_size=grid_m))
@@ -605,6 +613,36 @@ def _noded_access_graph(existing, proposed_vehicular, walking):
     return pedestrian, rooted_edges
 
 
+def _surveyed_entrances(footprints, approaches, barriers, match_m):
+    """Associate each supplied path with one footprint and keep unblocked door nodes."""
+    if not math.isfinite(match_m) or match_m < 0:
+        raise ValueError("entrance_match_m must be finite and nonnegative")
+    roofs = np.asarray(footprints, dtype=object)
+    building_tree = STRtree(roofs)
+    boundary_tree = STRtree(shapely.boundary(roofs))
+    observed, entry_nodes, clear_paths = set(), {}, []
+    for path in approaches:
+        if path is None or path.is_empty:
+            continue
+        if path.geom_type != "LineString" or not path.is_valid or path.length == 0:
+            raise ValueError("entrance approaches must be nonempty LineStrings from door to network")
+        door = Point(path.coords[0][:2])
+        matched = boundary_tree.query(door, predicate="dwithin", distance=match_m)
+        if len(matched) != 1:
+            continue
+        building = int(matched[0])
+        observed.add(building)
+        hit = building_tree.query(path)
+        if (barriers is not None and path.intersects(barriers)) or np.any(
+            shapely.relate_pattern(path, roofs[hit], "T********")
+        ):
+            continue
+        node = tuple(shapely.set_precision(door, NETWORK_GRID_M).coords[0])
+        entry_nodes.setdefault(building, []).append(node)
+        clear_paths.append(path)
+    return clear_paths, entry_nodes, observed
+
+
 def compute_network_access_metrics(
     buildings_gdf: gpd.GeoDataFrame,
     existing_vehicular_lines: Sequence[LineString] = (),
@@ -615,12 +653,17 @@ def compute_network_access_metrics(
     reach_m: float = DEFAULT_NETWORK_REACH_M,
     legacy_reach_m: float = LEGACY_EMERGENCY_REACH_M,
     legacy_roads_for_45m: Sequence | None = None,
+    entrance_approaches: Sequence[LineString] | None = None,
+    protected_barriers=None,
+    entrance_match_m: float = 0.25,
 ) -> ServiceAccessSummary:
     """Measure walking distance to a vehicle road connected to an existing vehicle street.
 
-    Inputs describe at-grade junctions. Building offsets to the nearest edge
-    remain a proxy for surveyed entrance routes. The legacy Euclidean metric
-    uses the same rooted vehicle segments unless the caller provides an override.
+    Inputs describe at-grade junctions. If supplied, entrance approaches are
+    mapped walking lines whose first coordinate identifies a unique footprint
+    boundary. Missing or ambiguous evidence stays unknown and receives no
+    reach credit. Observed approaches blocked by roofs or barriers remain
+    unserved. Without the entrance layer, report a nearest-footprint proxy.
     """
     validate_metric_crs(buildings_gdf, label="buildings_gdf")
 
@@ -633,6 +676,16 @@ def compute_network_access_metrics(
     existing = _valid_lines(existing_vehicular_lines)
     walking = _valid_lines(planned_pedestrian_lines)
     proposed = _valid_lines(planned_vehicular_lines)
+    observed: set[int] = set()
+    entrance_nodes = {}
+    access_basis = "footprint_proxy"
+    n_unknown = None
+    if entrance_approaches is not None:
+        paths, entrance_nodes, observed = _surveyed_entrances(bldg_geoms, entrance_approaches,
+                                                             protected_barriers, entrance_match_m)
+        walking.extend(paths)
+        access_basis = "entrance_approaches"
+        n_unknown = n_bldgs - len(observed)
     if vehicular_width_m >= VEHICULAR_MIN_WIDTH_M:
         G, rooted_edges = _noded_access_graph(existing, proposed, walking)
     else:
@@ -660,6 +713,8 @@ def compute_network_access_metrics(
             n_unreachable_buildings=0,
             legacy_emergency_reach_m=legacy_reach_m,
             legacy_emergency_reach_45m_share=legacy_45m,
+            access_basis=access_basis,
+            n_buildings_without_entrance_evidence=n_unknown,
         )
 
     if not rooted_edges:
@@ -669,27 +724,33 @@ def compute_network_access_metrics(
             mean_network_dist_to_vehicular_m=None,
             median_network_dist_to_vehicular_m=None,
             max_network_dist_to_vehicular_m=None,
-            n_unreachable_buildings=n_bldgs,
+            n_unreachable_buildings=n_bldgs - (n_unknown or 0),
             legacy_emergency_reach_m=legacy_reach_m,
             legacy_emergency_reach_45m_share=legacy_45m,
+            access_basis=access_basis,
+            n_buildings_without_entrance_evidence=n_unknown,
         )
 
     vehicle_nodes = set().union(*rooted_edges)
     net_dists = nx.multi_source_dijkstra_path_length(G, vehicle_nodes, weight="weight")
-    edge_tree = STRtree(edge_geoms)
     reachable_dists = []
-    for geom in bldg_geoms:
-        nearest_edge_idx = int(edge_tree.nearest(geom))
-        u, v = edge_pairs[nearest_edge_idx]
-        seg = edge_geoms[nearest_edge_idx]
-        p_bldg, p_net = nearest_points(geom, seg)
-        along = seg.project(p_net)
-        route = 0.0 if road_edges[nearest_edge_idx] else min(
-            along + net_dists.get(u, math.inf),
-            seg.length - along + net_dists.get(v, math.inf),
-        )
-        if math.isfinite(route):
-            reachable_dists.append(p_bldg.distance(p_net) + route)
+    if entrance_approaches is not None:
+        reachable_dists = [min(net_dists[node] for node in nodes if node in net_dists)
+                           for nodes in entrance_nodes.values() if any(node in net_dists for node in nodes)]
+    else:
+        edge_tree = STRtree(edge_geoms)
+        for geom in bldg_geoms:
+            nearest_edge_idx = int(edge_tree.nearest(geom))
+            u, v = edge_pairs[nearest_edge_idx]
+            seg = edge_geoms[nearest_edge_idx]
+            p_bldg, p_net = nearest_points(geom, seg)
+            along = seg.project(p_net)
+            route = 0.0 if road_edges[nearest_edge_idx] else min(
+                along + net_dists.get(u, math.inf),
+                seg.length - along + net_dists.get(v, math.inf),
+            )
+            if math.isfinite(route):
+                reachable_dists.append(p_bldg.distance(p_net) + route)
 
     reach_share = sum(d <= reach_m for d in reachable_dists) / n_bldgs
     return ServiceAccessSummary(
@@ -698,9 +759,11 @@ def compute_network_access_metrics(
         mean_network_dist_to_vehicular_m=float(np.mean(reachable_dists)) if reachable_dists else None,
         median_network_dist_to_vehicular_m=float(np.median(reachable_dists)) if reachable_dists else None,
         max_network_dist_to_vehicular_m=float(np.max(reachable_dists)) if reachable_dists else None,
-        n_unreachable_buildings=n_bldgs - len(reachable_dists),
+        n_unreachable_buildings=n_bldgs - len(reachable_dists) - (n_unknown or 0),
         legacy_emergency_reach_m=legacy_reach_m,
         legacy_emergency_reach_45m_share=legacy_45m,
+        access_basis=access_basis,
+        n_buildings_without_entrance_evidence=n_unknown,
     )
 
 
@@ -746,6 +809,9 @@ def score_plan(
     tau_demo: float = TAU_DEMO,
     civic_indices: set[int] | None = None,
     notes: str = "",
+    entrance_approaches: Sequence[LineString] | None = None,
+    allowed_area=None,
+    protected_barriers=None,
 ) -> PlanScorecard:
     """Compute the complete 6-metric scorecard for a single reblocking plan."""
     validate_metric_crs(buildings_gdf, label="buildings_gdf")
@@ -786,6 +852,9 @@ def score_plan(
     ped_bufs = [make_flat_road_buffer(ln, pedestrian_width_m, offset_mode="center") for ln in ped_lines]
     poly_parts = [p for p in ([veh_poly] + ped_bufs) if p is not None and not p.is_empty]
     combined_poly = unary_union(poly_parts) if poly_parts else Polygon()
+    screen_passed = None
+    if allowed_area is not None or protected_barriers is not None:
+        screen_passed = not blocked_rights_of_way(poly_parts, allowed_area, protected_barriers).any().item()
 
     impact_source = "post_smoothing_swept_path" if smooth_corridors else "unsmoothed_swept_path"
     human_impact = evaluate_polygon_human_impact(
@@ -805,6 +874,8 @@ def score_plan(
         reach_m=reach_m,
         legacy_reach_m=legacy_reach_m,
         legacy_roads_for_45m=legacy_roads_for_45m,
+        entrance_approaches=entrance_approaches,
+        protected_barriers=protected_barriers,
     )
 
     drivability = DrivabilitySummary(
@@ -834,4 +905,5 @@ def score_plan(
         drivability=drivability,
         solve_time_s=solve_time_s,
         notes=notes,
+        corridor_screen_passed=screen_passed,
     )

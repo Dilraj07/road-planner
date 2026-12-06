@@ -263,6 +263,8 @@ def solve_hierarchical_reblocking(
     frontage_reach_m: float = 3.0,
     street_tol_m: float = 1.5,
     existing_street_lines=None,
+    allowed_area=None,
+    protected_barriers=None,
 ) -> dict:
     """Two-stage hierarchical reblocking (module docstring). Buildings in a projected (metre) CRS.
 
@@ -274,6 +276,9 @@ def solve_hierarchical_reblocking(
       Supplying these, including an empty sequence, enables mapped mode.
       Only mapped contacts serve as roots, and short new tie-ins are costed
       and checked at the selected width. Frontage remains a geometric proxy.
+    allowed_area and protected_barriers: optional, projected geometries for a
+      hard screen of each candidate right-of-way at the width used in each tier.
+      The allowed area needs to include permitted street tie-ins.
     terminal_rule: when a building counts as served.
       "frontage" (default with a corridor_graph): the road builds half of an edge that runs along >= 1 m of its
         parcel boundary (split_for_frontage), so served means measured frontage; a building no candidate edge
@@ -284,9 +289,8 @@ def solve_hierarchical_reblocking(
       Groups no vertex of which connects to the street are dropped and counted in n_unreachable_k1 / k2.
     compare_flat: also solve the single-tier plan (every building to k = 1 at the vehicular width, same weights)
       and report its vehicular length, for the spine-vs-flat comparison.
-    warm_start_flat: start the flat solve from the hierarchical plan's edges (spine + spurs built at the vehicular
-      width reach every k = 1 terminal, so they are a feasible flat plan). Only helps the flat side; the optimum
-      is unchanged.
+    warm_start_flat: offer the hierarchical selection as a starting hint to the
+      flat solver. Pedestrian edges can be inadmissible at vehicular width.
 
     Returns dict(spine_edges, spur_edges (indices into 'edges'), edges, spine_lines, spur_lines,
       total_vehicular_length_m, total_pedestrian_length_m, destroyed_area_m2, severe_demolitions,
@@ -336,8 +340,10 @@ def solve_hierarchical_reblocking(
     groups_k1, n_unreach_k1 = _reachable(G, groups_k1)
     groups_k2, n_unreach_k2 = _reachable(G, groups_k2)
 
-    veh = block_v2_inputs(G, bld, vehicular_width_m, civic=civic, buffer_mode=buffer_mode)
-    ped = block_v2_inputs(G, bld, pedestrian_width_m, civic=civic, buffer_mode=buffer_mode)
+    geometry_constraints = dict(civic=civic, buffer_mode=buffer_mode, allowed_area=allowed_area,
+                                protected_barriers=protected_barriers)
+    veh = block_v2_inputs(G, bld, vehicular_width_m, **geometry_constraints)
+    ped = block_v2_inputs(G, bld, pedestrian_width_m, **geometry_constraints)
     edges = veh["edges"]
     assert edges == ped["edges"]
     common = dict(time_limit=time_limit, threads=threads, lambda_area=lambda_area, lambda_demo=lambda_demo)
@@ -398,6 +404,8 @@ def solve_hierarchical_reblocking(
         stage1_chosen=list(s1["chosen"]), stage2_chosen=list(s2["chosen"]), roots2=roots2,
         terminals_k1=groups_k1, terminals_k2=groups_k2,
         status=status, street_root_mode="mapped" if mapped else "boundary", n_street_roots=n_street_roots,
+        n_spatially_forbidden_vehicular=veh["n_spatially_forbidden"],
+        n_spatially_forbidden_pedestrian=ped["n_spatially_forbidden"],
     )
     if compare_flat:
         t0 = time.time()
