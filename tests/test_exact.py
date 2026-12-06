@@ -46,6 +46,43 @@ def test_aggregate_flow_cannot_satisfy_a_group_across_a_forbidden_edge():
     assert result["chosen"] == []
 
 
+def test_severe_cap_maximizes_coverage_before_route_cost_even_without_demolition_penalty():
+    plan = dict(edges=[("street", "a"), ("street", "b"), ("street", "c")],
+                lengths=[2, 100, 5], roots=["street"], groups=[{"a"}, {"b"}, {"c"}],
+                edge_overlaps=[[(0, 0.8)], [], [(0, 0.3)]], building_area={0: 100},
+                loss_atoms=[(0, 0.5, [0]), (0, 0.3, [0, 2])], aggregate_flow=True)
+    capped = solve_group_steiner(**plan, max_severe=0, lambda_demo=0)
+    assert capped["status"] == "Optimal"
+    assert set(capped["chosen"]) == {1, 2}
+    assert capped["n_severe"] == 0
+    permissive = solve_group_steiner(**plan, max_severe=1)
+    assert set(permissive["chosen"]) == {0, 1, 2}
+    assert permissive["n_severe"] == 1
+
+
+def test_time_limit_retains_a_deterministic_feasible_start_with_coverage():
+    edges = [("street", "tie"), ("tie", "a"), ("tie", "b"), ("street", "b")]
+    kwargs = dict(roots=["street"], groups=[{"street"}, {"a"}, {"b"}], forbidden=[3],
+                  deterministic_start=True, time_limit=0)
+    first = solve_group_steiner(edges, [1, 2, 3, 0], **kwargs)
+    assert first["start_feasible"]
+    assert set(first["chosen"]) == {0, 1, 2}
+    assert first["coverage_served"] == first["coverage_upper_bound"] == first["coverage_targets"] == 3
+    assert solve_group_steiner(edges, [1, 2, 3, 0], **kwargs)["chosen"] == first["chosen"]
+
+
+def test_capped_deterministic_start_omits_a_severe_route_at_the_time_limit():
+    result = solve_group_steiner(
+        [("street", "a"), ("street", "b")], [1, 2], ["street"], [{"a"}, {"b"}],
+        building_area={0: 100}, edge_overlaps=[[(0, 0.7)], []], loss_atoms=[(0, 0.7, [0])],
+        deterministic_start=True, time_limit=0, max_severe=0,
+    )
+    assert result["chosen"] == [1]
+    assert result["n_severe"] == 0
+    assert result["coverage_served"] == 1
+    assert 1 <= result["coverage_upper_bound"] <= 2
+
+
 def test_already_connected_groups_need_no_road():
     s = solve_group_steiner([("R", "a")], [5.0], ["R"], [{"R", "b"}])
     assert s["chosen"] == [] and s["length"] == 0.0

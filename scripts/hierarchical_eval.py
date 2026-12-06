@@ -56,6 +56,7 @@ import shapely
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from data_loader import assign_buildings, clean_buildings, load_area, polygonize_blocks  # noqa: E402
+from entrance_access import ENTRANCE_STATES  # noqa: E402
 from exact_steiner import TAU_DEMO  # noqa: E402
 from hierarchical_plan import UNSERVED_REASONS, solve_hierarchical_reblocking  # noqa: E402
 from metrics import compute_network_access_metrics  # noqa: E402
@@ -68,14 +69,21 @@ COLUMNS = [
     "severe", "flat_severe", "retrofit", "flat_retrofit", "clip", "flat_clip",
     "k_after_spine", "k_after_spurs", "share_k1", "served_k1", "n_unreachable_k1", "n_frontage_fallback",
     "status", "stage1_status", "stage1_gap", "stage2_status", "stage2_gap", "flat_status", "flat_gap",
+    "stage1_targets", "stage1_covered", "stage1_coverage_upper", "stage1_start_used",
+    "stage2_targets", "stage2_covered", "stage2_coverage_upper", "stage2_start_used",
+    "require_vehicle_check", "vehicle_screen", "flat_vehicle_screen",
     "stage1_s", "stage2_s", "flat_s", "detached_edges", "graph", "terminal_rule", "n_candidate_edges",
     "civic_mode", "n_civic", "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn",
     "tau_demo", "n_unserved_k1", "unserved_no_cell", "unserved_no_frontage_edge", "unserved_vertex_rule",
-    "unserved_no_street_path", "unserved_no_admissible_path", "n_screened_out_k1", "n_screened_out_k2",
+    "unserved_no_street_path", "unserved_no_admissible_path", "unserved_not_selected_under_cap",
+    "n_screened_out_k1", "n_screened_out_k2",
     "unserved_other", "culvert_sites", "drains_crossed", "taps_in_row", "toilets_in_row", "locked_in_row",
-    "street_root_mode", "plan_mode", "n_street_roots", "flat_share_k1", "evidence_id",
+    "street_root_mode", "plan_mode", "walking_target_basis", "max_severe", "n_street_roots", "flat_share_k1",
+    "evidence_id",
     "n_spatially_forbidden_vehicular", "n_spatially_forbidden_pedestrian",
     "access_basis", "network_reach_30m_share", "n_network_unreachable", "n_without_entrance_evidence",
+    *(f"entrance_{state}" for state in ENTRANCE_STATES),
+    "entrance_approach_outcomes",
     "time_limit_s", "commit", "note",
 ]
 
@@ -271,16 +279,21 @@ def load_spatial_evidence(a):
 def run(a):
     evidence, evidence_id = load_spatial_evidence(a)
     plan_mode = "pedestrian_only" if a.pedestrian_only else "two_tier"
+    target_basis = "entrance_approaches" if a.entrance_targets else "parcel_frontage"
     projected_evidence = {}
     out = shard_path(a.out, a.shard)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists() and out.stat().st_size:
         prev = pd.read_csv(out, dtype=str)       # solved or definitively unmatched; load errors are retried
+        cap_key = "" if a.max_severe is None else str(a.max_severe)
         if (list(prev.columns) != COLUMNS or set(prev.street_root_mode.dropna()) - {a.street_roots}
                 or set(prev.plan_mode.dropna()) - {plan_mode}
+                or set(prev.walking_target_basis.dropna()) - {target_basis}
+                or prev.require_vehicle_check.fillna("False").ne(str(a.require_vehicle_check)).any()
+                or prev.max_severe.fillna("").ne(cap_key).any()
                 or set(prev.evidence_id.dropna()) - {evidence_id}):
-            raise ValueError(f"{out} has a different schema, street root mode, plan mode or evidence; choose a new --out")
+            raise ValueError(f"{out} has a different schema, plan settings or evidence; choose a new --out")
         fin = prev.status.notna() | prev.note.fillna("").str.startswith("block not matched")
         done = set(zip(prev.slum_name[fin], prev.block_id[fin]))
     site = None
@@ -329,7 +342,8 @@ def run(a):
                     vehicular_width_m=a.width, pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
                     lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, tau_demo=TAU_DEMO, civic_mode=a.civic,
                     time_limit_s=a.time_limit, commit=commit, street_root_mode=a.street_roots, plan_mode=plan_mode,
-                    evidence_id=evidence_id)
+                    evidence_id=evidence_id, max_severe=a.max_severe, walking_target_basis=target_basis,
+                    require_vehicle_check=a.require_vehicle_check)
         try:
             alleys = civic = None
             if site is not None:
@@ -356,7 +370,8 @@ def run(a):
             allowed_area, barriers = spatial.get("allowed_area"), spatial.get("protected_barriers")
             approaches = spatial.get("entrance_approaches")
             if approaches is not None:
-                approaches = list(approaches.geometry.iloc[approaches.sindex.query(poly.buffer(2), predicate="intersects")])
+                approach_indices = sorted(approaches.sindex.query(poly.buffer(2), predicate="intersects").tolist())
+                approaches = list(approaches.geometry.iloc[approach_indices])
             if site is not None:
                 alleys, civic_g = _clip(alleys_all, poly), _clip(civic_all, poly)
                 civic_block = _clip(civic_full, poly)
@@ -372,11 +387,32 @@ def run(a):
                                               lambda_demo=a.lambda_demo, beta_turn=a.beta_turn, civic=civic,
                                               time_limit=a.time_limit, threads=a.threads, compare_flat=True,
                                               existing_street_lines=existing, allowed_area=allowed_area,
-                                              protected_barriers=barriers, pedestrian_only=a.pedestrian_only)
+                                              protected_barriers=barriers, pedestrian_only=a.pedestrian_only,
+                                              max_severe=a.max_severe,
+                                              entrance_approaches=approaches if a.entrance_targets else None,
+                                              require_vehicle_check=a.require_vehicle_check)
             tiers, ftiers = r["damage_tiers"], r["flat_damage_tiers"]
             why = list(r["unserved_k1"].values())
             extra = {"n_unserved_k1": r["n_unserved_k1"],
                      **{f"unserved_{k}": why.count(k) for k in UNSERVED_REASONS}}
+            for stage in ("stage1", "stage2"):
+                outcome = r[stage]
+                extra.update({
+                    f"{stage}_targets": outcome["coverage_targets"],
+                    f"{stage}_covered": outcome["coverage_served"],
+                    f"{stage}_coverage_upper": outcome["coverage_upper_bound"],
+                    f"{stage}_start_used": outcome["used_start_as_result"],
+                })
+            if a.require_vehicle_check:
+                extra["vehicle_screen"] = json.dumps(r["vehicle_screen"])
+                extra["flat_vehicle_screen"] = json.dumps(r["flat_vehicle_screen"])
+            if r["entrance_status"] is not None:
+                outcomes = list(r["entrance_status"].values())
+                extra.update({f"entrance_{state}": outcomes.count(state) for state in ENTRANCE_STATES})
+                extra["entrance_approach_outcomes"] = json.dumps([
+                    {"source_index": approach_indices[index], **outcome}
+                    for index, outcome in r["entrance_approach_status"].items()
+                ])
             if existing is not None:
                 reach = compute_network_access_metrics(
                     b, existing, r["spine_lines"], r["spur_lines"], vehicular_width_m=a.width,
@@ -437,9 +473,14 @@ def load_rows(out):
     d = pd.concat(dfs, ignore_index=True).reindex(columns=COLUMNS)
     d["street_root_mode"] = d.street_root_mode.fillna("boundary")
     d["plan_mode"] = d.plan_mode.fillna("two_tier")
+    d["walking_target_basis"] = d.walking_target_basis.fillna("parcel_frontage")
+    d["require_vehicle_check"] = d.require_vehicle_check.fillna(False)
     d["evidence_id"] = d.evidence_id.fillna("none")
-    if d.street_root_mode.nunique() > 1 or d.plan_mode.nunique() > 1 or d.evidence_id.nunique() > 1:
-        raise ValueError("Results with different street root modes, plan modes or spatial evidence need separate directories")
+    if (d.street_root_mode.nunique() > 1 or d.plan_mode.nunique() > 1 or d.evidence_id.nunique() > 1
+            or d.walking_target_basis.nunique() > 1
+            or d.require_vehicle_check.nunique() > 1
+            or d.max_severe.fillna(-1).nunique() > 1):
+        raise ValueError("Results with different plan settings or spatial evidence need separate directories")
     d["_solved"] = d.status.notna().astype(int)
     d["_tl"] = pd.to_numeric(d.time_limit_s, errors="coerce").fillna(0)
     d = d.reset_index().sort_values(["_solved", "_tl", "index"], kind="stable")
@@ -463,6 +504,7 @@ def summarise(a):
         graphs=sorted(d.graph.dropna().unique().tolist()) if "graph" in d else ["tess"],
         street_root_modes=sorted(d.street_root_mode.dropna().unique()),
         plan_modes=sorted(d.plan_mode.dropna().unique()),
+        walking_target_bases=sorted(d.walking_target_basis.dropna().unique()),
         n_rows=len(d), n_not_matched_or_error=int((~solved).sum()),
         n_matched_under_other_id=int(d.note.fillna("").str.startswith("matched as").sum()),
         n_not_proven_optimal=int((solved & ~d.index.isin(ok.index)).sum()), n_blocks_optimal=len(ok),
@@ -520,6 +562,7 @@ def main():
     ap.add_argument("--allowed-area", help="polygon layer covering permitted works and street tie-ins")
     ap.add_argument("--protected-barriers", help="line or polygon layer of hard obstacles (e.g. protected drains)")
     ap.add_argument("--entrance-approaches", help="walking LineStrings digitized from doors towards the road network")
+    ap.add_argument("--entrance-targets", action="store_true", help="use mapped door approaches as walking targets")
     ap.add_argument("--pedestrian-only", action="store_true", help="build only walking paths tied to mapped streets")
     ap.add_argument("--civic", choices=["all", "structures", "none"], default="all",
                     help="--site: which civic anchors are never cut (select_civic)")
@@ -530,6 +573,9 @@ def main():
     ap.add_argument("--ped-width", type=float, default=1.5)
     ap.add_argument("--lambda-area", type=float, default=5.0)
     ap.add_argument("--lambda-demo", type=float, default=50.0)
+    ap.add_argument("--max-severe", type=int, help="cap severe footprint impacts across the proposed rights-of-way")
+    ap.add_argument("--require-vehicle-check", action=argparse.BooleanOptionalAction, default=None,
+                    help="screen vehicle maneuvers and use a walking plan if the spine fails (default for mapped runs)")
     ap.add_argument("--beta-turn", type=float, default=8.0)
     ap.add_argument("--time-limit", type=float, default=120.0, help="seconds per MILP solve")
     ap.add_argument("--threads", type=int, default=0)
@@ -540,16 +586,30 @@ def main():
     ap.add_argument("--retry", action="store_true", help="re-solve only blocks not proven optimal in earlier CSVs")
     ap.add_argument("--prefetch", action="store_true", help="download every sampled slum's data, then exit")
     a = ap.parse_args()
+    if a.require_vehicle_check is None:
+        a.require_vehicle_check = a.street_roots == "mapped"
     if a.entrance_approaches and a.street_roots != "mapped":
         ap.error("--entrance-approaches requires mapped streets")
+    if a.entrance_targets and not a.entrance_approaches:
+        ap.error("--entrance-targets requires --entrance-approaches")
     if a.pedestrian_only and a.street_roots != "mapped":
         ap.error("--pedestrian-only requires mapped streets")
+    if a.require_vehicle_check and a.street_roots != "mapped":
+        ap.error("--require-vehicle-check requires mapped streets")
+    if a.max_severe is not None and a.max_severe < 0:
+        ap.error("--max-severe requires a nonnegative integer")
     if a.out is None:
         run_mode = a.street_roots
         if a.pedestrian_only:
             run_mode += "_pedestrian"
         if a.allowed_area or a.protected_barriers or a.entrance_approaches:
             run_mode += "_evidence"
+        if a.entrance_targets:
+            run_mode += "_entrance_targets"
+        if a.max_severe is not None:
+            run_mode += f"_severe_{a.max_severe}"
+        if a.require_vehicle_check:
+            run_mode += "_vehicle_checked"
         a.out = str(OUT_DIR / run_mode / "hier_blocks.csv")
     summarise(a) if a.summarise else run(a)
 

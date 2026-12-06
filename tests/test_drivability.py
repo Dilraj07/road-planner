@@ -4,7 +4,7 @@ import geopandas as gpd
 import networkx as nx
 import numpy as np
 import pytest
-from shapely.geometry import LineString, MultiPolygon, Point, Polygon
+from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
 
 from src import geometry_audit
@@ -32,6 +32,23 @@ from src.geometry_audit import (
     smooth_and_audit_plan,
     smooth_corridor_elastic_band,
 )
+
+
+def test_vehicle_alignment_measures_dead_ends_beyond_forks():
+    graph = nx.Graph()
+    coords = {0: (0, 0), 1: (34, 0), 2: (49, 0), 3: (34, 8)}
+    for node, pos in coords.items():
+        graph.add_node(node, pos=pos)
+    for u, v in [(0, 1), (1, 2), (1, 3)]:
+        line = LineString([coords[u], coords[v]])
+        graph.add_edge(u, v, geometry=line, length_m=line.length)
+    street = MultiLineString([[(-10, 10), (0, 10)], [(-10, 0), (0, 0)]])
+    audit = geometry_audit.audit_vehicle_alignment(
+        graph, None, VEHICLE_PROFILES["mini_fire_tender"], {0}, [street],
+    )
+    assert audit["screened_dead_ends"] == 1
+    assert audit["junction_turn_failures"] == 2
+    assert audit["unrooted_components"] == 0
 
 
 def test_medial_axis_never_cuts_through_building_interiors():

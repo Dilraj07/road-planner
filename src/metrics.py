@@ -28,6 +28,8 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import nearest_points, unary_union
 from shapely.strtree import STRtree
 
+from entrance_access import match_entrance_approaches
+
 from exact_steiner import (
     MIN_HABITABLE_M2 as _ES_MIN_HABITABLE_M2,
     TAU_DEMO as _ES_TAU_DEMO,
@@ -36,12 +38,12 @@ from exact_steiner import (
     damage_tier as _es_damage_tier,
 )
 from geometry_audit import (
-    VEHICLE_PROFILES,
     VehicleProfile,
     audit_corridor_drivability,
     classify_impact_tier,
     make_flat_road_buffer,
     smooth_and_audit_plan,
+    vehicle_for_width,
 )
 from reblock_core import emergency_reach_share
 
@@ -615,36 +617,6 @@ def _noded_access_graph(existing, proposed_vehicular, walking):
     return pedestrian, rooted_edges
 
 
-def _surveyed_entrances(footprints, approaches, barriers, match_m):
-    """Associate each supplied path with one footprint and keep unblocked door nodes."""
-    if not math.isfinite(match_m) or match_m < 0:
-        raise ValueError("entrance_match_m must be finite and nonnegative")
-    roofs = np.asarray(footprints, dtype=object)
-    building_tree = STRtree(roofs)
-    boundary_tree = STRtree(shapely.boundary(roofs))
-    observed, entry_nodes, clear_paths = set(), {}, []
-    for path in approaches:
-        if path is None or path.is_empty:
-            continue
-        if path.geom_type != "LineString" or not path.is_valid or path.length == 0:
-            raise ValueError("entrance approaches must be nonempty LineStrings from door to network")
-        door = Point(path.coords[0][:2])
-        matched = boundary_tree.query(door, predicate="dwithin", distance=match_m)
-        if len(matched) != 1:
-            continue
-        building = int(matched[0])
-        observed.add(building)
-        hit = building_tree.query(path)
-        if (barriers is not None and path.intersects(barriers)) or np.any(
-            shapely.relate_pattern(path, roofs[hit], "T********")
-        ):
-            continue
-        node = tuple(shapely.set_precision(door, NETWORK_GRID_M).coords[0])
-        entry_nodes.setdefault(building, []).append(node)
-        clear_paths.append(path)
-    return clear_paths, entry_nodes, observed
-
-
 def compute_network_access_metrics(
     buildings_gdf: gpd.GeoDataFrame,
     existing_vehicular_lines: Sequence[LineString] = (),
@@ -683,9 +655,15 @@ def compute_network_access_metrics(
     access_basis = "footprint_proxy"
     n_unknown = None
     if entrance_approaches is not None:
-        paths, entrance_nodes, observed = _surveyed_entrances(bldg_geoms, entrance_approaches,
-                                                             protected_barriers, entrance_match_m)
-        walking.extend(paths)
+        clear, matched_inputs = match_entrance_approaches(bldg_geoms, entrance_approaches,
+                                                         protected_barriers, entrance_match_m)
+        observed = set(matched_inputs.values())
+        for building, paths in clear.items():
+            walking.extend(path for _, path in paths)
+            entrance_nodes[building] = [
+                tuple(shapely.set_precision(Point(path.coords[0][:2]), NETWORK_GRID_M).coords[0])
+                for _, path in paths
+            ]
         access_basis = "entrance_approaches"
         n_unknown = n_bldgs - len(observed)
     if vehicular_width_m >= VEHICULAR_MIN_WIDTH_M:
@@ -774,18 +752,7 @@ def compute_network_access_metrics(
 # ---------------------------------------------------------------------------
 
 def _resolve_vehicle(vehicle: VehicleProfile | None, width_m: float) -> VehicleProfile:
-    if vehicle is not None:
-        return vehicle
-    for prof in VEHICLE_PROFILES.values():
-        if math.isclose(prof.width_m, width_m, abs_tol=0.05):
-            return prof
-    return VehicleProfile(
-        name=f"Custom ({width_m:.1f}m)",
-        width_m=width_m,
-        wheelbase_m=3.6 if width_m >= 4.0 else 2.4,
-        min_turning_radius_m=5.5 if width_m >= 4.0 else 4.0,
-        max_dead_end_m=45.0,
-    )
+    return vehicle if vehicle is not None else vehicle_for_width(width_m)
 
 
 def score_plan(

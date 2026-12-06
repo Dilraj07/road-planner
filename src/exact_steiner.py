@@ -151,7 +151,8 @@ def prune_steiner_graph(edges, roots, groups):
     return sorted(active)
 
 
-def _plan_report(chosen, edge_overlaps, loss_atoms, building_area, turn_pairs, tau_demo, min_habitable_m2):
+def _plan_report(chosen, edge_overlaps, loss_atoms, building_area, turn_pairs, tau_demo, min_habitable_m2,
+                 fixed_loss):
     """Version 2 numbers for a chosen edge set under the MILP's loss model (model_loss): loss share per building,
     lost floor area, severe demolitions, and turn penalties paid. Keys are None when the input was not given."""
     out = dict(z=None, destroyed_area_m2=None, severe_ids=None, n_severe=None, n_touched=None,
@@ -159,6 +160,8 @@ def _plan_report(chosen, edge_overlaps, loss_atoms, building_area, turn_pairs, t
     on = set(chosen)
     if edge_overlaps is not None:
         z = model_loss(chosen, edge_overlaps, loss_atoms)
+        for b, a in fixed_loss.items():
+            z[b] = z.get(b, 0.0) + a
         area = building_area if building_area is not None else {}
         severe = sorted((b for b, a in z.items() if is_severe(a, area.get(b, np.inf), tau_demo, min_habitable_m2)),
                         key=str)
@@ -171,6 +174,46 @@ def _plan_report(chosen, edge_overlaps, loss_atoms, building_area, turn_pairs, t
     return out
 
 
+def _rooted_targets(edges, chosen, roots, groups):
+    import networkx as nx
+
+    graph = nx.Graph()
+    graph.add_nodes_from(roots)
+    graph.add_edges_from(edges[k] for k in chosen)
+    reached = set()
+    for root in roots:
+        if root not in reached:
+            reached.update(nx.node_connected_component(graph, root))
+    return sum(not reached.isdisjoint(group) for group in groups)
+
+
+def _initial_routes(edges, weights, roots, groups, admissible, optional):
+    import networkx as nx
+
+    graph = nx.Graph()
+    graph.add_nodes_from(sorted(roots, key=str))
+    for k, (u, v) in enumerate(edges):
+        if not graph.has_edge(u, v) or weights[k] < graph[u][v]["weight"]:
+            graph.add_edge(u, v, index=k, weight=weights[k])
+    distances, paths = nx.multi_source_dijkstra(graph, sorted(roots, key=str))
+    choices = []
+    for group in groups:
+        reachable = group.intersection(distances)
+        if not reachable:
+            if optional:
+                continue
+            return None
+        node = min(reachable, key=lambda n: (distances[n], str(n)))
+        path = paths[node]
+        choices.append((distances[node], [graph[u][v]["index"] for u, v in zip(path, path[1:])]))
+    chosen = set()
+    for _, route in sorted(choices):
+        combined = chosen.union(route)
+        if not optional or admissible(combined):
+            chosen = combined
+    return sorted(chosen) if admissible(chosen) else None
+
+
 def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hits=None,
                         time_limit: float = 600.0, mip_gap: float = 0.0, threads: int = 0,
                         directed: bool = True, max_hits: int | None = None,
@@ -179,7 +222,8 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
                         lambda_demo: float = 0.0, tau_demo: float = TAU_DEMO,
                         min_habitable_m2: float = MIN_HABITABLE_M2,
                         turn_pairs=None, beta_turn: float = 0.0,
-                        alley=None, alley_discount: float = 0.5, forbidden=None, aggregate_flow: bool = False):
+                        alley=None, alley_discount: float = 0.5, forbidden=None, aggregate_flow: bool = False,
+                        max_severe: int | None = None, fixed_loss=None, deterministic_start: bool = False):
     """Exact (group) Steiner tree; see the module docstring for both objectives.
 
     Version 2 inputs (keyword-only; omit them for Version 1):
@@ -194,6 +238,12 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
       forbidden:        edge indices that may not be built (civic lockout).
       aggregate_flow:   use one flow with one unit of demand per target group. It preserves integer feasibility
                         with fewer rows and columns, but has a weaker continuous relaxation.
+      max_severe:       cap the number of severely impacted footprints. Maximize served groups before minimizing
+                        the usual cost. Requires exact loss atoms and building areas.
+      fixed_loss:       footprint shares already occupied by committed works. Supplied overlap geometry and atoms
+                        must represent additional loss outside those works.
+      deterministic_start: seed the solve with rooted shortest routes after forbidden-edge pruning, and retain
+                           that feasible start if a time limit expires before HiGHS finds an incumbent.
     The result always carries the Version 2 report keys (z, destroyed_area_m2, n_severe, ...), None where the
     matching input was not given. `length` is the true length; `objective` includes the alley discount.
     """
@@ -201,17 +251,31 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     from scipy.sparse import coo_matrix
 
     roots = set(roots)
-    groups = [set(g) for g in groups if not (set(g) & roots)]          # already-connected groups need nothing
+    requested = [set(g) for g in groups]
+    groups = [g for g in requested if g.isdisjoint(roots)]             # already-connected groups need nothing
+    already_served = len(requested) - len(groups)
     lengths = np.asarray(lengths, dtype=float)
+    fixed_loss = fixed_loss or {}
+    if max_severe is not None:
+        if not isinstance(max_severe, (int, np.integer)) or max_severe < 0:
+            raise ValueError("max_severe must be a nonnegative integer")
+        if edge_overlaps is None or building_area is None or loss_atoms is None:
+            raise ValueError("max_severe requires exact loss atoms and building areas")
     report = lambda ch: _plan_report(ch, edge_overlaps, loss_atoms, building_area, turn_pairs, tau_demo,
-                                     min_habitable_m2)
+                                     min_habitable_m2, fixed_loss)
     fail = lambda st: dict(chosen=[], length=np.nan, n_hit=None, status=st, gap=np.nan, objective=np.nan,
-                           n_binaries=0, n_turn_vars=0, n_detached=0, **{k: None for k in report([])})
-    if not groups:
+                           n_binaries=0, n_turn_vars=0, n_detached=0, coverage_served=already_served,
+                           coverage_targets=len(requested), coverage_upper_bound=None,
+                           start_feasible=False, used_start_as_result=False, **{k: None for k in report([])})
+    if max_severe is not None and report([])["n_severe"] > max_severe:
+        return fail("Infeasible")
+    if not groups or (max_severe is not None and not len(edges)):
         if max_hits is not None and max_hits < 0:
             return fail("Infeasible")
         return dict(chosen=[], length=0.0, n_hit=0, status="trivial", gap=0.0, objective=0.0,
-                    n_binaries=0, n_turn_vars=0, n_detached=0, **report([]))
+                    n_binaries=0, n_turn_vars=0, n_detached=0, coverage_served=already_served,
+                    coverage_targets=len(requested), coverage_upper_bound=already_served,
+                    start_feasible=False, used_start_as_result=False, **report([]))
 
     # Civic lockout removes edges outright; then the PACE / Steiner leaf reduction. Every per-edge input is
     # re-indexed onto the reduced graph (a missed one silently misaligns costs: see commit fb3c586).
@@ -234,8 +298,13 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
             turn_pairs=None if turn_pairs is None else
             [(new[a], new[b], p) for a, b, p in turn_pairs if a in new and b in new],
             beta_turn=beta_turn, alley=sub(alley), alley_discount=alley_discount, forbidden=None,
-            aggregate_flow=aggregate_flow)
+            aggregate_flow=aggregate_flow, max_severe=max_severe, fixed_loss=fixed_loss,
+            deterministic_start=deterministic_start)
         res["chosen"] = [active_idx[i] for i in res["chosen"]]
+        res["coverage_targets"] += already_served
+        res["coverage_served"] += already_served
+        if res["coverage_upper_bound"] is not None:
+            res["coverage_upper_bound"] += already_served
         return res
     if len(edges) == 0:                  # groups remain but no edge can reach them
         return fail("Infeasible")
@@ -253,22 +322,24 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     # Version 2 terms that enter the model (each only when its weight is positive)
     if edge_overlaps is not None and (lambda_area > 0 or lambda_demo > 0) and building_area is None:
         raise ValueError("building_area is required with lambda_area / lambda_demo")
-    use_loss = edge_overlaps is not None and (lambda_area > 0 or lambda_demo > 0)
+    use_loss = edge_overlaps is not None and (lambda_area > 0 or lambda_demo > 0 or max_severe is not None)
     area_pairs = ([(b, k, float(a)) for k, ov in enumerate(edge_overlaps) for b, a in ov if a > 0]
                   if use_loss else [])
-    area_b = sorted({b for b, _, _ in area_pairs}, key=str)
+    area_b = sorted({b for b, _, _ in area_pairs} | fixed_loss.keys(), key=str)
     zid = {b: i for i, b in enumerate(area_b)}
     atoms = ([(b, float(q), sorted({int(k) for k in cov})) for b, q, cov in loss_atoms if q > 0 and b in zid and cov]
              if use_loss and loss_atoms is not None else [])
     atom_b = {b for b, _, _ in atoms}
-    alpha_sum = {}
+    alpha_sum = dict.fromkeys(area_b, 0.0)
     for b, _, a in area_pairs:
         alpha_sum[b] = alpha_sum.get(b, 0.0) + a
     tau = {b: severe_threshold(building_area[b], tau_demo, min_habitable_m2) for b in area_b}
     # a building gets d_i only if its loss can exceed tau_i (loss <= sum of its overlaps)
-    demo_b = [b for b in area_b if alpha_sum[b] > tau[b]] if lambda_demo > 0 else []
+    demo_b = [b for b in area_b if alpha_sum[b] + fixed_loss.get(b, 0.0) > tau[b]
+              and (lambda_demo > 0 or max_severe is not None)]
+    demo_set = set(demo_b)
     severe_pairs = [(b, k) for b, k, a in area_pairs
-                    if lambda_demo > 0 and is_severe(a, building_area[b], tau_demo, min_habitable_m2)]
+                    if b in demo_set and a + fixed_loss.get(b, 0.0) > tau[b]]
     turns = ([(k1, k2, float(p)) for k1, k2, p in turn_pairs if p > 0 and k1 != k2]
              if turn_pairs is not None and beta_turn > 0 else [])
 
@@ -290,17 +361,49 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     w0 = za0 + len(area_b)
     d0 = w0 + len(atoms)
     t0 = d0 + len(demo_b)
-    nvar = t0 + len(turns)
+    served0 = t0 + len(turns)
+    nvar = served0 + (G if max_severe is not None else 0)
     eta = np.ones(nE)
     if alley is not None:
         eta[np.asarray(alley, dtype=bool)] = float(alley_discount)
     cost = np.zeros(nvar); cost[:nE] = lengths * eta; cost[z0:za0] = lam
     cost[za0:w0] = [lambda_area * building_area[b] for b in area_b]
     cost[d0:t0] = lambda_demo
-    cost[t0:] = [beta_turn * p for _, _, p in turns]
+    cost[t0:served0] = [beta_turn * p for _, _, p in turns]
     ub = np.ones(nvar)
     ub[f0:x0] = flow_capacity
     ub[za0:w0] = np.inf                  # z is a loss share, <= 1 on real geometry; left open so odd inputs stay feasible
+    lb = np.zeros(nvar)
+    lb[za0:w0] = [fixed_loss.get(b, 0.0) for b in area_b]
+    if max_severe is not None:
+        if np.any(cost < 0) or not np.isfinite(cost).all():
+            raise ValueError("capped plans require finite nonnegative costs")
+        ub[za0:w0] = [max(1.0, alpha_sum[b] + fixed_loss.get(b, 0.0)) for b in area_b]
+        # Make a one-group change count more than the full range of route costs.
+        cost /= max(1.0, float(np.dot(cost, ub)))
+        cost[served0:] = -2.0
+
+    def respects_budgets(selected):
+        if max_hits is not None and edge_hits is not None:
+            if len({b for k in selected for b in edge_hits[k]}) > max_hits:
+                return False
+        return max_severe is None or report(selected)["n_severe"] <= max_severe
+
+    feasible_start = None
+    if deterministic_start and roots:
+        if start is not None:
+            start = sorted({k for k in start if 0 <= k < nE})
+            if respects_budgets(start) and _rooted_targets(edges, start, roots, groups) == G:
+                feasible_start = start
+        if feasible_start is None:
+            weights = lengths * eta
+            if use_loss:
+                weights = weights + np.asarray([
+                    sum(max(0.0, lambda_area) * building_area[b] * a for b, a in overlaps)
+                    for overlaps in edge_overlaps
+                ])
+            feasible_start = _initial_routes(edges, weights, roots, groups, respects_budgets, max_severe is not None)
+        start = feasible_start
 
     rows, cols, vals, rlo, rhi = [], [], [], [], []
     r = 0
@@ -319,7 +422,12 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
         for g in demand_groups:
             for j in range(len(members[g])):
                 rows.append(r); cols.append(x0 + x_start[g] + j); vals.append(1.0)
-            rlo.append(1.0); rhi.append(1.0); r += 1
+            if max_severe is not None:
+                rows.append(r); cols.append(served0 + g); vals.append(-1.0)
+                rlo.append(0.0); rhi.append(0.0)
+            else:
+                rlo.append(1.0); rhi.append(1.0)
+            r += 1
         for k in range(nE):
             if directed:
                 for d in (0, 1):
@@ -350,26 +458,29 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
         if b in atom_b:
             continue
         rows += [r, r]; cols += [za0 + zid[b], k]; vals += [1.0, -a]
-        rlo.append(0.0); rhi.append(np.inf); r += 1
+        rlo.append(fixed_loss.get(b, 0.0)); rhi.append(np.inf); r += 1
     if atoms:                                      # exact model: z_i - sum_a s_a u_a >= 0;  u_a - y_k >= 0
         brow = {b: r + i for i, b in enumerate(sorted(atom_b, key=str))}
         for b, row_ in brow.items():
             rows.append(row_); cols.append(za0 + zid[b]); vals.append(1.0)
         for j, (b, q, cov) in enumerate(atoms):
             rows.append(brow[b]); cols.append(w0 + j); vals.append(-q)
-        rlo += [0.0] * len(brow); rhi += [np.inf] * len(brow); r += len(brow)
+        rlo += [fixed_loss.get(b, 0.0) for b in brow]; rhi += [np.inf] * len(brow); r += len(brow)
         for j, (b, q, cov) in enumerate(atoms):
             for k in cov:
                 rows += [r, r]; cols += [w0 + j, k]; vals += [1.0, -1.0]
                 rlo.append(0.0); rhi.append(np.inf); r += 1
     did = {b: i for i, b in enumerate(demo_b)}
     for b in demo_b:                               # z_i - M_i d_i <= tau_i   (d_i >= (z_i - tau_i) / M_i)
-        M = max(1.0, alpha_sum[b]) - tau[b]
+        M = max(1.0, alpha_sum[b] + fixed_loss.get(b, 0.0)) - tau[b]
         rows += [r, r]; cols += [za0 + zid[b], d0 + did[b]]; vals += [1.0, -M]
         rlo.append(-np.inf); rhi.append(tau[b]); r += 1
     for b, k in severe_pairs:                      # d_i - y_k >= 0 (one edge alone makes i severe)
         rows += [r, r]; cols += [d0 + did[b], k]; vals += [1.0, -1.0]
         rlo.append(0.0); rhi.append(np.inf); r += 1
+    if max_severe is not None and demo_b:
+        rows.extend([r] * len(demo_b)); cols.extend(range(d0, t0)); vals.extend([1.0] * len(demo_b))
+        rlo.append(-np.inf); rhi.append(float(max_severe)); r += 1
     for j, (k1, k2, _) in enumerate(turns):        # t - y_k1 - y_k2 >= -1
         rows += [r, r, r]; cols += [t0 + j, k1, k2]; vals += [1.0, -1.0, -1.0]
         rlo.append(-1.0); rhi.append(np.inf); r += 1
@@ -377,18 +488,21 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     A = coo_matrix((vals, (rows, cols)), shape=(r, nvar)).tocsc()
     lp = highspy.HighsLp()
     lp.num_col_, lp.num_row_ = nvar, r
-    lp.col_cost_, lp.col_lower_, lp.col_upper_ = cost, np.zeros(nvar), ub
+    lp.col_cost_, lp.col_lower_, lp.col_upper_ = cost, lb, ub
     lp.row_lower_, lp.row_upper_ = np.array(rlo), np.array(rhi)
     lp.a_matrix_.format_ = highspy.MatrixFormat.kColwise
     lp.a_matrix_.start_, lp.a_matrix_.index_, lp.a_matrix_.value_ = A.indptr, A.indices, A.data
     integ = [highspy.HighsVarType.kContinuous] * nvar
-    for c in list(range(nE)) + list(range(d0, t0)):    # binaries: y (edges) and d (severe demolition)
+    binary_cols = list(range(nE)) + list(range(d0, t0)) + list(range(served0, nvar))
+    for c in binary_cols:
         integ[c] = highspy.HighsVarType.kInteger
     lp.integrality_ = integ
     h = highspy.Highs()
     h.setOptionValue("output_flag", False)
     h.setOptionValue("time_limit", float(time_limit))
     h.setOptionValue("mip_rel_gap", float(mip_gap))
+    if max_severe is not None:
+        h.setOptionValue("mip_feasibility_tolerance", 1e-8)
     if threads:
         h.setOptionValue("threads", int(threads))
     h.passModel(lp)
@@ -404,18 +518,35 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
             pass
     h.run()
     status = h.modelStatusToString(h.getModelStatus())
-    sol = np.asarray(h.getSolution().col_value)
-    if sol.size == 0 or status in ("Infeasible", "Unbounded", "ModelError"):
+    solution = h.getSolution()
+    info = h.getInfo()
+    used_fallback = not solution.value_valid and status == "Time limit reached" and feasible_start is not None
+    if not (solution.value_valid or used_fallback) or status in ("Infeasible", "Unbounded", "ModelError"):
         return fail(status)
-    chosen = [k for k in range(nE) if sol[k] > 0.5]
+    chosen = feasible_start if used_fallback else [k for k in range(nE) if solution.col_value[k] > 0.5]
     dead = _detached([E[k] for k in chosen], R)    # time-limit incumbents can carry flowless edges: drop them
     n_detached = len(dead)
     chosen = [k for i, k in enumerate(chosen) if i not in dead]
+    covered = _rooted_targets(edges, chosen, roots, groups)
+    if status != "Optimal" and feasible_start is not None and not used_fallback:
+        seeded_coverage = _rooted_targets(edges, feasible_start, roots, groups)
+        if seeded_coverage > covered:
+            chosen, covered, used_fallback = feasible_start, seeded_coverage, True
     hit = {b for k in chosen for b in (edge_hits[k] if edge_hits is not None else [])}
-    info = h.getInfo()
+    if status == "Optimal" or max_severe is None:
+        coverage_upper = covered
+    elif not used_fallback and info.valid and np.isfinite(info.mip_dual_bound):
+        # The capped objective is -2 per served group plus a secondary cost in [0, 1].
+        coverage_upper = max(covered, min(G, math.floor((1 - info.mip_dual_bound + 1e-7) / 2)))
+    else:
+        coverage_upper = G
     return dict(chosen=chosen, length=float(lengths[chosen].sum()), n_hit=len(hit), status=status,
-                gap=float(getattr(info, "mip_gap", np.nan)), objective=float(info.objective_function_value),
-                n_binaries=nE + len(demo_b), n_turn_vars=len(turns),
+                gap=np.nan if used_fallback else float(info.mip_gap),
+                objective=np.nan if used_fallback else float(info.objective_function_value),
+                coverage_served=covered + already_served, coverage_targets=len(requested),
+                coverage_upper_bound=coverage_upper + already_served,
+                start_feasible=feasible_start is not None, used_start_as_result=used_fallback,
+                n_binaries=len(binary_cols), n_turn_vars=len(turns),
                 n_detached=n_detached, **report(chosen))
 
 

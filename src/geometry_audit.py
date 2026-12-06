@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import combinations
 import math
 import networkx as nx
 import numpy as np
+from shapely import get_parts
 from shapely.geometry import LineString, MultiLineString, Point, Polygon
 from shapely.ops import linemerge, nearest_points, unary_union
 from shapely.strtree import STRtree
@@ -25,6 +27,18 @@ VEHICLE_PROFILES: dict[str, VehicleProfile] = {
     "nbc_fire_tender": VehicleProfile("Heavy Fire Engine (Indian NBC 2016)", 6.0, 4.8, 9.0, 45.0),
     "ifc_fire_engine": VehicleProfile("IFC Emergency Apparatus", 6.1, 5.0, 9.5, 45.7),
 }
+
+
+def vehicle_for_width(width_m: float) -> VehicleProfile:
+    for profile in VEHICLE_PROFILES.values():
+        if math.isclose(profile.width_m, width_m, abs_tol=0.05):
+            return profile
+    return VehicleProfile(
+        name=f"Custom ({width_m:.1f}m)",
+        width_m=width_m,
+        wheelbase_m=3.6 if width_m >= 4.0 else 2.4,
+        min_turning_radius_m=5.5 if width_m >= 4.0 else 4.0,
+    )
 
 
 def classify_impact_tier(overlap_frac: float, remaining_area_m2: float, min_habitable_m2: float = 12.0) -> str:
@@ -345,6 +359,7 @@ def audit_corridor_drivability(
         "tortuosity": round(total_len / max(total_euclid, 1e-6), 3),
         "turn_compliance_pct": round(trc_pct, 1),
         "total_bends": total_bends,
+        "noncompliant_bends": total_bends - compliant_bends,
         "sharp_turns_gt60": sharp_turns_gt60,
         "dead_end_violations": len(dead_ends),
         "dead_end_details": dead_ends,
@@ -421,6 +436,61 @@ def extract_corridor_polylines(
     for u, v in H.edges:
         trace(u, v)
     return corridors
+
+
+def audit_vehicle_alignment(graph: nx.Graph, buildings, vehicle: VehicleProfile, street_nodes, streets=()) -> dict:
+    """Screen the drawn alignment, junction movements and dead ends using a planar vehicle profile."""
+    corridors = extract_corridor_polylines(graph, anchor_nodes=street_nodes)
+    merged = linemerge(MultiLineString(corridors)) if corridors else MultiLineString([])
+    through_lines = [merged] if isinstance(merged, LineString) else list(merged.geoms)
+    audit = audit_corridor_drivability(through_lines, graph, buildings, vehicle)
+    # A branch is not a turnaround. Use actual loops and known street contacts as exit points.
+    bridges = {frozenset(edge) for edge in nx.bridges(graph)}
+    exits = set(street_nodes)
+    for u, v in graph.edges:
+        if frozenset((u, v)) not in bridges:
+            exits.update((u, v))
+    distances = nx.multi_source_dijkstra_path_length(graph, exits, weight="length_m") if exits else {}
+    leaves = [n for n, degree in graph.degree if degree == 1 and n not in street_nodes]
+    overdue = [n for n in leaves if distances.get(n, math.inf) > vehicle.max_dead_end_m]
+    unrooted = sum(not group.intersection(street_nodes) for group in nx.connected_components(graph))
+
+    # Corridors retain all branch endpoints. Test every represented through movement at those junctions.
+    junctions = {tuple(graph.nodes[n]["pos"][:2]): [] for n, degree in graph.degree
+                 if degree >= 3 or n in street_nodes}
+    for line in corridors:
+        d = min(3.0, line.length / 2)
+        if line.coords[0] in junctions:
+            junctions[line.coords[0]].append((line.interpolate(d).coords[0], True))
+        if line.coords[-1] in junctions:
+            junctions[line.coords[-1]].append((line.interpolate(line.length - d).coords[0], True))
+    street_lines = [part for line in streets if line is not None for part in get_parts(line)
+                    if isinstance(part, LineString) and not part.is_empty]
+    tree = STRtree(street_lines)
+    for n in street_nodes:
+        coords = tuple(graph.nodes[n]["pos"][:2])
+        point = Point(coords)
+        for index in tree.query(point, predicate="dwithin", distance=1e-6):
+            line = street_lines[index]
+            along = line.project(point)
+            for end in (max(0, along - 3), min(line.length, along + 3)):
+                if abs(end - along) > 1e-6:
+                    junctions[coords].append((line.interpolate(end).coords[0], False))
+    failures, turn_paths = 0, []
+    for junction, points in junctions.items():
+        for (a, new_a), (b, new_b) in combinations(points, 2):
+            if not (new_a or new_b):
+                continue
+            radius, angle = _menger_radius_and_angle(np.asarray(a), np.asarray(junction), np.asarray(b))
+            if angle < 12:
+                continue
+            if radius < vehicle.min_turning_radius_m:
+                failures += 1
+            turn_paths.append(LineString([a, junction, b]))
+    audit.update(junction_turn_failures=failures, screened_dead_ends=len(overdue),
+                 unrooted_components=unrooted,
+                 road_polygon=unary_union([audit["road_polygon"], build_swept_path_polygon(turn_paths, vehicle)]))
+    return audit
 
 
 def smooth_and_audit_plan(

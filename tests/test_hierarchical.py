@@ -10,8 +10,11 @@ import shapely
 from shapely.geometry import LineString, box
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
-from exact_steiner import block_v2_inputs  # noqa: E402
-from hierarchical_plan import access_depth, link_mapped_streets, solve_hierarchical_reblocking  # noqa: E402
+from exact_steiner import block_v2_inputs, solve_group_steiner  # noqa: E402
+from hierarchical_plan import (  # noqa: E402
+    _additional_loss_inputs, access_depth, link_mapped_streets, solve_hierarchical_reblocking,
+)
+from metrics import compute_network_access_metrics  # noqa: E402
 from reblock_core import build_graph, parcel_depth, synth_block, tessellate  # noqa: E402
 
 
@@ -133,6 +136,107 @@ def test_pedestrian_only_skips_vehicular_service_target_and_preserves_street_tie
     assert shapely.union_all(plan["spur_lines"]).intersects(street)
     with pytest.raises(ValueError, match="requires mapped streets"):
         solve_hierarchical_reblocking(block, buildings, graph, pedestrian_only=True)
+
+
+def test_shared_cap_counts_only_new_spur_overlap_on_top_of_the_spine():
+    buildings = gpd.GeoDataFrame(geometry=[box(0, 0, 10, 10)], crs=32643)
+    payload = dict(buffers=[box(2, 0, 5.5, 10), box(2, 0, 4.5, 10)],
+                   edge_overlaps=[[(0, 0.35)], [(0, 0.25)]], building_area={0: 100},
+                   loss_atoms=[], turn_pairs=[], alley=None, forbidden=[])
+    inputs = _additional_loss_inputs(payload, buildings, [box(0, 0, 3, 10)])
+    result = solve_group_steiner([("street", "a"), ("street", "b")], [1, 1], ["street"], [{"a"}, {"b"}],
+                                 max_severe=0, **inputs)
+    assert result["status"] == "Optimal"
+    assert result["chosen"] == [1]
+    assert result["z"] == pytest.approx({0: 0.45})
+
+
+@pytest.mark.parametrize("block_candidate", [False, True])
+def test_entrance_targets_node_exact_contacts_and_preserve_unknowns(block_candidate):
+    buildings = gpd.GeoDataFrame(geometry=[
+        box(7, 5, 9, 7), box(13, 7, 15, 9), box(16, 11, 18, 13),
+        box(17, 5, 19, 7), box(1, 12, 3, 14), box(9, 10, 11, 12),
+    ], crs=32643)
+    approaches = [
+        LineString([(8, 5), (8, 2)]),          # hits the interior of the candidate line
+        LineString([(14, 7), (14, 2)]),        # crosses the mapped barrier
+        LineString([(18, 5), (18, 3)]),        # ends one metre short of the candidate
+        LineString([(1, 13), (0, 13)]),        # already tied to the public street
+        LineString([(10, 10), (10, 3), (8, 3)]),  # joins the first approach
+        LineString([(7, 6), (8, 6)]),         # a second door on the first building, blocked by a roof
+    ]
+    street = LineString([(0, 0), (0, 20)])
+    barriers = [LineString([(13, 4), (15, 4)])]
+    if block_candidate:
+        barriers.append(LineString([(4, 1), (4, 3)]))
+    protected = shapely.union_all(barriers)
+    graph = nx.Graph()
+    graph.add_node(0, pos=(0, 2))
+    graph.add_node(1, pos=(21, 2))
+    graph.add_edge(0, 1)
+    plan = solve_hierarchical_reblocking(
+        box(0, 0, 22, 20), buildings, graph, existing_street_lines=[street],
+        protected_barriers=protected, pedestrian_only=True, entrance_approaches=approaches, max_severe=0,
+    )
+
+    affected = "no_admissible_path" if block_candidate else "served"
+    assert plan["entrance_status"] == {
+        0: affected, 1: "blocked", 2: "unknown", 3: "no_network_contact", 4: "served", 5: affected,
+    }
+    assert plan["entrance_approach_status"][0] == {"building_index": 0, "status": affected}
+    assert plan["entrance_approach_status"][5] == {"building_index": 0, "status": "blocked"}
+    assert plan["walking_target_basis"] == "entrance_approaches"
+    assert plan["status"] == "PARTIAL"
+    assert plan["severe_demolitions"] == 0
+    if block_candidate:
+        assert not plan["spur_lines"]
+    else:
+        assert shapely.union_all(plan["spur_lines"]).equals(LineString([(0, 2), (8, 2)]))
+    reach = compute_network_access_metrics(buildings, [street], planned_pedestrian_lines=plan["spur_lines"],
+                                           entrance_approaches=approaches, protected_barriers=protected)
+    assert reach.network_reach_share == pytest.approx((1 if block_candidate else 3) / 6)
+    assert reach.n_buildings_without_entrance_evidence == 1
+
+
+def test_empty_entrance_layer_reports_unknown_without_constructing_footpaths():
+    buildings = gpd.GeoDataFrame(geometry=[box(7, 5, 9, 7)], crs=32643)
+    graph = nx.Graph()
+    graph.add_node(0, pos=(0, 2))
+    graph.add_node(1, pos=(19, 2))
+    graph.add_edge(0, 1)
+    street = LineString([(0, 0), (0, 20)])
+    result = solve_hierarchical_reblocking(box(0, 0, 20, 20), buildings, graph,
+                                           existing_street_lines=[street], pedestrian_only=True,
+                                           entrance_approaches=[])
+    assert result["status"] == "NO_ENTRANCE_EVIDENCE"
+    assert result["entrance_status"] == {0: "unknown"}
+    assert result["spur_lines"] == []
+
+
+@pytest.mark.parametrize("tight_street_turn", [True, False])
+def test_vehicle_gate_screens_the_street_entry_and_replans_if_needed(tight_street_turn):
+    buildings = gpd.GeoDataFrame(
+        geometry=[box(2, 2, 4, 4), box(12, 2, 14, 4), box(24, 2, 26, 4)], crs=32643,
+    )
+    graph = nx.path_graph(4)
+    for node, x in enumerate((1, 8, 19, 29)):
+        graph.nodes[node]["pos"] = (x, 0)
+    street = LineString([(0, -10) if tight_street_turn else (-10, 0), (0, 0)])
+    plan = solve_hierarchical_reblocking(
+        box(0, 0, 30, 20), buildings, graph, existing_street_lines=[street],
+        max_severe=0, compare_flat=True, require_vehicle_check=True,
+    )
+    if tight_street_turn:
+        assert plan["vehicle_screen"]["status"] == "rejected"
+        assert plan["vehicle_screen"]["junction_turn_failures"] >= 1
+        assert plan["vehicle_screen"]["fallback"] == "pedestrian_only"
+        assert not plan["spine_lines"] and plan["share_k1"] == 1
+        assert shapely.union_all(plan["spur_lines"]).intersects(street)
+        assert plan["flat_status"] == "Vehicle screen rejected"
+    else:
+        assert plan["vehicle_screen"]["status"] == "passed"
+        assert plan["vehicle_screen"]["swept_severe_demolitions"] == 0
+        assert shapely.union_all(plan["spine_lines"]).intersects(street)
 
 
 @pytest.fixture(scope="module")
