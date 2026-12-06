@@ -128,6 +128,7 @@ class DrivabilitySummary:
     total_bends: int
     sharp_turns_gt60: int
     dead_end_violations: int
+    n_reverted_corridors: int = 0
 
 
 @dataclass(frozen=True)
@@ -229,6 +230,7 @@ class PlanScorecard:
             "total_bends": dr.total_bends,
             "sharp_turns_gt60": dr.sharp_turns_gt60,
             "dead_end_violations": dr.dead_end_violations,
+            "n_reverted_corridors": dr.n_reverted_corridors,
             "solve_time_s": round(self.solve_time_s, 3) if self.solve_time_s is not None else None,
             "notes": self.notes,
         }
@@ -816,14 +818,25 @@ def score_plan(
     """Compute the complete 6-metric scorecard for a single reblocking plan."""
     validate_metric_crs(buildings_gdf, label="buildings_gdf")
     prof = _resolve_vehicle(vehicle, vehicular_width_m)
+    ped_lines = _valid_lines(pedestrian_lines)
 
     if vehicular_graph is not None and vehicular_graph.number_of_edges() > 0:
         if smooth_corridors:
+            connections = STRtree(_valid_lines(existing_vehicular_lines) + ped_lines)
+            anchor_nodes = {
+                node for node, degree in vehicular_graph.degree() if degree == 2
+                and connections.query(
+                    Point(vehicular_graph.nodes[node]["pos"]), predicate="dwithin", distance=1e-5,
+                ).size
+            }
             audit = smooth_and_audit_plan(
                 selected_graph=vehicular_graph,
                 buildings_gdf=buildings_gdf,
                 vehicle=prof,
                 civic_indices=civic_indices,
+                anchor_nodes=anchor_nodes,
+                allowed_area=allowed_area,
+                protected_barriers=protected_barriers,
             )
             eval_veh_lines = list(audit.get("smoothed_corridors", []))
         else:
@@ -848,7 +861,6 @@ def score_plan(
 
     # Combined carriageway polygon: post-smoothing swept-path vehicular union + pedestrian spur flat buffers
     veh_poly = audit.get("road_polygon", Polygon())
-    ped_lines = [ln for ln in pedestrian_lines if ln is not None and not ln.is_empty]
     ped_bufs = [make_flat_road_buffer(ln, pedestrian_width_m, offset_mode="center") for ln in ped_lines]
     poly_parts = [p for p in ([veh_poly] + ped_bufs) if p is not None and not p.is_empty]
     combined_poly = unary_union(poly_parts) if poly_parts else Polygon()
@@ -885,6 +897,7 @@ def score_plan(
         total_bends=int(audit.get("total_bends", 0)),
         sharp_turns_gt60=int(audit.get("sharp_turns_gt60", 0)),
         dead_end_violations=int(audit.get("dead_end_violations", 0)),
+        n_reverted_corridors=int(audit.get("n_reverted_corridors", 0)),
     )
 
     veh_len = float(sum(ln.length for ln in eval_veh_lines))

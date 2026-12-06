@@ -31,10 +31,19 @@ def test_exact_matches_brute_force():
         E = list(G.edges()); L = [random.randint(1, 9) for _ in E]; H = [[random.randint(0, 4)] for _ in E]
         roots = [0, 1] if trial % 2 else [0]; groups = [{3, 4}, {6}, {2, 5}]; lam = random.choice([0, 3, 50])
         best = _brute(E, L, H, roots, groups, lam)
-        for directed in (True, False):           # both formulations are exact
-            s = solve_group_steiner(E, L, roots, groups, lam=lam, edge_hits=H, directed=directed)
+        for directed, aggregate in itertools.product((True, False), repeat=2):
+            s = solve_group_steiner(E, L, roots, groups, lam=lam, edge_hits=H, directed=directed,
+                                    aggregate_flow=aggregate)
             assert s["status"] == "Optimal"
             assert abs(best - s["objective"]) < 1e-6
+
+
+def test_aggregate_flow_cannot_satisfy_a_group_across_a_forbidden_edge():
+    edges = [("street", "tie"), ("tie", "a"), ("a", "b"), ("b", "c"), ("c", "a")]
+    result = solve_group_steiner(edges, [1] * len(edges), ["street"], [{"tie"}, {"b", "c"}],
+                                 forbidden=[1], aggregate_flow=True, directed=False)
+    assert result["status"] == "Infeasible"
+    assert result["chosen"] == []
 
 
 def test_already_connected_groups_need_no_road():

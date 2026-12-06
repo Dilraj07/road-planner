@@ -5,7 +5,9 @@ import networkx as nx
 import numpy as np
 import pytest
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
+from shapely.ops import unary_union
 
+from src import geometry_audit
 from src.medial_graph import (
     _merge_degree2_chains,
     _unit_tangent,
@@ -311,3 +313,54 @@ def test_extract_corridors_and_smooth_and_audit_plan():
     assert "tier_counts" in audit
     assert "smoothed_corridors" in audit
     assert len(audit["smoothed_corridors"]) == len(corridors)
+
+
+def test_corridor_extraction_preserves_mixed_node_gateway_and_closed_loop():
+    graph = nx.Graph()
+    positions = {1: (0, 0), (5, 2): (5, 2), 2: (10, 0), 3: (20, 0), 4: (25, 5), 5: (30, 0)}
+    for node, pos in positions.items():
+        graph.add_node(node, pos=pos, is_gateway=node == (5, 2))
+    for u, v in [(1, (5, 2)), ((5, 2), 2), (3, 4), (4, 5), (5, 3)]:
+        line = LineString([positions[v], positions[u]])
+        graph.add_edge(u, v, geometry=line, length_m=line.length)
+
+    corridors = extract_corridor_polylines(graph)
+    assert len(corridors) == 3
+    assert sum(Point(5, 2).intersects(line.boundary) for line in corridors) == 2
+    assert sum(line.is_ring for line in corridors) == 1
+    assert unary_union(corridors).equals(unary_union([data["geometry"] for _, _, data in graph.edges(data=True)]))
+
+
+def test_turn_audit_counts_collinear_reversal_as_a_failed_bend():
+    line = LineString([(0, 0), (6, 0), (0, 0)])
+    audit = audit_corridor_drivability([line], nx.Graph(), None, VEHICLE_PROFILES["mini_fire_tender"])
+    assert audit["total_bends"] == audit["sharp_turns_gt60"] == 1
+    assert audit["turn_compliance_pct"] == 0.0
+
+
+@pytest.mark.parametrize("constraint", ["building", "barrier", "envelope"])
+def test_corridor_refinement_rolls_back_new_site_impacts(monkeypatch, constraint):
+    graph = nx.Graph()
+    raw = LineString([(0, 0), (20, 0)])
+    graph.add_node(0, pos=raw.coords[0])
+    graph.add_node(1, pos=raw.coords[-1])
+    graph.add_edge(0, 1, geometry=raw, length_m=raw.length)
+    shifted = LineString([(0, 0), (10, 5), (20, 0)])
+    monkeypatch.setattr(geometry_audit, "smooth_corridor_elastic_band", lambda **kw: shifted)
+    roof = Polygon([(9, 4), (11, 4), (11, 6), (9, 6)])
+    roofs = gpd.GeoDataFrame(geometry=[roof] if constraint == "building" else [])
+    barrier = roof if constraint == "barrier" else None
+    envelope = raw.buffer(2.5) if constraint == "envelope" else None
+
+    audit = smooth_and_audit_plan(graph, roofs, VEHICLE_PROFILES["mini_fire_tender"],
+                                  allowed_area=envelope, protected_barriers=barrier)
+    assert audit["n_reverted_corridors"] == 1
+    assert audit["smoothed_corridors"] == [raw]
+    assert audit["destroyed_area_m2"] == 0
+    assert audit["corridor_screen_passed"] is (None if constraint == "building" else True)
+
+    if constraint == "envelope":
+        audit = smooth_and_audit_plan(graph, roofs, VEHICLE_PROFILES["mini_fire_tender"],
+                                      allowed_area=raw.buffer(0.5))
+        assert audit["smoothed_corridors"] == [raw]
+        assert audit["corridor_screen_passed"] is False

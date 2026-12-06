@@ -8,12 +8,13 @@ import sys
 import geopandas as gpd
 import networkx as nx
 import pytest
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from geometry_audit import VEHICLE_PROFILES, make_flat_road_buffer  # noqa: E402
+import metrics  # noqa: E402
 from metrics import (  # noqa: E402
     DEFAULT_NETWORK_REACH_M,
     LEGACY_EMERGENCY_REACH_M,
@@ -36,6 +37,33 @@ from metrics import (  # noqa: E402
 )
 
 CRS = "EPSG:32643"
+
+
+def test_score_plan_preserves_street_and_walking_attachments(monkeypatch):
+    graph = nx.Graph()
+    positions = {0: (0, 0), (5, 2): (5, 2), 1: (10, -2), 2: (15, 0)}
+    for key, pos in positions.items():
+        graph.add_node(key, pos=pos)
+    nodes = list(positions)
+    for u, v in zip(nodes, nodes[1:]):
+        line = LineString([positions[u], positions[v]])
+        graph.add_edge(u, v, geometry=line, length_m=line.length)
+    street = LineString([(5, 2), (5, 10)])
+    path = LineString([(10, -2), (10, -10)])
+    envelope = box(-10, -20, 25, 20)
+    original = metrics.smooth_and_audit_plan
+
+    def check_refinement(**kwargs):
+        assert kwargs["allowed_area"] is envelope
+        audit = original(**kwargs)
+        for junction in (street.coords[0], path.coords[0]):
+            assert sum(Point(junction).distance(line) < 1e-8 for line in audit["smoothed_corridors"]) == 2
+        return audit
+
+    monkeypatch.setattr(metrics, "smooth_and_audit_plan", check_refinement)
+    score = score_plan("test", gpd.GeoDataFrame(geometry=[], crs=CRS), vehicular_graph=graph,
+                       pedestrian_lines=[path], existing_vehicular_lines=[street], allowed_area=envelope)
+    assert score.corridor_screen_passed is True
 
 
 def test_standardized_palette_and_constants():

@@ -79,11 +79,25 @@ the following layers:
 | `--entrance-approaches` | Surveyed or otherwise verified walking LineStrings, digitized from a building door toward a usable route. The door must match one footprint within 0.25 m. |
 
 The solver screens the full proposed right-of-way at each tier's width.
+Mapped plans can return a partial network when hard exclusions cut off some
+frontage targets. The output counts those targets and identifies the affected
+parcels that still lack frontage. The single-tier baseline keeps its full
+target set for comparison.
+Use `--pedestrian-only` with mapped streets to compare a walking network that
+adds no vehicle corridors. It targets walking frontage and reports the vehicle
+spine as skipped. The walking network still needs an admissible path to a
+mapped street.
 Entrance approaches are scored separately from parcel frontage. Missing or
 ambiguous approaches receive no access credit and are reported as unknown.
 The entrance data are for evaluation in this release. The optimizer still
 uses parcel frontage as its target. The planar corridor screen leaves grade,
 permissions beyond the supplied envelope, and vehicle movements to field review.
+
+When the geometric scorecard refines a vehicle corridor, it holds mapped street
+and walking-path junctions in place. It keeps the original alignment if refinement
+adds pavement over a building footprint or violates supplied site constraints.
+The scorecard reports the number of reverted corridors and screens the final
+swept footprint, which can exceed the solver's nominal right-of-way at bends.
 
 ## Repository Layout
 

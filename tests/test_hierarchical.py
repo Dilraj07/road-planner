@@ -84,6 +84,57 @@ def test_mapped_plan_uses_width_specific_right_of_way_screen():
     assert blocked["spur_lines"] == []
 
 
+@pytest.mark.parametrize("pedestrian_only", [False, True])
+def test_mapped_plan_keeps_reachable_frontage_when_barrier_blocks_one_target(pedestrian_only):
+    block = box(0, 0, 30, 20)
+    buildings = gpd.GeoDataFrame(
+        geometry=[box(2, 2, 4, 4), box(12, 2, 14, 4), box(24, 2, 26, 4)], crs=32643,
+    )
+    graph = nx.path_graph(4)
+    for node, x in enumerate((1, 8, 19, 29)):
+        graph.nodes[node]["pos"] = (x, 0)
+    street = LineString([(0, -10), (0, 0)])
+    barrier = LineString([(15, -3), (15, 3)])
+    envelope = box(0, -1, 30, 1) if pedestrian_only else None
+    plan = solve_hierarchical_reblocking(
+        block, buildings, graph, existing_street_lines=[street],
+        protected_barriers=barrier, allowed_area=envelope, compare_flat=True,
+    )
+
+    assert plan["status"] == "PARTIAL"
+    assert plan["flat_status"] == "Infeasible"
+    assert plan["unserved_k1"] == {2: "no_admissible_path"}
+    assert plan["n_unreachable_k1"] == 0 and plan["n_screened_out_k1"] == 1
+    assert plan["served_k1"] == plan["share_k1"] == pytest.approx(2 / 3)
+    assert bool(plan["spur_lines"]) is pedestrian_only
+    assert bool(plan["spine_lines"]) is not pedestrian_only
+    assert shapely.union_all(plan["spine_lines"] + plan["spur_lines"]).intersects(street)
+    assert all(not corridor.intersects(barrier) for corridor in plan["row_spine"] + plan["row_spur"])
+
+
+def test_pedestrian_only_skips_vehicular_service_target_and_preserves_street_ties():
+    block = box(0, 0, 30, 20)
+    buildings = gpd.GeoDataFrame(
+        geometry=[box(2, 2, 4, 4), box(12, 2, 14, 4), box(24, 2, 26, 4)], crs=32643,
+    )
+    graph = nx.path_graph(4)
+    for node, x in enumerate((1, 8, 19, 29)):
+        graph.nodes[node]["pos"] = (x, 0)
+    street = LineString([(0, -10), (0, 0)])
+    plan = solve_hierarchical_reblocking(block, buildings, graph, existing_street_lines=[street],
+                                         pedestrian_only=True, compare_flat=True)
+
+    assert plan["plan_mode"] == "pedestrian_only"
+    assert plan["status"] == "OPTIMAL" and plan["share_k1"] == 1
+    assert plan["stage1"]["status"] == "skipped" and plan["served_k2"] is None
+    assert plan["n_terminals_k2"] == 0 and plan["k_after_spine"] == 0
+    assert not plan["spine_lines"] and plan["total_vehicular_length_m"] == 0
+    assert plan["flat_lines"]
+    assert shapely.union_all(plan["spur_lines"]).intersects(street)
+    with pytest.raises(ValueError, match="requires mapped streets"):
+        solve_hierarchical_reblocking(block, buildings, graph, pedestrian_only=True)
+
+
 @pytest.fixture(scope="module")
 def block():
     bld, poly = synth_block(36, seed=5, pitch=7.0)          # k = 3 before planning, 1-4 m between houses

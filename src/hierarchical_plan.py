@@ -242,6 +242,19 @@ def _reachable(G, groups):
     return ok, len(groups) - len(ok)
 
 
+def _admissible_nodes(payload, roots):
+    """Find nodes connected to the tier's roots after hard edge exclusions."""
+    blocked = set(payload["forbidden"])
+    graph = nx.Graph()
+    graph.add_nodes_from(roots)
+    graph.add_edges_from(edge for i, edge in enumerate(payload["edges"]) if i not in blocked)
+    reachable = set()
+    for root in roots:
+        if root not in reachable:
+            reachable.update(nx.node_connected_component(graph, root))
+    return reachable
+
+
 def solve_hierarchical_reblocking(
     block_poly,
     buildings_gdf,
@@ -265,6 +278,7 @@ def solve_hierarchical_reblocking(
     existing_street_lines=None,
     allowed_area=None,
     protected_barriers=None,
+    pedestrian_only: bool = False,
 ) -> dict:
     """Two-stage hierarchical reblocking (module docstring). Buildings in a projected (metre) CRS.
 
@@ -279,6 +293,8 @@ def solve_hierarchical_reblocking(
     allowed_area and protected_barriers: optional, projected geometries for a
       hard screen of each candidate right-of-way at the width used in each tier.
       The allowed area needs to include permitted street tie-ins.
+    pedestrian_only: skip the vehicular spine and connect walking paths to mapped streets.
+      The plan has no vehicular service target and adds no drive corridors.
     terminal_rule: when a building counts as served.
       "frontage" (default with a corridor_graph): the road builds half of an edge that runs along >= 1 m of its
         parcel boundary (split_for_frontage), so served means measured frontage; a building no candidate edge
@@ -287,6 +303,8 @@ def solve_hierarchical_reblocking(
       "vertex" (default on the tessellation graph, as in R3): the road reaches the cell vertex nearest the
         centroid (tessellation) or any vertex within frontage_reach_m of the walls (corridor graph).
       Groups no vertex of which connects to the street are dropped and counted in n_unreachable_k1 / k2.
+      Mapped plans additionally solve for the groups reachable after each tier's hard edge exclusions.
+      Targets excluded by that screen remain in the service denominator and are counted in n_screened_out_k1 / k2.
     compare_flat: also solve the single-tier plan (every building to k = 1 at the vehicular width, same weights)
       and report its vehicular length, for the spine-vs-flat comparison.
     warm_start_flat: offer the hierarchical selection as a starting hint to the
@@ -299,16 +317,19 @@ def solve_hierarchical_reblocking(
       n_unreachable_k1 / k2, terminals_k1 / k2 (vertex sets), flat_vehicular_length_m (compare_flat),
       status: OPTIMAL | FEASIBLE | PARTIAL | INFEASIBLE | FAILED).
     """
+    mapped = existing_street_lines is not None
+    if pedestrian_only and not mapped:
+        raise ValueError("pedestrian_only requires mapped streets")
     bld = buildings_gdf.reset_index(drop=True)
     tess = tessellate(bld, block_poly)
-    mapped = existing_street_lines is not None
     street_lines = list(existing_street_lines) if mapped else [block_poly.exterior]
     depth0 = access_depth(tess, street_lines) if mapped else parcel_depth(tess, block_poly)
     finite = depth0[np.isfinite(depth0)]
     rule = terminal_rule or ("frontage" if mapped or corridor_graph is not None else "vertex")
     if rule not in ("vertex", "frontage"):
         raise ValueError(f"terminal_rule must be 'vertex' or 'frontage', not {rule!r}")
-    need_k1, need_k2 = np.flatnonzero(depth0 > 1), np.flatnonzero(depth0 > 2)
+    need_k1 = np.flatnonzero(depth0 > 1)
+    need_k2 = np.flatnonzero(depth0 > 2) if not pedestrian_only else ()
     n_fallback, lacking = 0, []
     if mapped:
         base = corridor_graph if corridor_graph is not None else build_graph(bld, tess, block_poly)[0]
@@ -337,6 +358,7 @@ def solve_hierarchical_reblocking(
     else:
         groups_k1 = frontage_groups(G, bld, need_k1, frontage_reach_m)
         groups_k2 = frontage_groups(G, bld, need_k2, frontage_reach_m)
+    street_candidates_k1 = dict(zip(need_k1, groups_k1, strict=True)) if mapped else {}
     groups_k1, n_unreach_k1 = _reachable(G, groups_k1)
     groups_k2, n_unreach_k2 = _reachable(G, groups_k2)
 
@@ -349,8 +371,13 @@ def solve_hierarchical_reblocking(
     common = dict(time_limit=time_limit, threads=threads, lambda_area=lambda_area, lambda_demo=lambda_demo)
 
     # Stage 1: vehicular spine to k <= 2
+    spine_targets = groups_k2
+    if mapped and spine_targets:
+        reachable = _admissible_nodes(veh, veh["roots"])
+        spine_targets = [g & reachable for g in groups_k2 if not reachable.isdisjoint(g)]
+    n_screened_k2 = len(groups_k2) - len(spine_targets)
     t0 = time.time()
-    s1 = solve_group_steiner(edges, veh["lengths"], veh["roots"], groups_k2, beta_turn=beta_turn,
+    s1 = solve_group_steiner(edges, veh["lengths"], veh["roots"], spine_targets, beta_turn=beta_turn,
                              **v2_kwargs(veh), **common)
     s1["solve_s"] = time.time() - t0
     spine = [k for k in s1["chosen"] if ROAD not in edges[k]]
@@ -358,8 +385,20 @@ def solve_hierarchical_reblocking(
     # Stage 2: spurs to k = 1, with the spine as existing road
     spine_v = {v for k in spine for v in edges[k]}
     roots2 = [ROAD] + sorted(spine_v, key=str)
+    spur_targets = groups_k1
+    path_exclusions = {}
+    if mapped:
+        reachable = _admissible_nodes(ped, roots2)
+        spur_targets = [g & reachable for g in groups_k1 if not reachable.isdisjoint(g)]
+        original_reach = nx.node_connected_component(G, ROAD) if ROAD in G else set()
+        path_exclusions = {
+            int(i): "no_street_path" if original_reach.isdisjoint(g) else "no_admissible_path"
+            for i, g in street_candidates_k1.items() if g and reachable.isdisjoint(g)
+        }
+    n_screened_k1 = len(groups_k1) - len(spur_targets)
     t0 = time.time()
-    s2 = solve_group_steiner(edges, ped["lengths"], roots2, groups_k1, beta_turn=spur_beta_turn,
+    s2 = solve_group_steiner(edges, ped["lengths"], roots2, spur_targets, beta_turn=spur_beta_turn,
+                             aggregate_flow=pedestrian_only, directed=not pedestrian_only,
                              **v2_kwargs(ped), **common)
     s2["solve_s"] = time.time() - t0
     spur = [k for k in s2["chosen"] if ROAD not in edges[k] and k not in set(spine)]
@@ -375,10 +414,16 @@ def solve_hierarchical_reblocking(
     d_all = access_depth(tess, street_lines + spine_lines + spur_lines, zones=(zs or []) + (zp or []))
     fin = lambda d: d[np.isfinite(d)]
     unserved = unserved_reasons(tess, d_all, lacking, rule)
+    for i in unserved.keys() & path_exclusions.keys():
+        unserved[i] = path_exclusions[i]
     status = _status(s1, s2)
     n_street_roots = G.degree(ROAD) if ROAD in G else 0
-    if mapped and status in ("OPTIMAL", "FEASIBLE") and (unserved or np.any(d_spine > 2)):
-        status = "PARTIAL" if n_street_roots else "INFEASIBLE"
+    spine_shortfall = not pedestrian_only and np.any(d_spine > 2)
+    if mapped and status in ("OPTIMAL", "FEASIBLE") and (unserved or spine_shortfall or n_screened_k1 or n_screened_k2):
+        if not n_street_roots or (unserved and not (spine or spur or spur_targets)):
+            status = "INFEASIBLE"
+        else:
+            status = "PARTIAL"
     out = dict(
         spine_edges=spine, spur_edges=spur, edges=edges, spine_lines=spine_lines, spur_lines=spur_lines,
         row_spine=[veh["buffers"][k] for k in spine], row_spur=[ped["buffers"][k] for k in spur],
@@ -390,8 +435,10 @@ def solve_hierarchical_reblocking(
         damage_tiers=tier_counts(loss, veh["building_area"]),
         n_buildings=len(bld), n_terminals_k2=len(groups_k2), n_terminals_k1=len(groups_k1),
         n_unreachable_k2=n_unreach_k2, n_unreachable_k1=n_unreach_k1, n_candidate_edges=len(edges),
+        n_screened_out_k1=n_screened_k1, n_screened_out_k2=n_screened_k2,
         terminal_rule=rule, n_frontage_fallback=n_fallback,
-        served_k2=_served(edges, s1["chosen"], veh["roots"], groups_k2, n_unreach_k2 if mapped else 0),
+        served_k2=None if pedestrian_only else
+        _served(edges, s1["chosen"], veh["roots"], groups_k2, n_unreach_k2 if mapped else 0),
         served_k1=_served(edges, s1["chosen"] + s2["chosen"], [ROAD], groups_k1, n_unreach_k1 if mapped else 0),
         block_k=int(finite.max()) if finite.size else 0,
         k_after_spine=int(fin(d_spine).max()) if fin(d_spine).size else 0,
@@ -404,9 +451,12 @@ def solve_hierarchical_reblocking(
         stage1_chosen=list(s1["chosen"]), stage2_chosen=list(s2["chosen"]), roots2=roots2,
         terminals_k1=groups_k1, terminals_k2=groups_k2,
         status=status, street_root_mode="mapped" if mapped else "boundary", n_street_roots=n_street_roots,
+        plan_mode="pedestrian_only" if pedestrian_only else "two_tier",
         n_spatially_forbidden_vehicular=veh["n_spatially_forbidden"],
         n_spatially_forbidden_pedestrian=ped["n_spatially_forbidden"],
     )
+    if pedestrian_only:
+        out["stage1"]["status"] = "skipped"
     if compare_flat:
         t0 = time.time()
         start = sorted(set(s1["chosen"]) | set(s2["chosen"])) if warm_start_flat else None
@@ -427,7 +477,7 @@ def solve_hierarchical_reblocking(
     return out
 
 
-UNSERVED_REASONS = ("no_cell", "no_frontage_edge", "vertex_rule", "other")
+UNSERVED_REASONS = ("no_cell", "no_frontage_edge", "no_street_path", "no_admissible_path", "vertex_rule", "other")
 
 
 def unserved_reasons(tess, depth, lacking, rule) -> dict:

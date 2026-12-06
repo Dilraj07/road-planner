@@ -179,7 +179,7 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
                         lambda_demo: float = 0.0, tau_demo: float = TAU_DEMO,
                         min_habitable_m2: float = MIN_HABITABLE_M2,
                         turn_pairs=None, beta_turn: float = 0.0,
-                        alley=None, alley_discount: float = 0.5, forbidden=None):
+                        alley=None, alley_discount: float = 0.5, forbidden=None, aggregate_flow: bool = False):
     """Exact (group) Steiner tree; see the module docstring for both objectives.
 
     Version 2 inputs (keyword-only; omit them for Version 1):
@@ -192,6 +192,8 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
       turn_pairs:       list of (k1, k2, p): edges k1, k2 meet at a vertex with turn penalty p > 0.
       alley:            per-edge bool, True = existing alley (cost multiplied by alley_discount).
       forbidden:        edge indices that may not be built (civic lockout).
+      aggregate_flow:   use one flow with one unit of demand per target group. It preserves integer feasibility
+                        with fewer rows and columns, but has a weaker continuous relaxation.
     The result always carries the Version 2 report keys (z, destroyed_area_m2, n_severe, ...), None where the
     matching input was not given. `length` is the true length; `objective` includes the alley discount.
     """
@@ -231,7 +233,8 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
             lambda_demo=lambda_demo, tau_demo=tau_demo, min_habitable_m2=min_habitable_m2,
             turn_pairs=None if turn_pairs is None else
             [(new[a], new[b], p) for a, b, p in turn_pairs if a in new and b in new],
-            beta_turn=beta_turn, alley=sub(alley), alley_discount=alley_discount, forbidden=None)
+            beta_turn=beta_turn, alley=sub(alley), alley_discount=alley_discount, forbidden=None,
+            aggregate_flow=aggregate_flow)
         res["chosen"] = [active_idx[i] for i in res["chosen"]]
         return res
     if len(edges) == 0:                  # groups remain but no edge can reach them
@@ -277,7 +280,11 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     fcol = lambda g, k, d: f0 + (g * nE + k) * 2 + d
     members = [[nid[key(v)] for v in grp if key(v) in nid] for grp in groups]
     x_start = np.cumsum([0] + [len(m) for m in members])
-    x0 = f0 + 2 * G * nE
+    # Only the contracted root supplies flow. An isolated selected component
+    # cannot absorb any demand because its internal flows cancel.
+    n_flows = 1 if aggregate_flow else G
+    flow_capacity = float(G if aggregate_flow else 1)
+    x0 = f0 + 2 * n_flows * nE
     z0 = x0 + int(x_start[-1])
     za0 = z0 + len(buildings)
     w0 = za0 + len(area_b)
@@ -292,31 +299,35 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     cost[d0:t0] = lambda_demo
     cost[t0:] = [beta_turn * p for _, _, p in turns]
     ub = np.ones(nvar)
+    ub[f0:x0] = flow_capacity
     ub[za0:w0] = np.inf                  # z is a loss share, <= 1 on real geometry; left open so odd inputs stay feasible
 
     rows, cols, vals, rlo, rhi = [], [], [], [], []
     r = 0
     tail = np.array([nid.get(u, -1) for u, _ in E]); head = np.array([nid.get(v, -1) for _, v in E])
-    for g in range(G):
+    for flow in range(n_flows):
         # conservation at each non-root vertex: inflow - outflow - absorbed = 0
         for k in range(nE):
             for d, (s, t) in enumerate(((tail[k], head[k]), (head[k], tail[k]))):
-                if s >= 0: rows.append(r + s); cols.append(fcol(g, k, d)); vals.append(-1.0)
-                if t >= 0: rows.append(r + t); cols.append(fcol(g, k, d)); vals.append(1.0)
-        for j, v in enumerate(members[g]):
-            rows.append(r + v); cols.append(x0 + x_start[g] + j); vals.append(-1.0)
+                if s >= 0: rows.append(r + s); cols.append(fcol(flow, k, d)); vals.append(-1.0)
+                if t >= 0: rows.append(r + t); cols.append(fcol(flow, k, d)); vals.append(1.0)
+        demand_groups = range(G) if aggregate_flow else (flow,)
+        for g in demand_groups:
+            for j, v in enumerate(members[g]):
+                rows.append(r + v); cols.append(x0 + x_start[g] + j); vals.append(-1.0)
         rlo += [0.0] * nN; rhi += [0.0] * nN; r += nN
-        # commodity g is absorbed exactly once
-        for j in range(len(members[g])):
-            rows.append(r); cols.append(x0 + x_start[g] + j); vals.append(1.0)
-        rlo.append(1.0); rhi.append(1.0); r += 1
+        for g in demand_groups:
+            for j in range(len(members[g])):
+                rows.append(r); cols.append(x0 + x_start[g] + j); vals.append(1.0)
+            rlo.append(1.0); rhi.append(1.0); r += 1
         for k in range(nE):
-            if directed:     # capacity per direction: f^g_uv - a_uv <= 0
+            if directed:
                 for d in (0, 1):
-                    rows += [r, r]; cols += [fcol(g, k, d), acol(k, d)]; vals += [1.0, -1.0]
+                    rows += [r, r]; cols += [fcol(flow, k, d), acol(k, d)]; vals += [1.0, -flow_capacity]
                     rlo.append(-np.inf); rhi.append(0.0); r += 1
-            else:            # undirected capacity: f^g_uv + f^g_vu - y_k <= 0
-                rows += [r, r, r]; cols += [fcol(g, k, 0), fcol(g, k, 1), k]; vals += [1.0, 1.0, -1.0]
+            else:
+                rows += [r, r, r]; cols += [fcol(flow, k, 0), fcol(flow, k, 1), k]
+                vals += [1.0, 1.0, -flow_capacity]
                 rlo.append(-np.inf); rhi.append(0.0); r += 1
     if directed:             # each chosen edge is used in at most one direction: a_uv + a_vu - y_k <= 0
         for k in range(nE):

@@ -5,8 +5,8 @@ from dataclasses import dataclass
 import math
 import networkx as nx
 import numpy as np
-from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import nearest_points, unary_union
+from shapely.geometry import LineString, MultiLineString, Point, Polygon
+from shapely.ops import linemerge, nearest_points, unary_union
 from shapely.strtree import STRtree
 
 
@@ -120,6 +120,8 @@ def smooth_corridor_elastic_band(
     Straightens sharp Voronoi bends while actively repelling the centerline away
     from adjacent building walls and protected civic structures.
     """
+    if n_iters <= 0:
+        return corridor_line
     pts = resample_polyline(corridor_line, step_m=1.5)
     if len(pts) <= 2:
         return corridor_line
@@ -188,7 +190,7 @@ def _menger_radius_and_angle(p0: np.ndarray, p1: np.ndarray, p2: np.ndarray) -> 
     cross = abs(float(v1[0] * v2[1] - v1[1] * v2[0]))
     area = 0.5 * cross
     if area < 1e-6:
-        return (float("inf"), theta_deg)
+        return (0.0 if cos_th < 0.0 else float("inf"), theta_deg)
     radius = (a * b * c) / (4.0 * area)
     return (radius, theta_deg)
 
@@ -378,70 +380,46 @@ def reconstruct_corridor_graph(
     return H
 
 
-def extract_corridor_polylines(selected_graph: nx.Graph) -> list[LineString]:
+def extract_corridor_polylines(
+    selected_graph: nx.Graph, *, anchor_nodes=(),
+) -> list[LineString]:
     """
     Decomposes a selected road corridor graph into maximal continuous polylines
     between junctions (degree != 2) or gateways, ready for Elastic Band smoothing.
     """
-    if selected_graph.number_of_edges() == 0:
-        return []
-
-    H = selected_graph.copy()
-    junctions = {n for n, deg in H.degree() if deg != 2}
-    if not junctions:
-        junctions.add(next(iter(H.nodes())))
-
-    visited_edges: set[tuple[int, int]] = set()
+    H = selected_graph
+    anchors = set(anchor_nodes)
+    anchors.update(n for n, deg in H.degree() if deg != 2 or H.nodes[n].get("is_gateway"))
+    visited_edges = set()
     corridors: list[LineString] = []
 
-    for start_node in junctions:
-        for nbr in list(H.neighbors(start_node)):
-            edge_key = tuple(sorted([start_node, nbr]))
-            if edge_key in visited_edges:
-                continue
-
-            path_nodes = [start_node, nbr]
+    def trace(start, neighbor):
+        coords = []
+        u, v = start, neighbor
+        edge_key = frozenset((u, v))
+        while edge_key not in visited_edges:
             visited_edges.add(edge_key)
+            edge_coords = list(H[u][v]["geometry"].coords)
+            start_point = Point(H.nodes[u]["pos"])
+            if start_point.distance(Point(edge_coords[0])) > start_point.distance(Point(edge_coords[-1])):
+                edge_coords.reverse()
+            coords.extend(edge_coords[1:] if coords else edge_coords)
+            if v in anchors or v == start:
+                break
+            u, v = v, next(n for n in H[v] if n != u)
+            edge_key = frozenset((u, v))
+        if len(coords) >= 2:
+            line = LineString(coords)
+            if line.length > 0:
+                corridors.append(line)
 
-            curr = nbr
-            prev = start_node
-            while curr not in junctions and H.degree(curr) == 2:
-                next_nbrs = [n for n in H.neighbors(curr) if n != prev]
-                if not next_nbrs:
-                    break
-                nxt = next_nbrs[0]
-                visited_edges.add(tuple(sorted([curr, nxt])))
-                path_nodes.append(nxt)
-                prev, curr = curr, nxt
-
-            # Stitch coordinate sequences in continuous order
-            coords = []
-            for i in range(len(path_nodes) - 1):
-                u, v = path_nodes[i], path_nodes[i + 1]
-                geom = H[u][v]["geometry"]
-                c = list(geom.coords)
-                p_u = H.nodes[u]["pos"]
-                if Point(c[0]).distance(Point(p_u)) > Point(c[-1]).distance(Point(p_u)):
-                    c.reverse()
-                if not coords:
-                    coords.extend(c)
-                else:
-                    coords.extend(c[1:])
-
-            if len(coords) >= 2:
-                line = LineString(coords)
-                if line.length > 0.1:
-                    corridors.append(line)
-
-    # Any remaining unvisited edges
-    for u, v, d in H.edges(data=True):
-        edge_key = tuple(sorted([u, v]))
-        if edge_key not in visited_edges:
-            visited_edges.add(edge_key)
-            geom = d.get("geometry")
-            if geom is not None and geom.length > 0.1:
-                corridors.append(geom)
-
+    for start in H:
+        if start in anchors:
+            for neighbor in H[start]:
+                trace(start, neighbor)
+    # Each remaining component is a closed loop without an anchor.
+    for u, v in H.edges:
+        trace(u, v)
     return corridors
 
 
@@ -451,6 +429,10 @@ def smooth_and_audit_plan(
     vehicle: VehicleProfile,
     civic_indices: set[int] | None = None,
     n_iters: int = 25,
+    *,
+    anchor_nodes=(),
+    allowed_area=None,
+    protected_barriers=None,
 ) -> dict:
     """
     Master post-solve pipeline:
@@ -460,24 +442,73 @@ def smooth_and_audit_plan(
       4. Recomputes exact true union 4-tier building impacts.
       5. Returns drivability scorecard + feedback_penalized_edges.
     """
-    raw_corridors = extract_corridor_polylines(selected_graph)
-    smoothed_corridors = [
-        smooth_corridor_elastic_band(
+    def across_anchors(lines):
+        # A fixed point along a through corridor still has a turning radius.
+        if not lines:
+            return []
+        merged = linemerge(MultiLineString(lines))
+        return [merged] if isinstance(merged, LineString) else list(merged.geoms)
+
+    raw_corridors = extract_corridor_polylines(selected_graph, anchor_nodes=anchor_nodes)
+    raw_through_lines = across_anchors(raw_corridors)
+    raw_pavement = build_swept_path_polygon(raw_through_lines, vehicle)
+    buildings = list(buildings_gdf.geometry) if buildings_gdf is not None else []
+    tree = STRtree(buildings)
+
+    def violates_site_constraints(pavement):
+        return not pavement.is_empty and (
+            (allowed_area is not None and not allowed_area.covers(pavement))
+            or (protected_barriers is not None and protected_barriers.intersects(pavement))
+        )
+
+    def increases_footprint_impact(pavement):
+        additional_pavement = pavement.difference(raw_pavement)
+        return any(
+            additional_pavement.intersection(buildings[int(i)]).area > 1e-4
+            for i in tree.query(additional_pavement, predicate="intersects")
+        )
+
+    smoothed_corridors = []
+    n_reverted = 0
+    n_refined = 0
+    for line in raw_corridors:
+        refined = smooth_corridor_elastic_band(
             corridor_line=line,
             buildings_gdf=buildings_gdf,
             road_width_m=vehicle.width_m,
             civic_indices=civic_indices,
             n_iters=n_iters,
         )
-        for line in raw_corridors
-    ]
+        if not refined.equals_exact(line, 0.0):
+            pavement = build_swept_path_polygon([refined], vehicle)
+            if violates_site_constraints(pavement) or increases_footprint_impact(pavement):
+                refined = line
+                n_reverted += 1
+            else:
+                n_refined += 1
+        smoothed_corridors.append(refined)
+
+    through_lines = raw_through_lines
+    if n_refined:
+        through_lines = across_anchors(smoothed_corridors)
+        pavement = build_swept_path_polygon(through_lines, vehicle)
+        if violates_site_constraints(pavement) or increases_footprint_impact(pavement):
+            n_reverted += n_refined
+            smoothed_corridors = raw_corridors
+            through_lines = raw_through_lines
 
     audit_result = audit_corridor_drivability(
-        smoothed_polylines=smoothed_corridors,
+        smoothed_polylines=through_lines,
         selected_graph=selected_graph,
         buildings_gdf=buildings_gdf,
         vehicle=vehicle,
     )
     audit_result["raw_corridors"] = raw_corridors
     audit_result["smoothed_corridors"] = smoothed_corridors
+    audit_result["n_reverted_corridors"] = n_reverted
+    audit_result["corridor_screen_passed"] = (
+        not violates_site_constraints(audit_result["road_polygon"])
+        if allowed_area is not None or protected_barriers is not None
+        else None
+    )
     return audit_result
