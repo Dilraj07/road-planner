@@ -1,2 +1,0 @@
-hierarchical eval shard 1/2: 1 blocks, graph tess, commit 6c69317
-ANANDAPURA_SLUM 66.0: k4 spine 224 + spur 193 m vs flat 426 m, OPTIMAL/Optimal, 2200s

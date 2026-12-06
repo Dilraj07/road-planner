@@ -30,7 +30,7 @@ Projected per run (scaled by episode length × ms/step from env_probe; rough):
 | CapeTown1 | ~60 | 2 | run now (weeks 2–3) with the repo's `capetown1` cfg |
 | CapeTown2 | ~330 | ~8 | do not train: score Steiner against the paper's published DRL numbers |
 | india | ~830 | ~20 | do not train: same |
-This is the RL-gate pivot in `docs/PLAN.md` applied up front for the two large windows.
+This applies the compute limit up front for the two large windows.
 `FAST_UPDATE=True` in the notebook (untested) could cut ~20–25% if needed.
 
 ## DRL budget used so far (7 Oct 2026; 4-core Kaggle sessions, core-h = wall h × 4)

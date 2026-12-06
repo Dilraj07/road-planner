@@ -1,9 +1,0 @@
-hierarchical eval shard 0/1: 8 blocks, graph medial, commit d53e1f5
-dar_tandale 0.0: ERROR bad allocation
-dar_tandale 1.0: k4 spine 899 + spur 642 m vs flat 1621 m, OPTIMAL/Optimal, 1243s
-dar_tandale 2.0: k3 spine 0 + spur 0 m vs flat 0 m, INFEASIBLE/Infeasible, 4s
-dar_tandale 7.0: k8 spine 4655 + spur 217 m vs flat 4872 m, FEASIBLE/Time limit reached, 8944s
-dar_tandale 12.0: k4 spine 369 + spur 323 m vs flat 667 m, OPTIMAL/Optimal, 80s
-dar_tandale 16.0: k3 spine 202 + spur 309 m vs flat 523 m, OPTIMAL/Optimal, 68s
-dar_tandale 21.0: k3 spine 36 + spur 173 m vs flat 211 m, OPTIMAL/Optimal, 3s
-dar_tandale 22.0: k3 spine 82 + spur 80 m vs flat 161 m, OPTIMAL/Optimal, 1s

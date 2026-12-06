@@ -1,2 +1,0 @@
-hierarchical eval shard 2/4: 1 blocks, commit 6b9e468
-NAGAMMANAGAR 16.0: k4 spine 314 + spur 228 m vs flat 528 m, OPTIMAL/Optimal, 3978s

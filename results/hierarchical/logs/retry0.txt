@@ -1,2 +1,0 @@
-hierarchical eval shard 0/4: 1 blocks, commit 6b9e468
-AK_COLONY_KORAMANGALA 97.0: k4 spine 162 + spur 270 m vs flat 424 m, OPTIMAL/Time limit reached, 3725s

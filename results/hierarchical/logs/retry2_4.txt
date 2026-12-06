@@ -1,2 +1,0 @@
-hierarchical eval shard 4/5: 1 blocks, commit 6b9e468
-KENGUNTE 104.0: k3 spine 55 + spur 173 m vs flat 226 m, OPTIMAL/Optimal, 2242s

@@ -1,3 +1,0 @@
-hierarchical eval shard 0/8: 1 blocks, graph medial, commit no-git
-dar_tandale 0.0: k10 spine 9313 + spur 360 m vs flat 9673 m, FEASIBLE/Time limit reached, 3880s
-

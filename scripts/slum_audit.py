@@ -1,4 +1,4 @@
-"""Footprint audit of Bengaluru slums for the week-6 data gate (docs/PLAN.md) and R3 block selection.
+"""Footprint audit of Bengaluru slums for the data eligibility check and R3 block selection.
 
     python scripts/slum_audit.py --limit 40 --out results/r3/bengaluru_slum_audit.csv
 

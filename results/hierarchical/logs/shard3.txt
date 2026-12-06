@@ -1,8 +1,0 @@
-hierarchical eval shard 3/7: 6 blocks, commit 6b9e468
-MARIYAPPANA_PALYA 111.0: k5 spine 368 + spur 258 m vs flat 706 m, OPTIMAL/Optimal, 549s
-SWATHANTHRA_PALYA 80.0: k3 spine 124 + spur 423 m vs flat 519 m, OPTIMAL/Optimal, 533s
-LINGARAJPUR_G_BLOCK 67.0: k3 spine 139 + spur 209 m vs flat 349 m, OPTIMAL/Optimal, 54s
-NAGAMMANAGAR 16.0: k4 spine 314 + spur 228 m vs flat 525 m, OPTIMAL/Time limit reached, 3247s
-PARVATHIPURAM 52.0: k3 spine 31 + spur 120 m vs flat 158 m, OPTIMAL/Optimal, 2s
-DINNUR 6.0: k3 spine 25 + spur 46 m vs flat 70 m, OPTIMAL/Optimal, 2s
-hierarchical eval shard 3/7: 6 blocks, commit 6b9e468

@@ -1,8 +1,0 @@
-hierarchical eval shard 6/7: 6 blocks, commit 6b9e468
-LINGARAJPUR_E_BLOCK 52.0: k3 spine 34 + spur 234 m vs flat 266 m, OPTIMAL/Optimal, 42s
-KENGUNTE 103.0: k3 spine 168 + spur 304 m vs flat 498 m, OPTIMAL/Optimal, 202s
-SAJJEPALYA 32.0: k4 spine 223 + spur 252 m vs flat 444 m, OPTIMAL/Optimal, 152s
-YARAB_NAGAR 105.0: k3 spine 66 + spur 90 m vs flat 137 m, OPTIMAL/Optimal, 808s
-SRINIVASPUR_COLONY 50.0: k3 spine 19 + spur 294 m vs flat 327 m, OPTIMAL/Optimal, 524s
-GANGONDANAHALLI 161.0: k3 spine 133 + spur 326 m vs flat 472 m, OPTIMAL/Optimal, 411s
-hierarchical eval shard 6/7: 6 blocks, commit 6b9e468

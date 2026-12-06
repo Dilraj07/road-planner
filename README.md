@@ -87,10 +87,20 @@ Use `--pedestrian-only` with mapped streets to compare a walking network that
 adds no vehicle corridors. It targets walking frontage and reports the vehicle
 spine as skipped. The walking network still needs an admissible path to a
 mapped street.
+Use `--max-severe 0` to test a layout with zero severe footprint impacts, or
+set a higher integer cap. The solver prioritizes serving targets within the
+cap, then minimizes route costs. In a two-tier plan the walking stage counts the
+union with the selected vehicle spine against the same cap. The cap covers
+the nominal rights-of-way. A widened vehicle swept path needs a separate check.
 Entrance approaches are scored separately from parcel frontage. Missing or
 ambiguous approaches receive no access credit and are reported as unknown.
-The entrance data are for evaluation in this release. The optimizer still
-uses parcel frontage as its target. The planar corridor screen leaves grade,
+Add `--entrance-targets` to use the mapped approaches as walking targets.
+The planner connects only at actual intersections with candidate routes or
+mapped streets. It reports how many doors connect, lack evidence, or remain
+blocked or unserved. Evaluation CSVs include each approach's outcome and its
+zero-based feature position in the input layer. The vehicle tier keeps its parcel-layer target, and
+parcel frontage and 30-metre service reach are still scored separately.
+The planar corridor screen leaves grade,
 permissions beyond the supplied envelope, and vehicle movements to field review.
 
 When the geometric scorecard refines a vehicle corridor, it holds mapped street
@@ -98,6 +108,16 @@ and walking-path junctions in place. It keeps the original alignment if refineme
 adds pavement over a building footprint or violates supplied site constraints.
 The scorecard reports the number of reverted corridors and screens the final
 swept footprint, which can exceed the solver's nominal right-of-way at bends.
+
+Mapped evaluations screen vehicle alignments by default. The check covers
+drawn bends, turns at junctions and mapped street tie-ins, dead-end distance
+to a street or loop, and swept impacts. A rejected vehicle spine triggers a
+new walking-only solve from mapped streets. Use `--no-require-vehicle-check`
+for exploratory comparisons. The planar screen supports field review.
+
+Mapped solves start with a deterministic set of routes. Evaluation CSVs report
+the number of admitted targets, targets covered, the coverage upper bound,
+and whether the solver returned the start after reaching its time limit.
 
 ## Repository Layout
 
@@ -113,8 +133,14 @@ swept footprint, which can exceed the solver's nominal right-of-way at bends.
 | `scripts/run_eligibility_gate.py` | Evaluates settlement blocks against the 4-rule feasibility gate. |
 | `tools/reporting/generate_dilraj_showcase.py` | Generates 300 DPI 4-panel master presentation visual (`results/figures/dilraj_geometry_showcase.png`). |
 | `results/export_layers/dar_tandale/` | Clean exported GeoPackages and drivability scorecard for Dar es Salaam Tandale ground truth. |
-| `tests/test_drivability.py` | 17 unit and regression tests verifying all geometric guarantees in $< 3.5\,\text{s}$. |
+| `tests/` | Solver, geometry, access and evaluation regression tests. |
 | `docs/audits/DILRAJ_GEOMETRY_DRIVABILITY_REPORT.md` | Formal engineering specification, empirical benchmarks, and oral defense script. |
+
+See [data and evidence](docs/DATA.md), the [roadmap](docs/ROADMAP.md), and the
+[publication plan](docs/PUBLICATION_PLAN.md). `results/` keeps benchmark tables,
+GIS exports and selected reference figures. The scripts in `tools/reporting/`
+regenerate showcase figures with the relevant local data. Use `reports/` for
+local review output and `results/hierarchical/<run>/logs/` for console logs.
 
 ---
 

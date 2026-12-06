@@ -33,7 +33,7 @@ Targets: CUPUM 2027 (12 Feb 2027, confirmed), KDD 2027 Datasets & Benchmarks (~8
    "forbidden" list. If you think something new is novel, run a search and log it before claiming it.
 2. **Every number in the paper must trace to a script + commit.** No hand-typed results.
 3. **Scope test:** before starting any task, name which cell of R1/R2/R3 it fills. If none, it waits.
-4. **Respect gates** in `docs/PLAN.md`. A failed gate means the documented pivot, not more effort.
+4. Follow the eligibility criteria in `docs/ROADMAP.md` and the compute decisions in `docs/COMPUTE.md`.
 5. **Licences:** do not copy prclz code (GPL-3) — we reimplement. Do not publicly re-host the Tsinghua
    or Brelsford data (no data licence). The public dataset is the Bengaluru ODbL benchmark only.
 6. **Compute:** classical pipeline first. DRL runs are capped (~280 core-hours total), none start after week 7.

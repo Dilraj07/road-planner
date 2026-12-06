@@ -1,9 +1,0 @@
-hierarchical eval shard 2/7: 7 blocks, commit 6b9e468
-SANNAKKIBAILU 157.0: k3 spine 133 + spur 366 m vs flat 526 m, OPTIMAL/Optimal, 90s
-LINGARAJPUR_G_BLOCK 77.0: k3 spine 108 + spur 97 m vs flat 219 m, OPTIMAL/Optimal, 32s
-JALAKANTESHWARAPURAM 81.0: k4 spine 92 + spur 142 m vs flat 224 m, OPTIMAL/Optimal, 1455s
-SK_GARDEN_1ST_CROSS 51.0: k3 spine 28 + spur 122 m vs flat 146 m, OPTIMAL/Optimal, 9s
-PILLAGANAHALLI 20.0: k4 spine 260 + spur 155 m vs flat 408 m, OPTIMAL/Optimal, 709s
-NAGAMMA_NAGAR_KP_AGRAHARA 90.0: k3 spine 154 + spur 236 m vs flat 385 m, OPTIMAL/Optimal, 211s
-CHIKKADEVASANDRA_COLONY 23.0: k4 spine 362 + spur 459 m vs flat 810 m, OPTIMAL/Optimal, 1099s
-hierarchical eval shard 2/7: 7 blocks, commit 6b9e468

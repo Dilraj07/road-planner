@@ -1,8 +1,0 @@
-hierarchical eval shard 1/7: 7 blocks, commit 6b9e468
-REESHILDAR_COLONY 36.0: k3 spine 200 + spur 144 m vs flat 316 m, OPTIMAL/Optimal, 95s
-TANNEERHALLI_MUNESHWARA_NAGAR 25.0: k3 spine 53 + spur 193 m vs flat 241 m, OPTIMAL/Optimal, 118s
-PILLAGANAHALLI 82.0: k3 spine 84 + spur 243 m vs flat 286 m, OPTIMAL/Optimal, 120s
-LINGARAJPUR_E_BLOCK 57.0: k3 spine 211 + spur 299 m vs flat 553 m, OPTIMAL/Optimal, 256s
-PRIYANKA_NAGAR 26.0: k3 spine 167 + spur 324 m vs flat 552 m, OPTIMAL/Optimal, 137s
-SANNAKKIBAILU 100.0: k3 spine 116 + spur 145 m vs flat 263 m, OPTIMAL/Optimal, 31s
-hierarchical eval shard 1/7: 7 blocks, commit 6b9e468

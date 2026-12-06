@@ -1,2 +1,0 @@
-hierarchical eval shard 3/4: 1 blocks, commit 6b9e468
-DR_AMBEDKAR_NAGAR 115.0: k4 spine 192 + spur 386 m vs flat 561 m, OPTIMAL/Optimal, 2014s

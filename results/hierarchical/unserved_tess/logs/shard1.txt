@@ -1,5 +1,0 @@
-hierarchical eval shard 1/3: 4 blocks, graph tess, commit cc4d2ca
-AK_COLONY_HOSAKEREHALLI 81.0: k3 spine 37 + spur 220 m vs flat 292 m, OPTIMAL/Optimal, 19s
-GAVIPURA_AK_COLONY 54.0: k3 spine 138 + spur 272 m vs flat 414 m, OPTIMAL/Optimal, 295s
-SIDDHARTHA_NAGAR 7.0: k3 spine 80 + spur 132 m vs flat 192 m, OPTIMAL/Optimal, 294s
-TR_SHAMANNA 93.0: k3 spine 136 + spur 121 m vs flat 257 m, OPTIMAL/Optimal, 56s

@@ -19,6 +19,12 @@ results/r1/plans/
 # Generated locally
 /reports/
 kaggle_working/
+results/hierarchical/**/logs/
+results/figures/compact_slum_capetown1_showcase.png
+results/figures/compact_slum_surgical_routing_zoom.png
+results/figures/showcase_benchmark_capetown2.png
+results/figures/showcase_benchmark_mumbai.png
+results/figures/showcase_policy_k1_vs_k2.png
 
 # Kaggle output archives and temporary shard files (concatenated results are kept)
 results/r1/kaggle_*/*.zip
