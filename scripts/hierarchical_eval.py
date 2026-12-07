@@ -474,7 +474,7 @@ def load_rows(out):
     d["street_root_mode"] = d.street_root_mode.fillna("boundary")
     d["plan_mode"] = d.plan_mode.fillna("two_tier")
     d["walking_target_basis"] = d.walking_target_basis.fillna("parcel_frontage")
-    d["require_vehicle_check"] = d.require_vehicle_check.fillna(False)
+    d["require_vehicle_check"] = d.require_vehicle_check.astype("boolean").fillna(False).astype(bool)
     d["evidence_id"] = d.evidence_id.fillna("none")
     if (d.street_root_mode.nunique() > 1 or d.plan_mode.nunique() > 1 or d.evidence_id.nunique() > 1
             or d.walking_target_basis.nunique() > 1

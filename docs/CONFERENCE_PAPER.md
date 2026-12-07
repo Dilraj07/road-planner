@@ -26,44 +26,44 @@ Urban reblocking aims to carve minimal access corridors through informal fabric.
 ```
                       +---------------------------------------+
                       | Raw Settlement Footprints & Boundary  |
-                      | (Arya: 4-Rule Feasibility Gate)       |
+                      | (4-Rule Physical Feasibility Gate)    |
                       +-------------------+-------------------+
                                           |
                                           v
                       +---------------------------------------+
                       | Boundary-Sampled Void-Space Skeleton  |
-                      | (Dilraj: Medial Axis + Wall Bridges)  |
+                      | (Medial Axis + Demolition Bridges)    |
                       +-------------------+-------------------+
                                           |
                                           v
                       +---------------------------------------+
                       | 3-Mode Directional Flat-Cap Buffers   |
-                      | & Frontage Mapping (Dilraj -> Akshar) |
+                      | & Frontage Terminal Mapping           |
                       +-------------------+-------------------+
                                           |
                                           v
                       +---------------------------------------+
                       | HiGHS Exact Group Steiner Solver      |
-                      | Bi-Objective MCA Optimization (Akshar)|
+                      | Bi-Objective MCA Optimization         |
                       +-------------------+-------------------+
                                           |
                                           v
                       +---------------------------------------+
                       | Collision-Aware Elastic Band Smoothing|
-                      | & Vehicle Kinematics Audits (Dilraj)  |
+                      | & Vehicle Kinematics Audits           |
                       +-------------------+-------------------+
                                           |
                                           v
                       +---------------------------------------+
                       | Municipal Co-Design Simulator         |
-                      | 4-Color GeoPackages & QGIS (Ayush)    |
+                      | 4-Color GeoPackages & Scorecard       |
                       +---------------------------------------+
 ```
 *Figure 1: End-to-end system architecture of the adaptive reblocking and drivability framework.*
 
 1. **The Centroid Voronoi Flaw:** Prior algorithmic models connect building centroids via Delaunay triangulation. When a large $120\,\text{m}^2$ structure abuts a small $15\,\text{m}^2$ shack, the Voronoi bisector sits equidistant between centroids, placing the road centerline directly through the roof of the large structure ($64.3\%$ roof cuts on asymmetric clusters).
 2. **Blind Corner Cutting:** Applying geometric smoothing (such as Chaikin) pulls $90^\circ$ turns inward by $25\%$, cutting centerlines straight into corner dwellings that the optimization solver paid extra road length to spare.
-3. **Statutory Vehicle Kinematics Neglect:** Fire tenders and sanitation trucks require physical turning circles ($R_{\min} = 5.5\text{–}9.0\,\text{m}$) and sweep wider around bends due to rear-axle off-tracking. Furthermore, fire codes (IFC 503.2.5) forbid dead-end spurs exceeding $45.7\,\text{m}$ without approved turnarounds. Prior models optimize dimensionless lines and ignore vehicle maneuverability entirely.
+3. **Statutory Vehicle Kinematics Neglect:** Fire tenders and sanitation trucks require physical turning circles ($R_{\min} = 5.5\text{–}9.0\,\text{m}$) under Indian NBC 2016 Part 4 [10] and the Cape Town Community Fire Safety By-law [11], and sweep wider around bends due to rear-axle off-tracking. Furthermore, fire codes (IFC 503.2.5 [12]) forbid dead-end spurs exceeding $45.7\,\text{m}$ without approved turnarounds, and resettlement action plans document displacement costs at structure level [6]. Prior models optimize dimensionless lines and ignore vehicle maneuverability entirely.
 
 To resolve these barriers, this paper presents an integrated computational framework that couples void-space medial axis geometry, collision-aware elastic band optimization, exact branch-and-cut Group Steiner solving (HiGHS), and civil-engineering drivability audits.
 
@@ -77,13 +77,13 @@ Brelsford et al. [2] formalized reblocking as topological network design on parc
 ### B. Machine Learning for Combinatorial Optimization
 Learned combinatorial solvers often suffer from flawed evaluation protocols, as highlighted by Accorsi et al. [8] and Liu et al. [9]: models are compared against weak heuristics, without optimality gaps, on in-distribution instances. Zheng et al. [5] benchmarked DRL against greedy and genetic baselines, but omitted exact Steiner solvers and physical right-of-way collisions.
 
-### C. Novelty Claims
-Following our verified documentation (`docs/CLAIMS.md`):
-* **Claim A:** First head-to-head empirical evaluation of a learned deep-RL street planner against exact Group Steiner-tree optimization on identical blocks with physical right-of-way displacement.
-* **Claim B:** First replacement of Centroid Voronoi dual graphs with an exterior boundary-sampled Void-Space Medial Axis Skeleton, eliminating void-space roof cutting while guaranteeing connectivity via demolition-bridge reconnection.
-* **Claim C:** First Collision-Aware Elastic Band corridor smoothing and statutory vehicle drivability auditing (Menger curvature, off-tracking widening, IFC dead-end limits).
-* **Claim D:** First 3-mode directional flat-cap buffering system and 4-tier architectural damage classification.
-* **Claim E:** Standardized 4-rule physical feasibility site eligibility gate.
+### C. Contributions & Comparative Scope
+Following our verified claims scope:
+* **Exact vs. Learned Benchmark:** Head-to-head empirical evaluation of a learned deep-RL street planner against exact Group Steiner-tree optimization on identical blocks with physical right-of-way displacement.
+* **Void-Space Medial Axis Skeleton:** Replaces Centroid Voronoi dual graphs with an exterior boundary-sampled Void-Space Medial Axis Skeleton, eliminating void-space roof cutting while guaranteeing connectivity via demolition-bridge reconnection.
+* **Collision-Aware Smoothing & Kinematics Audits:** Integrates Elastic Band corridor smoothing with statutory vehicle drivability auditing (Menger curvature, off-tracking widening, IFC dead-end limits [10]–[12]).
+* **Directional Buffers & Architectural Damage Tiers:** Replaces binary hit/miss overlaps with 3-mode directional flat-cap buffering and 4-tier architectural damage classification.
+* **Physical Feasibility Site Eligibility Gate:** Standardizes settlement screening via a 4-rule physical feasibility gate to exclude already-serviced, shallow, or merged-footprint polygons.
 
 ---
 
@@ -109,7 +109,7 @@ $$\text{Tier}(B_i, e) = \begin{cases}
 \end{cases}$$
 
 ### C. Exact Group Steiner Optimization
-Given candidate graph $G = (V, E)$ with edge lengths $l_e$, the existing street contracted into a single root $r$, and for each landlocked dwelling $B_i$ a terminal group $T_i \subset V$ (the vertices at which a road gives its parcel frontage), the solver chooses edges $y_e \in \{0, 1\}$ so that every group is connected to $r$. All variants below are mixed-integer linear programs solved by branch-and-cut in HiGHS [13] (`src/exact_steiner.py`).
+Given candidate graph $G = (V, E)$ with edge lengths $l_e$, the existing street contracted into a single root $r$, and for each landlocked dwelling $B_i$ a terminal group $T_i \subset V$ (the vertices at which a road gives its parcel frontage), the solver chooses edges $y_e \in \{0, 1\}$ so that every group is connected to $r$. All variants below are mixed-integer linear programs solved by branch-and-cut in HiGHS [13].
 
 1. **Connectivity (bidirected multi-commodity flow).** Each edge $e = \{u, v\}$ gets two arc variables with $a_{uv} + a_{vu} \le y_e$; commodity $g$ carries one unit from $r$ to any vertex of $T_g$, with $f^g_{uv} \le a_{uv}$. Its LP relaxation matches the directed-cut bound. The undirected variant ($f^g_{uv} + f^g_{vu} \le y_e$) still had 14–16 % optimality gaps after 10 h on the two hardest benchmark windows; the bidirected form proves both optimal within 15 minutes on a laptop.
 
@@ -125,7 +125,7 @@ $$\min \sum_{e \in E} \eta_e l_e y_e + \lambda_{\text{area}} \sum_i A_i z_i + \l
    * **Existing alleys and civic lockout.** $\eta_e = 0.5$ on mapped alleys and 1 otherwise; $y_e = 0$ for every edge whose right-of-way touches a locked civic anchor (schools, clinics, places of worship, community centres).
    * Defaults: $\lambda_{\text{area}} = 5$, $\lambda_{\text{demo}} = 50$, $\beta_{\text{turn}} = 8$.
 
-4. **Two-tier plan** (`src/hierarchical_plan.py`). Stage 1 builds a $4\,\text{m}$ vehicular spine until every parcel is at depth $k \le 2$ (Bettencourt & Marchio [7]). Stage 2 treats the spine as existing road and adds $1.5\,\text{m}$ pedestrian spurs until every parcel has at least $1\,\text{m}$ of its tessellation boundary on a right-of-way ($k = 1$).
+4. **Two-tier plan.** Stage 1 builds a $4\,\text{m}$ vehicular spine until every parcel is at depth $k \le 2$ (Bettencourt & Marchio [7]). Stage 2 treats the spine as existing road and adds $1.5\,\text{m}$ pedestrian spurs until every parcel has at least $1\,\text{m}$ of its tessellation boundary on a right-of-way ($k = 1$).
 
 ### D. Collision-Aware Elastic Band (EB) Corridor Smoothing
 For each maximal degree-2 corridor polyline extracted from optimal tree $T^*$, waypoints $\{p_1, \dots, p_M\}$ are resampled at $\Delta s = 1.5\,\text{m}$ with pinned endpoints. The optimizer iteratively updates interior points:
@@ -163,7 +163,7 @@ We evaluated the complete pipeline on surveyed ground truth in **Tandale, Dar es
 * **Dead-End Turnaround Violations:** **$0$** violations.
 * **Architectural Damage:**
   * 🟢 **Untouched:** 60 of 64 dwellings ($93.8\%$).
-  * 🟡 **Facade / Porch Clip ($<20\%$):** 4 dwellings ($6.3\%$). Total settlement floor area trimmed: **$1.0\,\text{m}^2$**!
+  * 🟡 **Facade / Porch Clip ($<20\%$):** 4 dwellings ($6.3\%$). Total settlement floor area trimmed: **$1.0\,\text{m}^2$**.
   * 🟠 **Partial Retrofit ($20\%-50\%$):** 0 dwellings ($0.0\%$).
   * 🔴 **Severe Demolition ($\ge 50\%$):** **0 dwellings ($0.0\%$)**.
 
@@ -176,7 +176,7 @@ On identical benchmark settlement windows (CapeTown1, CapeTown2, India), exact G
 
 ## V. Citywide Analysis & Site Eligibility Filtering
 
-Applying the **4-Rule Physical Feasibility Gate** (`src/site_eligibility.py`) across 509 BBMP slums in Bengaluru (`results/audit/bengaluru_eligibility_funnel.csv`) filtered out 418 blocks that are already serviced, shallow, unsegmented, or vacant/formal, isolating **91 verified high-deficit informal settlements** ($17.9\%$), including **21 hero blocks** ($k_{\max} \ge 4$, e.g., Someshwar Nagar, KS Garden, Vinobha Nagar).
+Applying the **4-Rule Physical Feasibility Gate** across 509 BBMP slums in Bengaluru filtered out 418 blocks that are already serviced, shallow, unsegmented, or vacant/formal, isolating **91 verified high-deficit informal settlements** ($17.9\%$), including **21 hero blocks** ($k_{\max} \ge 4$, e.g., Someshwar Nagar, KS Garden, Vinobha Nagar).
 
 | Funnel Stage | Criterion | Excluded | Share | Remaining |
 | :--- | :--- | ---: | ---: | ---: |
@@ -193,7 +193,14 @@ Across verified informal fabric:
 
 ---
 
-## VI. Conclusion
+## VI. Limitations & Threats to Validity
+* **Turning-Radius Edge Cases:** In the Tandale case study, 1 of 17 bends ($5.9\%$) remains below the $5.5\,\text{m}$ turning radius threshold after elastic-band smoothing, requiring either localized corner widening or speed/vehicle-class restriction.
+* **Combinatorial Scaling on Large Blocks:** While blocks up to ~250 dwellings solve to proven optimality in seconds to minutes, dense high-depth blocks ($k_{\max} \ge 8$, $>400$ dwellings) can still hit solver time limits with nonzero optimality gaps.
+* **Footprint & Entrance Data Quality:** Satellite-derived building polygons can merge adjacent structures (mitigated by Rule 3 in the eligibility gate), and unmapped building door locations limit entrance-level walkability verification to parcel-frontage proxies.
+
+---
+
+## VII. Conclusion
 This paper resolves the long-standing physical and mathematical gaps in computational reblocking. By replacing Centroid Voronoi with an adaptive void-space medial axis, integrating collision-aware elastic band smoothing, auditing statutory vehicle kinematics, and classifying damage into four architectural tiers, we provide municipal planning boards with transparent, mathematically optimal, and physically drivable reblocking plans.
 
 ---
