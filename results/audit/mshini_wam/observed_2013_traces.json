@@ -1,0 +1,13 @@
+{
+  "method": "First-pass visual traces of the December 2013 municipal orthophoto. Roof edges are visibility proxies, not surveyed road edges. The southern continuation and any turnaround are outside this check.",
+  "street_at_entry_px": [[250,335],[280,328],[315,320],[355,309],[398,298]],
+  "entry_px": [315,320],
+  "western_roof_edges_px": [
+    [[316,354],[318,372],[320,388],[326,397],[328,409],[332,421],[336,440],[339,450],[340,462]],
+    [[353,522],[355,536],[357,550],[360,566],[363,582],[368,600]]
+  ],
+  "eastern_roof_edges_px": [
+    [[341,356],[343,378],[346,391],[348,397],[350,414],[355,430],[357,442],[358,450],[361,462]],
+    [[371,522],[373,538],[375,550],[379,566],[382,582],[386,600]]
+  ]
+}

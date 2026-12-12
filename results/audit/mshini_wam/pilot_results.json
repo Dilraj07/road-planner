@@ -1,0 +1,192 @@
+{
+  "scope": "First-pass manual digitization in the City of Cape Town orthophoto pixel grid. Polygon units are visible roof patches, which can combine adjacent dwellings. Extent is a pilot window, not an official settlement boundary.",
+  "imagery": [
+    {
+      "layer": "2011Dec",
+      "path": "mshini_wam_2011Dec.png",
+      "request_url": "https://cityimg.capetown.gov.za/erdas-iws/ogc/wms/GeoSpatial%20Datasets?service=WMS&request=GetMap&version=1.1.1&layers=Aerial+Imagery_Aerial+Imagery+2011Dec&styles=&bbox=2060512.6426344144%2C-4011761.750309765%2C2060746.4135650804%2C-4011547.2316132956&srs=EPSG%3A3857&width=1000&height=918&format=image%2Fwebp",
+      "bounds": [
+        2060512.6426344144,
+        -4011761.750309765,
+        2060746.4135650804,
+        -4011547.2316132956
+      ],
+      "crs": "EPSG:3857",
+      "attribution": "City of Cape Town"
+    },
+    {
+      "layer": "2013Dec",
+      "path": "mshini_wam_2013Dec.png",
+      "request_url": "https://cityimg.capetown.gov.za/erdas-iws/ogc/wms/GeoSpatial%20Datasets?service=WMS&request=GetMap&version=1.1.1&layers=Aerial+Imagery_Aerial+Imagery+2013Dec&styles=&bbox=2060512.6426344144%2C-4011761.750309765%2C2060746.4135650804%2C-4011547.2316132956&srs=EPSG%3A3857&width=1000&height=918&format=image%2Fwebp",
+      "bounds": [
+        2060512.6426344144,
+        -4011761.750309765,
+        2060746.4135650804,
+        -4011547.2316132956
+      ],
+      "crs": "EPSG:3857",
+      "attribution": "City of Cape Town"
+    }
+  ],
+  "n_traced_2011_roof_patches": 57,
+  "vehicle_width_m": 4.0,
+  "capped_scenario_max_severely_overlapped_patches": 2,
+  "reference_in_window_m": 51.56513785391657,
+  "approximate_2013_roof_edge_gaps_m": [
+    4.3,
+    3.7,
+    3.5
+  ],
+  "width_limit": "Sampled image roof-edge separations, not surveyed carriageway width or a corridor minimum.",
+  "2011_roof_patches_intersecting_4m_buffer_on_2013_reference": 12,
+  "runs": {
+    "preserve_roofs": {
+      "status": "PARTIAL",
+      "plan_mode": "pedestrian_only",
+      "vehicle_screen": {
+        "status": "no_spine",
+        "retried_street_entries": 0,
+        "fallback": "pedestrian_only",
+        "fallback_reason": "no_vehicle_spine_found"
+      },
+      "stage1": {
+        "status": "skipped",
+        "gap": 0.0,
+        "objective": 0.0,
+        "solve_s": 0.0,
+        "n_binaries": 0,
+        "n_detached": 0,
+        "coverage_targets": 0,
+        "coverage_served": 0,
+        "coverage_upper_bound": 0,
+        "start_feasible": false,
+        "used_start_as_result": false
+      },
+      "stage2": {
+        "status": "Optimal",
+        "gap": 0.0,
+        "objective": 16.734014420106096,
+        "solve_s": 0.0,
+        "n_binaries": 83,
+        "n_detached": 0,
+        "coverage_targets": 6,
+        "coverage_served": 6,
+        "coverage_upper_bound": 6,
+        "start_feasible": true,
+        "used_start_as_result": false
+      },
+      "n_unserved_k1": 51,
+      "total_vehicular_length_m": 0.0,
+      "total_pedestrian_length_m": 16.7340144201061,
+      "severe_demolitions": 0,
+      "geometry_review": {
+        "contact_tolerance_m": 0.01,
+        "components": [
+          {
+            "length_m": 16.7340144201061,
+            "contact_count": 1
+          }
+        ],
+        "contacts": [
+          {
+            "xy": [
+              269740.635769964,
+              6249250.447497001
+            ],
+            "within_footprint": false,
+            "component_length_m": 16.7340144201061
+          }
+        ],
+        "footprint_overlap_m2": 0.0
+      },
+      "reference_within_4m_of_proposed_vehicle_m": 0.0
+    },
+    "capped_overlap": {
+      "status": "FEASIBLE",
+      "plan_mode": "pedestrian_only",
+      "vehicle_screen": {
+        "status": "rejected",
+        "profile": "Mini Fire Tender (Cape Town s.12)",
+        "swept_severe_demolitions": 5,
+        "swept_loss_m2": 44.65576416856857,
+        "failed_street_entries": [
+          [
+            269743.95032294834,
+            6249251.60160949
+          ]
+        ],
+        "noncompliant_bends": 3,
+        "junction_turn_failures": 9,
+        "dead_end_violations": 2,
+        "unrooted_components": 0,
+        "swept_site_conflict": false,
+        "swept_cap_exceeded": true,
+        "retried_street_entries": 0,
+        "fallback": "pedestrian_only"
+      },
+      "stage1": {
+        "status": "skipped",
+        "gap": 0.0,
+        "objective": 0.0,
+        "solve_s": 0.0,
+        "n_binaries": 0,
+        "n_detached": 0,
+        "coverage_targets": 0,
+        "coverage_served": 0,
+        "coverage_upper_bound": 0,
+        "start_feasible": false,
+        "used_start_as_result": false
+      },
+      "stage2": {
+        "status": "Time limit reached",
+        "gap": 0.00046039408616025,
+        "objective": -111.91560301215029,
+        "solve_s": 15.027131795883179,
+        "n_binaries": 418,
+        "n_detached": 1,
+        "coverage_targets": 56,
+        "coverage_served": 56,
+        "coverage_upper_bound": 56,
+        "start_feasible": true,
+        "used_start_as_result": false
+      },
+      "n_unserved_k1": 0,
+      "total_vehicular_length_m": 0.0,
+      "total_pedestrian_length_m": 362.65527720836633,
+      "severe_demolitions": 0,
+      "geometry_review": {
+        "contact_tolerance_m": 0.01,
+        "components": [
+          {
+            "length_m": 307.2791661515015,
+            "contact_count": 1
+          },
+          {
+            "length_m": 55.376111056363456,
+            "contact_count": 1
+          }
+        ],
+        "contacts": [
+          {
+            "xy": [
+              269734.6983094495,
+              6249248.931874936
+            ],
+            "within_footprint": false,
+            "component_length_m": 307.2791661515015
+          },
+          {
+            "xy": [
+              269740.635769964,
+              6249250.447497001
+            ],
+            "within_footprint": false,
+            "component_length_m": 55.376111056363456
+          }
+        ],
+        "footprint_overlap_m2": 18.7025369080565
+      },
+      "reference_within_4m_of_proposed_vehicle_m": 0.0
+    }
+  }
+}
