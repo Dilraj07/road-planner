@@ -1,6 +1,7 @@
 # src/medial_graph.py
 from __future__ import annotations
 
+from itertools import combinations, product
 import math
 import networkx as nx
 import numpy as np
@@ -328,6 +329,179 @@ def build_medial_axis_gap_graph(
         G = _connect_isolated_components(G, block_poly)
     _attach_tangents(G)
     return G
+
+
+def _unmodelled_contact(line, other):
+    contact = line.intersection(other)
+    return not contact.is_empty and not (line.boundary.covers(contact) and other.boundary.covers(contact))
+
+
+def add_clearance_shortcuts(
+    graph: nx.Graph,
+    allowed_area,
+    obstacles,
+    width_m: float,
+    max_length_m: float = 14.0,
+) -> nx.Graph:
+    """Add local straight alternatives with room for the full right-of-way.
+
+    Candidates join existing nodes and may join different components. Contacts
+    away from their endpoints are excluded so new intersections are explicit.
+    """
+    if not math.isfinite(width_m) or width_m <= 0:
+        raise ValueError("width_m must be finite and positive")
+    result = graph.copy()
+    nodes = list(graph.nodes)
+    points = [Point(graph.nodes[node]["pos"]) for node in nodes]
+    point_index = STRtree(points)
+    existing = [data["geometry"] for _, _, data in graph.edges(data=True)]
+    edge_index = STRtree(existing)
+
+    alternatives = []
+    for i, start in enumerate(points):
+        for j in sorted(point_index.query(start, predicate="dwithin", distance=max_length_m)):
+            if j <= i or graph.has_edge(nodes[i], nodes[j]):
+                continue
+            end = points[j]
+            if start.distance(end) < 4.0:
+                continue
+            line = LineString([start, end])
+            corridor = line.buffer(width_m / 2, cap_style="flat")
+            if not allowed_area.covers(corridor) or corridor.intersects(obstacles):
+                continue
+            if any(_unmodelled_contact(line, existing[k]) for k in edge_index.query(line, predicate="intersects")):
+                continue
+            alternatives.append((line.length, i, j, line))
+
+    accepted = []
+    degree = dict.fromkeys(nodes, 0)
+    for length, i, j, line in sorted(alternatives, key=lambda item: item[:3]):
+        u, v = nodes[i], nodes[j]
+        if degree[u] >= 2 or degree[v] >= 2:
+            continue
+        if any(_unmodelled_contact(line, other) for other in accepted):
+            continue
+        result.add_edge(
+            u, v, geometry=line, length_m=length, w_gap_m=2.0 * line.distance(obstacles)
+            if not obstacles.is_empty else float("inf"), edge_type="clearance_shortcut",
+            is_existing_alley=False, alley_match_ratio=0.0, is_gateway_edge=False,
+        )
+        degree[u] += 1
+        degree[v] += 1
+        accepted.append(line)
+    _attach_tangents(result)
+    return result
+
+
+def _straight_approach_nodes(graph, positions, corner, neighbor):
+    """Follow a straight approach across graph splits, up to 16 m from the turn."""
+    origin = positions[corner]
+    direction = positions[neighbor] - origin
+    distance = np.linalg.norm(direction)
+    if distance == 0 or distance > 16.0:
+        return []
+    direction /= distance
+    normal = np.asarray([-direction[1], direction[0]])
+    anchors = [neighbor] if distance >= 4.0 else []
+    current = neighbor
+    while True:
+        candidates = []
+        for node, data in graph[current].items():
+            if data.get("edge_type") == "clearance_shortcut":
+                continue
+            offset = positions[node] - origin
+            forward = float(offset @ direction)
+            coords = np.asarray(data["geometry"].coords, dtype=float) - origin
+            if distance + 0.1 < forward <= 16.0 and np.max(np.abs(coords @ normal)) <= 0.25:
+                candidates.append((abs(float(offset @ normal)), -forward, node))
+        if not candidates:
+            break
+        _, advance, current = min(candidates, key=lambda item: (item[0], item[1], str(item[2])))
+        distance = -advance
+        if distance >= 4.0:
+            anchors.append(current)
+    if len(anchors) <= 3:
+        return anchors
+    return [anchors[0], anchors[len(anchors) // 2], anchors[-1]]
+
+
+def add_clearance_curves(
+    graph: nx.Graph, allowed_area, obstacles, width_m: float, *, extend_approaches: bool = True,
+) -> nx.Graph:
+    """Add tangent curves around candidate junctions where a vehicle can fit."""
+    if __package__:
+        from .geometry_audit import build_swept_path_polygon, vehicle_for_width
+    else:
+        from geometry_audit import build_swept_path_polygon, vehicle_for_width
+    if not math.isfinite(width_m) or width_m <= 0:
+        raise ValueError("width_m must be finite and positive")
+    vehicle = vehicle_for_width(width_m)
+    result = (
+        add_clearance_curves(graph, allowed_area, obstacles, width_m, extend_approaches=False)
+        if extend_approaches else graph.copy()
+    )
+    existing = [data["geometry"] for _, _, data in result.edges(data=True)]
+    edge_index = STRtree(existing)
+    accepted = []
+    positions = {node: np.asarray(data["pos"], dtype=float) for node, data in graph.nodes(data=True)}
+    for corner in graph:
+        control = positions[corner]
+        arms = [
+            node for node, edge in graph[corner].items()
+            if edge.get("edge_type") != "clearance_shortcut"
+            and math.isclose(edge["geometry"].length, math.dist(control, positions[node]), abs_tol=0.01)
+        ]
+        if extend_approaches:
+            approaches = [_straight_approach_nodes(graph, positions, corner, node) for node in arms]
+            curve_endpoints = dict.fromkeys(
+                pair for left, right in combinations(approaches, 2) for pair in product(left, right)
+                if pair[0] != pair[1] and not (pair[0] in arms and pair[1] in arms)
+            )
+        else:
+            curve_endpoints = combinations(arms, 2)
+        for start, end in curve_endpoints:
+            p0, p2 = positions[start], positions[end]
+            incoming, outgoing = control - p0, p2 - control
+            arm_lengths = np.linalg.norm([incoming, outgoing], axis=1)
+            if min(arm_lengths) < 4.0 or max(arm_lengths) > 16.0:
+                continue
+            cosine = np.dot(incoming, outgoing) / np.prod(arm_lengths)
+            if not -0.5 <= cosine <= math.cos(math.radians(25)):
+                continue
+            velocity, acceleration = 2 * incoming, 2 * (outgoing - incoming)
+            slowest_t = np.clip(-np.dot(velocity, acceleration) / np.dot(acceleration, acceleration), 0, 1)
+            cross = abs(velocity[0] * acceleration[1] - velocity[1] * acceleration[0])
+            min_radius = np.linalg.norm(velocity + slowest_t * acceleration) ** 3 / cross
+            if min_radius < vehicle.min_turning_radius_m + 0.25:
+                continue
+            fraction = np.linspace(0.0, 1.0, 2 * math.ceil(max(arm_lengths) / 0.5) + 1)[:, None]
+            coords = (1 - fraction) ** 2 * p0 + 2 * fraction * (1 - fraction) * control + fraction ** 2 * p2
+            curve = LineString(coords)
+            swept = build_swept_path_polygon([curve], vehicle)
+            if not allowed_area.covers(swept) or swept.intersects(obstacles):
+                continue
+            if any(_unmodelled_contact(curve, existing[i]) for i in edge_index.query(curve, predicate="intersects")):
+                continue
+            if any(_unmodelled_contact(curve, line) for line in accepted):
+                continue
+            if result.has_edge(start, end):
+                # The graph is simple. Split the curve to preserve a competing straight edge.
+                mid = len(coords) // 2
+                node = ("clearance_curve", corner, start, end)
+                result.add_node(node, pos=tuple(coords[mid]))
+                sections = [(start, node, LineString(coords[:mid + 1])),
+                            (node, end, LineString(coords[mid:]))]
+            else:
+                sections = [(start, end, curve)]
+            for a, b, line in sections:
+                result.add_edge(
+                    a, b, geometry=line, length_m=line.length, edge_type="clearance_curve",
+                    w_gap_m=2 * line.distance(obstacles) if not obstacles.is_empty else float("inf"),
+                    is_existing_alley=False, alley_match_ratio=0.0, is_gateway_edge=False,
+                )
+            accepted.append(curve)
+    _attach_tangents(result)
+    return result
 
 
 # =============================================================================

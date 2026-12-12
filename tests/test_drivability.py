@@ -11,6 +11,8 @@ from src import geometry_audit
 from src.medial_graph import (
     _merge_degree2_chains,
     _unit_tangent,
+    add_clearance_curves,
+    add_clearance_shortcuts,
     build_medial_axis_gap_graph,
     compute_building_frontage_groups,
     compute_junction_turn_penalties,
@@ -49,6 +51,84 @@ def test_vehicle_alignment_measures_dead_ends_beyond_forks():
     assert audit["screened_dead_ends"] == 1
     assert audit["junction_turn_failures"] == 2
     assert audit["unrooted_components"] == 0
+
+
+def test_shortcut_requires_width_and_does_not_create_an_unmodelled_crossing():
+    graph = nx.Graph()
+    for node, pos in {"start": (0, 0), "corner": (0, 8), "end": (8, 8)}.items():
+        graph.add_node(node, pos=pos)
+    for u, v in [("start", "corner"), ("corner", "end")]:
+        graph.add_edge(u, v, geometry=LineString([graph.nodes[u]["pos"], graph.nodes[v]["pos"]]))
+    envelope = Polygon([(-5, -5), (13, -5), (13, 13), (-5, 13)])
+    expanded = add_clearance_shortcuts(graph, envelope, Polygon(), 4.0)
+    assert expanded["start"]["end"]["edge_type"] == "clearance_shortcut"
+    assert not graph.has_edge("start", "end")
+
+    obstacle = Point(3, 5).buffer(0.5)
+    assert not expanded["start"]["end"]["geometry"].intersects(obstacle)
+    assert not add_clearance_shortcuts(graph, envelope, obstacle, 4.0).has_edge("start", "end")
+
+    graph.add_node("cross-a", pos=(3, 5))
+    graph.add_node("cross-b", pos=(5, 3))
+    graph.add_edge("cross-a", "cross-b", geometry=LineString([(3, 5), (5, 3)]))
+    assert not add_clearance_shortcuts(graph, envelope, Polygon(), 4.0).has_edge("start", "end")
+
+    graph.remove_edge("cross-a", "cross-b")
+    graph.nodes["cross-a"]["pos"] = (8, 7)
+    graph.nodes["cross-b"]["pos"] = (8, 9)
+    graph.add_edge("cross-a", "cross-b", geometry=LineString([(8, 7), (8, 9)]))
+    assert not add_clearance_shortcuts(graph, envelope, Polygon(), 4.0).has_edge("start", "end")
+
+
+def test_curved_alignment_retains_competing_shortcut_and_passes_turn_screen():
+    graph = nx.Graph()
+    for node, pos in {"start": (0, 0), "corner": (0, 10), "end": (10, 10)}.items():
+        graph.add_node(node, pos=pos)
+    for u, v in [("start", "corner"), ("corner", "end"), ("start", "end")]:
+        line = LineString([graph.nodes[u]["pos"], graph.nodes[v]["pos"]])
+        graph.add_edge(u, v, geometry=line, length_m=line.length,
+                       edge_type="clearance_shortcut" if v == "end" and u == "start" else "void_medial")
+    envelope = Polygon([(-5, -5), (15, -5), (15, 15), (-5, 15)])
+    expanded = add_clearance_curves(graph, envelope, Polygon(), 4.0)
+    curved_edges = [(u, v) for u, v, data in expanded.edges(data=True) if data["edge_type"] == "clearance_curve"]
+    assert len(curved_edges) == 2
+    assert expanded["start"]["end"]["edge_type"] == "clearance_shortcut"
+    curve = expanded.edge_subgraph(curved_edges)
+    street = LineString([(0, -10), (0, 0)])
+    original_corner = graph.edge_subgraph([("start", "corner"), ("corner", "end")])
+    original = geometry_audit.audit_vehicle_alignment(
+        original_corner, None, VEHICLE_PROFILES["mini_fire_tender"], {"start"}, [street],
+    )
+    result = geometry_audit.audit_vehicle_alignment(
+        curve, None, VEHICLE_PROFILES["mini_fire_tender"], {"start"}, [street],
+    )
+    assert original["noncompliant_bends"] > 0
+    assert result["noncompliant_bends"] == 0
+    assert result["junction_turn_failures"] == 0
+    obstacle = Point(4, 7.5).buffer(0.3)
+    assert add_clearance_curves(graph, envelope, obstacle, 4.0).number_of_edges() == graph.number_of_edges()
+
+
+def test_curve_search_can_follow_short_connected_approach_sections():
+    positions = [(0, 0), (0, 4), (0, 8), (0, 12), (4, 12), (8, 12), (12, 12)]
+    graph = nx.path_graph(len(positions))
+    nx.set_node_attributes(graph, dict(enumerate(positions)), "pos")
+    for u, v in graph.edges:
+        graph[u][v]["geometry"] = LineString([positions[u], positions[v]])
+    envelope = Polygon([(-5, -5), (17, -5), (17, 17), (-5, 17)])
+    immediate = add_clearance_curves(graph, envelope, Polygon(), 4.0, extend_approaches=False)
+    assert immediate.number_of_edges() == graph.number_of_edges()
+
+    extended = add_clearance_curves(graph, envelope, Polygon(), 4.0)
+    curves = [(u, v, data["geometry"]) for u, v, data in extended.edges(data=True)
+              if data.get("edge_type") == "clearance_curve"]
+    assert curves
+    assert all(u < 2 and v > 4 for u, v, _ in curves)
+    assert all(not geometry_audit.has_tight_internal_bend(line, VEHICLE_PROFILES["mini_fire_tender"])
+               for _, _, line in curves)
+
+    graph.remove_edge(1, 2)
+    assert add_clearance_curves(graph, envelope, Polygon(), 4.0).number_of_edges() == graph.number_of_edges()
 
 
 def test_medial_axis_never_cuts_through_building_interiors():

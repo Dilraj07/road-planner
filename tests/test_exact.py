@@ -38,6 +38,19 @@ def test_exact_matches_brute_force():
             assert abs(best - s["objective"]) < 1e-6
 
 
+def test_incompatible_turn_uses_alternate_route_after_pruning():
+    edges = [("a", "leaf"), ("street", "a"), ("a", "target"),
+             ("street", "b"), ("b", "target")]
+    for directed, aggregate in itertools.product((True, False), repeat=2):
+        result = solve_group_steiner(
+            edges, [1, 1, 1, 4, 4], ["street"], [{"target"}],
+            incompatible_pairs=[(1, 2)], deterministic_start=True, start=[1, 2],
+            directed=directed, aggregate_flow=aggregate,
+        )
+        assert result["status"] == "Optimal"
+        assert result["chosen"] == [3, 4]
+
+
 def test_aggregate_flow_cannot_satisfy_a_group_across_a_forbidden_edge():
     edges = [("street", "tie"), ("tie", "a"), ("a", "b"), ("b", "c"), ("c", "a")]
     result = solve_group_steiner(edges, [1] * len(edges), ["street"], [{"tie"}, {"b", "c"}],

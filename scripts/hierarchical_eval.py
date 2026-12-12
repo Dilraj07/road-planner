@@ -378,9 +378,15 @@ def run(a):
                 civic = None if civic_g is None else list(civic_g.geometry)
                 base["n_civic"] = 0 if civic is None else len(civic)
             G = None
-            if a.graph == "medial":
-                from medial_graph import build_medial_axis_gap_graph
+            if a.graph in ("medial", "medial-shortcuts", "medial-curves"):
+                from medial_graph import add_clearance_curves, add_clearance_shortcuts, build_medial_axis_gap_graph
                 G = build_medial_axis_gap_graph(poly, b, existing_alleys_gdf=alleys, sample_step_m=1.5)
+                if a.graph in ("medial-shortcuts", "medial-curves"):
+                    obstacles = shapely.union_all([barriers, *b.geometry, *(civic or [])])
+                    envelope = poly if allowed_area is None else allowed_area
+                    G = add_clearance_shortcuts(G, envelope, obstacles, a.width)
+                    if a.graph == "medial-curves":
+                        G = add_clearance_curves(G, envelope, obstacles, a.width)
             t0 = time.time()
             r = solve_hierarchical_reblocking(poly, b, corridor_graph=G, vehicular_width_m=a.width,
                                               pedestrian_width_m=a.ped_width, lambda_area=a.lambda_area,
@@ -556,7 +562,7 @@ def main():
     ap.add_argument("--eligible", action="store_true", help="only slums that pass the site eligibility gate")
     ap.add_argument("--eligible-csv", default=str(ROOT / "results" / "audit" / "bengaluru_eligibility_funnel.csv"))
     ap.add_argument("--site", default=None, help="curated site in data/clean_sites (e.g. dar_tandale)")
-    ap.add_argument("--graph", choices=["tess", "medial"], default="tess")
+    ap.add_argument("--graph", choices=["tess", "medial", "medial-shortcuts", "medial-curves"], default="tess")
     ap.add_argument("--street-roots", choices=["mapped", "boundary"], default="mapped",
                     help="use mapped street ties, or the historical perimeter assumption")
     ap.add_argument("--allowed-area", help="polygon layer covering permitted works and street tie-ins")

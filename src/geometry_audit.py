@@ -209,6 +209,24 @@ def _menger_radius_and_angle(p0: np.ndarray, p1: np.ndarray, p2: np.ndarray) -> 
     return (radius, theta_deg)
 
 
+def has_tight_internal_bend(line: LineString, vehicle: VehicleProfile) -> bool:
+    """Identify bends that can be tested using only the candidate's own geometry."""
+    chord_m = 3.0
+    if line.length < 2 * chord_m:
+        return False
+    coords = np.asarray(line.coords, dtype=float)
+    distances = np.cumsum(np.linalg.norm(np.diff(coords, axis=0), axis=1))
+    for distance, vertex in zip(distances[:-1], coords[1:-1]):
+        if distance < chord_m or line.length - distance < chord_m:
+            continue
+        before = np.asarray(line.interpolate(distance - chord_m).coords[0])
+        after = np.asarray(line.interpolate(distance + chord_m).coords[0])
+        radius, angle = _menger_radius_and_angle(before, vertex, after)
+        if angle >= 12.0 and radius < vehicle.min_turning_radius_m:
+            return True
+    return False
+
+
 def build_swept_path_polygon(
     smoothed_polylines: list[LineString],
     vehicle: VehicleProfile,
@@ -477,6 +495,7 @@ def audit_vehicle_alignment(graph: nx.Graph, buildings, vehicle: VehicleProfile,
                 if abs(end - along) > 1e-6:
                     junctions[coords].append((line.interpolate(end).coords[0], False))
     failures, turn_paths = 0, []
+    failed_entries = set()
     for junction, points in junctions.items():
         for (a, new_a), (b, new_b) in combinations(points, 2):
             if not (new_a or new_b):
@@ -486,8 +505,11 @@ def audit_vehicle_alignment(graph: nx.Graph, buildings, vehicle: VehicleProfile,
                 continue
             if radius < vehicle.min_turning_radius_m:
                 failures += 1
+                if new_a != new_b:
+                    failed_entries.add(junction)
             turn_paths.append(LineString([a, junction, b]))
     audit.update(junction_turn_failures=failures, screened_dead_ends=len(overdue),
+                 failed_street_entries=sorted(failed_entries),
                  unrooted_components=unrooted,
                  road_polygon=unary_union([audit["road_polygon"], build_swept_path_polygon(turn_paths, vehicle)]))
     return audit

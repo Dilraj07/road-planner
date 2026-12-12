@@ -11,8 +11,10 @@ from shapely.geometry import LineString, box
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 from exact_steiner import block_v2_inputs, solve_group_steiner  # noqa: E402
+from geometry_audit import vehicle_for_width  # noqa: E402
 from hierarchical_plan import (  # noqa: E402
-    _additional_loss_inputs, access_depth, link_mapped_streets, solve_hierarchical_reblocking,
+    _additional_loss_inputs, _incompatible_vehicle_turns, access_depth, link_mapped_streets,
+    solve_hierarchical_reblocking,
 )
 from metrics import compute_network_access_metrics  # noqa: E402
 from reblock_core import build_graph, parcel_depth, synth_block, tessellate  # noqa: E402
@@ -237,6 +239,71 @@ def test_vehicle_gate_screens_the_street_entry_and_replans_if_needed(tight_stree
         assert plan["vehicle_screen"]["status"] == "passed"
         assert plan["vehicle_screen"]["swept_severe_demolitions"] == 0
         assert shapely.union_all(plan["spine_lines"]).intersects(street)
+
+
+def test_vehicle_gate_excludes_failed_street_entry_before_fallback(monkeypatch):
+    import hierarchical_plan
+
+    buildings = gpd.GeoDataFrame(
+        geometry=[box(2, 2, 4, 4), box(12, 2, 14, 4), box(24, 2, 26, 4)], crs=32643,
+    )
+    graph = nx.path_graph(4)
+    for node, x in enumerate((1, 8, 19, 29)):
+        graph.nodes[node]["pos"] = (x, 0)
+    street = LineString([(0, -10), (0, 0)])
+    original = hierarchical_plan.solve_group_steiner
+    excluded_street_links = []
+
+    def record_solve(edges, *args, **kwargs):
+        excluded_street_links.extend(
+            edges[k] for k in kwargs["forbidden"] if hierarchical_plan.ROAD in edges[k]
+        )
+        return original(edges, *args, **kwargs)
+
+    monkeypatch.setattr(hierarchical_plan, "solve_group_steiner", record_solve)
+    plan = solve_hierarchical_reblocking(
+        box(0, 0, 30, 20), buildings, graph, existing_street_lines=[street],
+        max_severe=0, require_vehicle_check=True,
+    )
+    assert excluded_street_links
+    assert plan["vehicle_screen"]["retried_street_entries"] >= 1
+    assert plan["vehicle_screen"]["fallback"] == "pedestrian_only"
+
+
+def test_vehicle_turn_screen_keeps_straight_pair_and_checks_turn_clearance():
+    graph = nx.Graph()
+    for node, xy in {"west": (-8, 0), "corner": (0, 0), "east": (8, 0),
+                     "north": (0, 8), "gentle": (8, 3)}.items():
+        graph.add_node(node, pos=xy)
+    edges = [("west", "corner"), ("corner", "east"), ("corner", "north"), ("corner", "gentle")]
+    graph.add_edges_from(edges)
+    vehicle = vehicle_for_width(4.0)
+    clear = _incompatible_vehicle_turns(graph, edges, (), vehicle, None, None, None)
+    restricted = _incompatible_vehicle_turns(
+        graph, edges, (), vehicle, None, box(1, 2.1, 2, 2.4), None,
+    )
+    assert (0, 1) not in clear and (0, 1) not in restricted
+    assert (0, 2) in clear
+    assert (0, 3) not in clear and (0, 3) in restricted
+
+
+def test_internal_bend_excluded_from_vehicle_candidates_but_available_to_walk():
+    buildings = gpd.GeoDataFrame(
+        geometry=[box(2, 2, 4, 4), box(12, 2, 14, 4), box(24, 2, 26, 4)], crs=32643,
+    )
+    graph = nx.Graph()
+    graph.add_node("street", pos=(0, 0))
+    graph.add_node("end", pos=(29, 0))
+    bent = LineString([(0, 0), (8, 0), (8, -8), (20, -8), (20, 0), (29, 0)])
+    graph.add_edge("street", "end", geometry=bent)
+    plan = solve_hierarchical_reblocking(
+        box(0, -10, 30, 20), buildings, graph,
+        existing_street_lines=[LineString([(-10, 0), (0, 0)])],
+        terminal_rule="vertex", require_vehicle_check=True,
+    )
+    assert plan["n_tight_vehicle_bend_edges"] == 1
+    assert not plan["spine_lines"]
+    assert any(line.equals(bent) for line in plan["spur_lines"])
 
 
 @pytest.fixture(scope="module")

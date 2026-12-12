@@ -221,7 +221,7 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
                         edge_overlaps=None, loss_atoms=None, building_area=None, lambda_area: float = 0.0,
                         lambda_demo: float = 0.0, tau_demo: float = TAU_DEMO,
                         min_habitable_m2: float = MIN_HABITABLE_M2,
-                        turn_pairs=None, beta_turn: float = 0.0,
+                        turn_pairs=None, beta_turn: float = 0.0, incompatible_pairs=(),
                         alley=None, alley_discount: float = 0.5, forbidden=None, aggregate_flow: bool = False,
                         max_severe: int | None = None, fixed_loss=None, deterministic_start: bool = False):
     """Exact (group) Steiner tree; see the module docstring for both objectives.
@@ -234,6 +234,7 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
                         (exact union loss; block_v2_inputs computes it). Without it the loss is the spec's max.
       building_area:    {building_id: footprint area m2}; needed for lambda_area / severity.
       turn_pairs:       list of (k1, k2, p): edges k1, k2 meet at a vertex with turn penalty p > 0.
+      incompatible_pairs: pairs of edge indices that cannot both be selected.
       alley:            per-edge bool, True = existing alley (cost multiplied by alley_discount).
       forbidden:        edge indices that may not be built (civic lockout).
       aggregate_flow:   use one flow with one unit of demand per target group. It preserves integer feasibility
@@ -255,6 +256,9 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     groups = [g for g in requested if g.isdisjoint(roots)]             # already-connected groups need nothing
     already_served = len(requested) - len(groups)
     lengths = np.asarray(lengths, dtype=float)
+    incompatible_pairs = sorted({(int(min(a, b)), int(max(a, b))) for a, b in incompatible_pairs})
+    if any(a < 0 or a == b or b >= len(edges) for a, b in incompatible_pairs):
+        raise ValueError("incompatible_pairs must contain two distinct valid edge indices per pair")
     fixed_loss = fixed_loss or {}
     if max_severe is not None:
         if not isinstance(max_severe, (int, np.integer)) or max_severe < 0:
@@ -298,6 +302,7 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
             turn_pairs=None if turn_pairs is None else
             [(new[a], new[b], p) for a, b, p in turn_pairs if a in new and b in new],
             beta_turn=beta_turn, alley=sub(alley), alley_discount=alley_discount, forbidden=None,
+            incompatible_pairs=[(new[a], new[b]) for a, b in incompatible_pairs if a in new and b in new],
             aggregate_flow=aggregate_flow, max_severe=max_severe, fixed_loss=fixed_loss,
             deterministic_start=deterministic_start)
         res["chosen"] = [active_idx[i] for i in res["chosen"]]
@@ -384,6 +389,10 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
         cost[served0:] = -2.0
 
     def respects_budgets(selected):
+        if incompatible_pairs:
+            chosen_edges = set(selected)
+            if any(a in chosen_edges and b in chosen_edges for a, b in incompatible_pairs):
+                return False
         if max_hits is not None and edge_hits is not None:
             if len({b for k in selected for b in edge_hits[k]}) > max_hits:
                 return False
@@ -484,6 +493,9 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     for j, (k1, k2, _) in enumerate(turns):        # t - y_k1 - y_k2 >= -1
         rows += [r, r, r]; cols += [t0 + j, k1, k2]; vals += [1.0, -1.0, -1.0]
         rlo.append(-1.0); rhi.append(np.inf); r += 1
+    for a, b in incompatible_pairs:
+        rows += [r, r]; cols += [a, b]; vals += [1.0, 1.0]
+        rlo.append(-np.inf); rhi.append(1.0); r += 1
 
     A = coo_matrix((vals, (rows, cols)), shape=(r, nvar)).tocsc()
     lp = highspy.HighsLp()
@@ -506,7 +518,8 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
     if threads:
         h.setOptionValue("threads", int(threads))
     h.passModel(lp)
-    if start is not None and len(start) > 0:
+    start = sorted({k for k in start if 0 <= k < nE}) if start is not None else []
+    if start and respects_budgets(start):
         try:
             start_y = np.zeros(nE, dtype=np.float64)
             for k in start:
