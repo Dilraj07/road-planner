@@ -1,0 +1,110 @@
+{
+  "archive_sha256": "6a5f017a8186a1c0bbe2144c43bdc31bf436b32fdcb562bf21766fcdd95ab6ea",
+  "study": "Exploratory screening of frozen community-map data, with no observed entrances",
+  "ranked_by": "4 m clear medial candidate length, then block ID",
+  "eligible_blocks": 1,
+  "evaluated": [
+    {
+      "block_id": 62,
+      "village": "Karanja",
+      "latitude": -1.3097580911269464,
+      "longitude": 36.781145891248066,
+      "buildings": 30,
+      "initial_beyond_spine_target": 2,
+      "clear_candidate_length_m": 233.36748661169503,
+      "vehicle_m": 0.0,
+      "walking_m": 112.8836062064077,
+      "unserved_frontage": 2,
+      "status": "PARTIAL",
+      "stage1": {
+        "status": "skipped",
+        "gap": 0.0,
+        "objective": 0.0,
+        "solve_s": 0.0,
+        "n_binaries": 0,
+        "n_detached": 0,
+        "coverage_targets": 0,
+        "coverage_served": 0,
+        "coverage_upper_bound": 0,
+        "start_feasible": false,
+        "used_start_as_result": false
+      },
+      "stage2": {
+        "status": "Optimal",
+        "gap": 0.0,
+        "objective": 112.88360620640772,
+        "solve_s": 4.411262512207031,
+        "n_binaries": 259,
+        "n_detached": 0,
+        "coverage_targets": 12,
+        "coverage_served": 12,
+        "coverage_upper_bound": 12,
+        "start_feasible": true,
+        "used_start_as_result": false
+      },
+      "vehicle_screen": {
+        "status": "no_spine",
+        "retried_street_entries": 0,
+        "fallback": "pedestrian_only",
+        "fallback_reason": "no_vehicle_spine_found"
+      },
+      "geometry_review": {
+        "contact_tolerance_m": 0.01,
+        "components": [
+          {
+            "length_m": 35.8690267607508,
+            "contact_count": 1
+          },
+          {
+            "length_m": 12.521602559996056,
+            "contact_count": 1
+          },
+          {
+            "length_m": 41.24387497233858,
+            "contact_count": 1
+          },
+          {
+            "length_m": 23.249101912977675,
+            "contact_count": 1
+          }
+        ],
+        "contacts": [
+          {
+            "xy": [
+              253116.81575715065,
+              9855104.767788379
+            ],
+            "within_footprint": false,
+            "component_length_m": 41.24387497233858
+          },
+          {
+            "xy": [
+              253119.95818626927,
+              9855109.341693254
+            ],
+            "within_footprint": false,
+            "component_length_m": 35.8690267607508
+          },
+          {
+            "xy": [
+              253082.03767753876,
+              9855141.349533323
+            ],
+            "within_footprint": false,
+            "component_length_m": 23.249101912977675
+          },
+          {
+            "xy": [
+              253073.0912519131,
+              9855069.162273342
+            ],
+            "within_footprint": false,
+            "component_length_m": 12.521602559996056
+          }
+        ],
+        "footprint_overlap_m2": 0.0
+      }
+    }
+  ],
+  "chosen_block_id": null
+}

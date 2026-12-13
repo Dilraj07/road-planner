@@ -1,0 +1,1151 @@
+{
+  "commit": "2f40fa75f58e47dbdd3a4acf1e007bbabdd9578f",
+  "historical_planner_commit": "64301a9c7d3e44478d5b83e80363e4c9f2deb68c",
+  "historical_scope": "Historical hierarchical module with current dependencies and identical input/options",
+  "python": "3.11.9",
+  "highs": "1.15.1",
+  "geopandas": "1.2.0",
+  "shapely": "2.1.2",
+  "threads": 1,
+  "seconds_per_solve": 20.0,
+  "tandale_input": "All four local layers exactly match fetch_site(mock=True) geometry",
+  "input_sha256": {
+    "data/raw/bengaluru/vida_candidates_imagery_check.geojson": "0b2fbe579964b8edf4d8cb8d1e7b2339902577208c252be7e1586cc0f2e05ff8",
+    "data/raw/bengaluru/slum_candidates_imagery_check.geojson": "a59cf65335cc3c6d06643c252fbdebf25e80523891e58b84755554f2eb63ecd3",
+    "data/cache/streets_drive_63aae7a1508f.parquet": "26a2ea8c518f6ea4fe6095c9dbaae84f54cb9e5c2fbeca5236572847896f9897",
+    "data/clean_sites/dar_tandale/buildings.gpkg": "dd6ad8abfb71fb67cf6f8e1b28f2ea606e9a4b02c1e41af54264544d5e5a2928",
+    "data/clean_sites/dar_tandale/civic_anchors.gpkg": "262d182918b1d1d9dcef9b086c6c42dd9c7a544d7c7a6fbc566bbfdc8e0441ce",
+    "data/clean_sites/dar_tandale/existing_alleys.gpkg": "8056e393486fa43fe94919a873342d303ccded0cf42dff5184cb622385413d42",
+    "data/clean_sites/dar_tandale/roads_drive.gpkg": "406ba27c5afac2eb0b86a538c1a49fb7de7a62a3b6a0a4abc54800c3531b7be9",
+    "reports/technical_audit/tandale_partial.osm": "d6ce4cf2935dfddd9e34c2e7013e4fa9035419fe9f4ae78d51a825d31cf15767"
+  },
+  "sites": [
+    {
+      "site": "SRI_RAM_NAGAR",
+      "n_buildings": 45,
+      "k": 3,
+      "graph_nodes": 188,
+      "graph_edges": 177,
+      "legacy": {
+        "buildings_hit": 29,
+        "n_cut_off": 0,
+        "all_terminals_connected": true,
+        "share_reach": 1.0,
+        "share_network_reach": 1.0
+      },
+      "current": {
+        "status": "OPTIMAL",
+        "stage1": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 575.209693810302,
+          "solve_s": 0.054054975509643555,
+          "n_binaries": 119,
+          "n_detached": 0
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 112.79168007049579,
+          "solve_s": 0.0788419246673584,
+          "n_binaries": 130,
+          "n_detached": 0
+        },
+        "flat_status": "Optimal",
+        "flat_gap": 1.3170002329521717e-16,
+        "n_frontage_fallback": 0,
+        "flat_n_detached": 0,
+        "n_unreachable_k1": 0,
+        "n_unserved_k1": 0,
+        "served_k1": 1.0,
+        "share_k1": 1.0,
+        "share_k2_after_spine": 1.0,
+        "total_vehicular_length_m": 112.60716578236912,
+        "total_pedestrian_length_m": 85.13615650923747,
+        "flat_vehicular_length_m": 197.919855971711,
+        "destroyed_area_m2": 55.023276361923095,
+        "flat_destroyed_area_m2": 78.28492379318023,
+        "severe_demolitions": 3,
+        "flat_severe_demolitions": 3,
+        "unserved_k1": {}
+      },
+      "hierarchical_graph_components_without_virtual_root": 6,
+      "before_diagnostics_same_selection_and_metrics": true,
+      "mapped_street_proximity": {
+        "R3 heuristic": {
+          "0.05": {
+            "components": 4,
+            "near_mapped_street_components": 2,
+            "length_without_nearby_street_m": 15.962,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              2.416,
+              3.42
+            ]
+          },
+          "0.25": {
+            "components": 4,
+            "near_mapped_street_components": 2,
+            "length_without_nearby_street_m": 15.962,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              2.416,
+              3.42
+            ]
+          },
+          "1.5": {
+            "components": 4,
+            "near_mapped_street_components": 2,
+            "length_without_nearby_street_m": 15.962,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              2.416,
+              3.42
+            ]
+          }
+        },
+        "Hierarchical medial": {
+          "0.05": {
+            "components": 24,
+            "near_mapped_street_components": 4,
+            "length_without_nearby_street_m": 119.871,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.218,
+              2.888,
+              3.484,
+              3.885,
+              4.183,
+              4.261,
+              5.045,
+              5.277,
+              5.421,
+              5.569,
+              5.58,
+              6.559,
+              6.936,
+              6.996,
+              7.015,
+              7.313,
+              7.328,
+              7.517,
+              7.889,
+              8.821
+            ]
+          },
+          "0.25": {
+            "components": 24,
+            "near_mapped_street_components": 5,
+            "length_without_nearby_street_m": 106.415,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.218,
+              2.888,
+              3.484,
+              3.885,
+              4.183,
+              4.261,
+              5.045,
+              5.277,
+              5.421,
+              5.569,
+              5.58,
+              6.559,
+              6.936,
+              6.996,
+              7.015,
+              7.313,
+              7.328,
+              7.517,
+              7.889,
+              8.821
+            ]
+          },
+          "1.5": {
+            "components": 24,
+            "near_mapped_street_components": 5,
+            "length_without_nearby_street_m": 106.415,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.218,
+              2.888,
+              3.484,
+              3.885,
+              4.183,
+              4.261,
+              5.045,
+              5.277,
+              5.421,
+              5.569,
+              5.58,
+              6.559,
+              6.936,
+              6.996,
+              7.015,
+              7.313,
+              7.328,
+              7.517,
+              7.889,
+              8.821
+            ]
+          }
+        },
+        "Flat medial": {
+          "0.05": {
+            "components": 24,
+            "near_mapped_street_components": 4,
+            "length_without_nearby_street_m": 120.047,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.218,
+              2.888,
+              3.885,
+              4.183,
+              4.22,
+              4.237,
+              5.045,
+              5.277,
+              5.421,
+              5.569,
+              5.58,
+              6.559,
+              6.936,
+              6.996,
+              7.015,
+              7.313,
+              7.328,
+              7.517,
+              7.889,
+              8.821
+            ]
+          },
+          "0.25": {
+            "components": 24,
+            "near_mapped_street_components": 5,
+            "length_without_nearby_street_m": 106.592,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.218,
+              2.888,
+              3.885,
+              4.183,
+              4.22,
+              4.237,
+              5.045,
+              5.277,
+              5.421,
+              5.569,
+              5.58,
+              6.559,
+              6.936,
+              6.996,
+              7.015,
+              7.313,
+              7.328,
+              7.517,
+              7.889,
+              8.821
+            ]
+          },
+          "1.5": {
+            "components": 24,
+            "near_mapped_street_components": 5,
+            "length_without_nearby_street_m": 106.592,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.218,
+              2.888,
+              3.885,
+              4.183,
+              4.22,
+              4.237,
+              5.045,
+              5.277,
+              5.421,
+              5.569,
+              5.58,
+              6.559,
+              6.936,
+              6.996,
+              7.015,
+              7.313,
+              7.328,
+              7.517,
+              7.889,
+              8.821
+            ]
+          }
+        }
+      }
+    },
+    {
+      "site": "JCW_NAGAR",
+      "n_buildings": 126,
+      "k": 3,
+      "graph_nodes": 516,
+      "graph_edges": 472,
+      "legacy": {
+        "buildings_hit": 85,
+        "n_cut_off": 0,
+        "all_terminals_connected": true,
+        "share_reach": 1.0,
+        "share_network_reach": 1.0
+      },
+      "current": {
+        "status": "OPTIMAL",
+        "stage1": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 703.717023275881,
+          "solve_s": 0.3502674102783203,
+          "n_binaries": 282,
+          "n_detached": 0
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 584.0147176031538,
+          "solve_s": 1.7108232975006104,
+          "n_binaries": 436,
+          "n_detached": 0
+        },
+        "flat_status": "Optimal",
+        "flat_gap": 0.0,
+        "n_frontage_fallback": 0,
+        "flat_n_detached": 0,
+        "n_unreachable_k1": 0,
+        "n_unserved_k1": 0,
+        "served_k1": 1.0,
+        "share_k1": 1.0,
+        "share_k2_after_spine": 1.0,
+        "total_vehicular_length_m": 58.76612063851554,
+        "total_pedestrian_length_m": 299.32204698851217,
+        "flat_vehicular_length_m": 366.54761769483815,
+        "destroyed_area_m2": 94.97654879392317,
+        "flat_destroyed_area_m2": 273.5859972850994,
+        "severe_demolitions": 9,
+        "flat_severe_demolitions": 14,
+        "unserved_k1": {}
+      },
+      "hierarchical_graph_components_without_virtual_root": 17,
+      "before_diagnostics_same_selection_and_metrics": true,
+      "mapped_street_proximity": {
+        "R3 heuristic": {
+          "0.05": {
+            "components": 11,
+            "near_mapped_street_components": 6,
+            "length_without_nearby_street_m": 171.948,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.027,
+              0.214,
+              0.389,
+              0.965,
+              3.296,
+              7.461
+            ]
+          },
+          "0.25": {
+            "components": 11,
+            "near_mapped_street_components": 7,
+            "length_without_nearby_street_m": 161.914,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.027,
+              0.214,
+              0.389,
+              0.965,
+              3.296,
+              7.461
+            ]
+          },
+          "1.5": {
+            "components": 11,
+            "near_mapped_street_components": 9,
+            "length_without_nearby_street_m": 97.13,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.027,
+              0.214,
+              0.389,
+              0.965,
+              3.296,
+              7.461
+            ]
+          }
+        },
+        "Hierarchical medial": {
+          "0.05": {
+            "components": 56,
+            "near_mapped_street_components": 9,
+            "length_without_nearby_street_m": 231.021,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.128,
+              0.131,
+              0.188,
+              0.395,
+              0.443,
+              1.261,
+              1.684,
+              1.708,
+              2.018,
+              2.088,
+              2.264,
+              2.345,
+              2.87,
+              3.119,
+              3.51,
+              3.867,
+              4.366,
+              4.689,
+              4.767,
+              6.397,
+              6.741,
+              6.807,
+              6.938,
+              7.75,
+              8.201,
+              8.447,
+              8.606,
+              8.96,
+              9.19,
+              9.28,
+              9.423,
+              10.596,
+              10.749,
+              11.148,
+              11.317,
+              11.389,
+              11.586,
+              11.633,
+              12.698,
+              13.463,
+              13.477,
+              13.48,
+              13.526,
+              13.625,
+              14.455,
+              14.722,
+              15.11
+            ]
+          },
+          "0.25": {
+            "components": 56,
+            "near_mapped_street_components": 12,
+            "length_without_nearby_street_m": 218.885,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.128,
+              0.131,
+              0.188,
+              0.395,
+              0.443,
+              1.261,
+              1.684,
+              1.708,
+              2.018,
+              2.088,
+              2.264,
+              2.345,
+              2.87,
+              3.119,
+              3.51,
+              3.867,
+              4.366,
+              4.689,
+              4.767,
+              6.397,
+              6.741,
+              6.807,
+              6.938,
+              7.75,
+              8.201,
+              8.447,
+              8.606,
+              8.96,
+              9.19,
+              9.28,
+              9.423,
+              10.596,
+              10.749,
+              11.148,
+              11.317,
+              11.389,
+              11.586,
+              11.633,
+              12.698,
+              13.463,
+              13.477,
+              13.48,
+              13.526,
+              13.625,
+              14.455,
+              14.722,
+              15.11
+            ]
+          },
+          "1.5": {
+            "components": 56,
+            "near_mapped_street_components": 15,
+            "length_without_nearby_street_m": 203.859,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.128,
+              0.131,
+              0.188,
+              0.395,
+              0.443,
+              1.261,
+              1.684,
+              1.708,
+              2.018,
+              2.088,
+              2.264,
+              2.345,
+              2.87,
+              3.119,
+              3.51,
+              3.867,
+              4.366,
+              4.689,
+              4.767,
+              6.397,
+              6.741,
+              6.807,
+              6.938,
+              7.75,
+              8.201,
+              8.447,
+              8.606,
+              8.96,
+              9.19,
+              9.28,
+              9.423,
+              10.596,
+              10.749,
+              11.148,
+              11.317,
+              11.389,
+              11.586,
+              11.633,
+              12.698,
+              13.463,
+              13.477,
+              13.48,
+              13.526,
+              13.625,
+              14.455,
+              14.722,
+              15.11
+            ]
+          }
+        },
+        "Flat medial": {
+          "0.05": {
+            "components": 58,
+            "near_mapped_street_components": 9,
+            "length_without_nearby_street_m": 235.786,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.01,
+              0.128,
+              0.188,
+              0.395,
+              0.443,
+              0.759,
+              1.261,
+              1.684,
+              1.708,
+              2.018,
+              2.088,
+              2.264,
+              2.345,
+              2.87,
+              3.119,
+              3.51,
+              3.867,
+              4.157,
+              4.366,
+              4.689,
+              4.767,
+              5.445,
+              6.397,
+              6.741,
+              6.807,
+              6.938,
+              7.75,
+              8.201,
+              8.447,
+              8.606,
+              8.96,
+              9.19,
+              9.28,
+              9.423,
+              10.596,
+              10.749,
+              11.148,
+              11.389,
+              11.586,
+              11.633,
+              13.377,
+              13.463,
+              13.477,
+              13.48,
+              13.511,
+              13.526,
+              13.625,
+              14.455,
+              14.722,
+              15.11
+            ]
+          },
+          "0.25": {
+            "components": 58,
+            "near_mapped_street_components": 11,
+            "length_without_nearby_street_m": 232.813,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.01,
+              0.128,
+              0.188,
+              0.395,
+              0.443,
+              0.759,
+              1.261,
+              1.684,
+              1.708,
+              2.018,
+              2.088,
+              2.264,
+              2.345,
+              2.87,
+              3.119,
+              3.51,
+              3.867,
+              4.157,
+              4.366,
+              4.689,
+              4.767,
+              5.445,
+              6.397,
+              6.741,
+              6.807,
+              6.938,
+              7.75,
+              8.201,
+              8.447,
+              8.606,
+              8.96,
+              9.19,
+              9.28,
+              9.423,
+              10.596,
+              10.749,
+              11.148,
+              11.389,
+              11.586,
+              11.633,
+              13.377,
+              13.463,
+              13.477,
+              13.48,
+              13.511,
+              13.526,
+              13.625,
+              14.455,
+              14.722,
+              15.11
+            ]
+          },
+          "1.5": {
+            "components": 58,
+            "near_mapped_street_components": 15,
+            "length_without_nearby_street_m": 210.171,
+            "component_min_street_gaps_m": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.01,
+              0.128,
+              0.188,
+              0.395,
+              0.443,
+              0.759,
+              1.261,
+              1.684,
+              1.708,
+              2.018,
+              2.088,
+              2.264,
+              2.345,
+              2.87,
+              3.119,
+              3.51,
+              3.867,
+              4.157,
+              4.366,
+              4.689,
+              4.767,
+              5.445,
+              6.397,
+              6.741,
+              6.807,
+              6.938,
+              7.75,
+              8.201,
+              8.447,
+              8.606,
+              8.96,
+              9.19,
+              9.28,
+              9.423,
+              10.596,
+              10.749,
+              11.148,
+              11.389,
+              11.586,
+              11.633,
+              13.377,
+              13.463,
+              13.477,
+              13.48,
+              13.511,
+              13.526,
+              13.625,
+              14.455,
+              14.722,
+              15.11
+            ]
+          }
+        }
+      }
+    },
+    {
+      "site": "TANDALE_MOCK",
+      "n_buildings": 64,
+      "k": 4,
+      "graph_nodes": 247,
+      "graph_edges": 310,
+      "legacy": {
+        "buildings_hit": 0,
+        "n_cut_off": 0,
+        "all_terminals_connected": true,
+        "share_reach": 1.0,
+        "share_network_reach": 1.0
+      },
+      "current": {
+        "status": "INFEASIBLE",
+        "stage1": {
+          "status": "Infeasible",
+          "gap": null,
+          "objective": null,
+          "solve_s": 0.1279304027557373,
+          "n_binaries": 0,
+          "n_detached": 0
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 233.37715711334496,
+          "solve_s": 3.232806444168091,
+          "n_binaries": 470,
+          "n_detached": 0
+        },
+        "flat_status": "Infeasible",
+        "flat_gap": null,
+        "n_frontage_fallback": 0,
+        "flat_n_detached": 0,
+        "n_unreachable_k1": 0,
+        "n_unserved_k1": 0,
+        "served_k1": 1.0,
+        "share_k1": 1.0,
+        "share_k2_after_spine": 0.75,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 302.08764756145905,
+        "flat_vehicular_length_m": 0.0,
+        "destroyed_area_m2": 0.0,
+        "flat_destroyed_area_m2": 0.0,
+        "severe_demolitions": 0,
+        "flat_severe_demolitions": 0,
+        "unserved_k1": {}
+      },
+      "hierarchical_graph_components_without_virtual_root": 1,
+      "unlocked_sensitivity": {
+        "status": "FEASIBLE",
+        "share_k1": 1.0,
+        "served_k1": 1.0,
+        "severe_demolitions": 0
+      },
+      "mapped_street_proximity": {
+        "R3 heuristic": {
+          "0.05": {
+            "components": 1,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 541.5,
+            "component_min_street_gaps_m": [
+              4.251
+            ]
+          },
+          "0.25": {
+            "components": 1,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 541.5,
+            "component_min_street_gaps_m": [
+              4.251
+            ]
+          },
+          "1.5": {
+            "components": 1,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 541.5,
+            "component_min_street_gaps_m": [
+              4.251
+            ]
+          }
+        },
+        "Hierarchical medial": {
+          "0.05": {
+            "components": 1,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 302.088,
+            "component_min_street_gaps_m": [
+              6.728
+            ]
+          },
+          "0.25": {
+            "components": 1,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 302.088,
+            "component_min_street_gaps_m": [
+              6.728
+            ]
+          },
+          "1.5": {
+            "components": 1,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 302.088,
+            "component_min_street_gaps_m": [
+              6.728
+            ]
+          }
+        },
+        "Flat medial": {
+          "0.05": {
+            "components": 0,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 0.0,
+            "component_min_street_gaps_m": []
+          },
+          "0.25": {
+            "components": 0,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 0.0,
+            "component_min_street_gaps_m": []
+          },
+          "1.5": {
+            "components": 0,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 0.0,
+            "component_min_street_gaps_m": []
+          }
+        }
+      }
+    },
+    {
+      "site": "TANDALE_OSM_SAMPLE",
+      "n_buildings": 36,
+      "k": 2,
+      "graph_nodes": 149,
+      "graph_edges": 155,
+      "legacy": {
+        "buildings_hit": 16,
+        "n_cut_off": 0,
+        "all_terminals_connected": true,
+        "share_reach": 1.0,
+        "share_network_reach": 1.0
+      },
+      "current": {
+        "status": "OPTIMAL",
+        "stage1": {
+          "status": "trivial",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0,
+          "n_binaries": 0,
+          "n_detached": 0
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 252.92453771711064,
+          "solve_s": 0.19958806037902832,
+          "n_binaries": 172,
+          "n_detached": 0
+        },
+        "flat_status": "Optimal",
+        "flat_gap": 0.0,
+        "n_frontage_fallback": 0,
+        "flat_n_detached": 0,
+        "n_unreachable_k1": 0,
+        "n_unserved_k1": 0,
+        "served_k1": 1.0,
+        "share_k1": 1.0,
+        "share_k2_after_spine": 1.0,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 178.1230303558644,
+        "flat_vehicular_length_m": 229.18851512631505,
+        "destroyed_area_m2": 10.759309131936226,
+        "flat_destroyed_area_m2": 78.35981196289485,
+        "severe_demolitions": 1,
+        "flat_severe_demolitions": 4,
+        "unserved_k1": {}
+      },
+      "hierarchical_graph_components_without_virtual_root": 3,
+      "mapped_street_proximity": {
+        "R3 heuristic": {
+          "0.05": {
+            "components": 1,
+            "near_mapped_street_components": 1,
+            "length_without_nearby_street_m": 0.0,
+            "component_min_street_gaps_m": [
+              0.003
+            ]
+          },
+          "0.25": {
+            "components": 1,
+            "near_mapped_street_components": 1,
+            "length_without_nearby_street_m": 0.0,
+            "component_min_street_gaps_m": [
+              0.003
+            ]
+          },
+          "1.5": {
+            "components": 1,
+            "near_mapped_street_components": 1,
+            "length_without_nearby_street_m": 0.0,
+            "component_min_street_gaps_m": [
+              0.003
+            ]
+          }
+        },
+        "Hierarchical medial": {
+          "0.05": {
+            "components": 5,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 178.123,
+            "component_min_street_gaps_m": [
+              0.941,
+              0.969,
+              1.001,
+              17.637,
+              17.927
+            ]
+          },
+          "0.25": {
+            "components": 5,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 178.123,
+            "component_min_street_gaps_m": [
+              0.941,
+              0.969,
+              1.001,
+              17.637,
+              17.927
+            ]
+          },
+          "1.5": {
+            "components": 5,
+            "near_mapped_street_components": 3,
+            "length_without_nearby_street_m": 4.684,
+            "component_min_street_gaps_m": [
+              0.941,
+              0.969,
+              1.001,
+              17.637,
+              17.927
+            ]
+          }
+        },
+        "Flat medial": {
+          "0.05": {
+            "components": 6,
+            "near_mapped_street_components": 0,
+            "length_without_nearby_street_m": 229.189,
+            "component_min_street_gaps_m": [
+              0.194,
+              0.918,
+              0.969,
+              7.658,
+              17.637,
+              17.927
+            ]
+          },
+          "0.25": {
+            "components": 6,
+            "near_mapped_street_components": 1,
+            "length_without_nearby_street_m": 127.914,
+            "component_min_street_gaps_m": [
+              0.194,
+              0.918,
+              0.969,
+              7.658,
+              17.637,
+              17.927
+            ]
+          },
+          "1.5": {
+            "components": 6,
+            "near_mapped_street_components": 3,
+            "length_without_nearby_street_m": 6.205,
+            "component_min_street_gaps_m": [
+              0.194,
+              0.918,
+              0.969,
+              7.658,
+              17.637,
+              17.927
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "counterexamples": {
+    "detached_vehicular_reported": {
+      "network_reach_m": 30.0,
+      "network_reach_share": 1.0,
+      "mean_network_dist_to_vehicular_m": 1.0,
+      "median_network_dist_to_vehicular_m": 1.0,
+      "max_network_dist_to_vehicular_m": 1.0,
+      "n_unreachable_buildings": 0,
+      "legacy_emergency_reach_m": 45.0,
+      "legacy_emergency_reach_45m_share": 1.0
+    },
+    "separate_plan_components": {
+      "components": 1,
+      "near_mapped_street_components": 0,
+      "length_without_nearby_street_m": 40.0,
+      "component_min_street_gaps_m": [
+        50.0
+      ]
+    },
+    "synthetic_gateway": {
+      "nodes": [
+        0
+      ],
+      "gap_m": 12,
+      "weight": 0.0
+    },
+    "endpoint_grounded_fork": {
+      "longest_leaf_path_m": 66,
+      "reported_violations": []
+    },
+    "right_angle_crossing_without_level_metadata": {
+      "network_reach_m": 30.0,
+      "network_reach_share": 0.0,
+      "mean_network_dist_to_vehicular_m": 32.0,
+      "median_network_dist_to_vehicular_m": 32.0,
+      "max_network_dist_to_vehicular_m": 32.0,
+      "n_unreachable_buildings": 0,
+      "legacy_emergency_reach_m": 45.0,
+      "legacy_emergency_reach_45m_share": 1.0
+    },
+    "u_turn": {
+      "radius": "inf",
+      "angle_deg": 180.0
+    },
+    "exact_severe_boundary": {
+      "status": "Optimal",
+      "objective": 52.0,
+      "n_severe": 1,
+      "severe_ids": [
+        0
+      ]
+    },
+    "just_below_severe_boundary": {
+      "status": "Optimal",
+      "objective": 52.0,
+      "n_severe": 1,
+      "severe_ids": [
+        0
+      ]
+    }
+  }
+}

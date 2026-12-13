@@ -1,0 +1,515 @@
+{
+  "commit": "476e7fb394ad62e088e8090cab1da4aaaee0f882",
+  "inputs_sha256": {
+    "vida_candidates_imagery_check.geojson": "0b2fbe579964b8edf4d8cb8d1e7b2339902577208c252be7e1586cc0f2e05ff8",
+    "slum_candidates_imagery_check.geojson": "a59cf65335cc3c6d06643c252fbdebf25e80523891e58b84755554f2eb63ecd3",
+    "streets_drive_63aae7a1508f.parquet": "26a2ea8c518f6ea4fe6095c9dbaae84f54cb9e5c2fbeca5236572847896f9897"
+  },
+  "crs": "EPSG:32643",
+  "seconds_per_solve": 20,
+  "threads": 1,
+  "cases": {
+    "SRI_RAM_NAGAR": {
+      "boundary": {
+        "status": "OPTIMAL",
+        "plan_mode": "two_tier",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 45,
+        "n_unserved_k1": 0,
+        "n_street_roots": 25,
+        "total_vehicular_length_m": 86.79781014309665,
+        "total_pedestrian_length_m": 68.92115089135737,
+        "vehicle_screen": null,
+        "stage1": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 383.96830504028617,
+          "solve_s": 0.26680898666381836,
+          "n_binaries": 166,
+          "n_detached": 0,
+          "coverage_targets": 6,
+          "coverage_served": 6,
+          "coverage_upper_bound": 6,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 68.92115089135739,
+          "solve_s": 0.11680150032043457,
+          "n_binaries": 155,
+          "n_detached": 0,
+          "coverage_targets": 24,
+          "coverage_served": 24,
+          "coverage_upper_bound": 24,
+          "start_feasible": false,
+          "used_start_as_result": false
+        }
+      },
+      "mapped": {
+        "status": "PARTIAL",
+        "plan_mode": "pedestrian_only",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 45,
+        "n_unserved_k1": 2,
+        "n_street_roots": 26,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 181.24609389161117,
+        "vehicle_screen": {
+          "status": "rejected",
+          "profile": "Mini Fire Tender (Cape Town s.12)",
+          "swept_severe_demolitions": 2,
+          "swept_loss_m2": 118.63262820431459,
+          "noncompliant_bends": 18,
+          "junction_turn_failures": 32,
+          "dead_end_violations": 1,
+          "unrooted_components": 0,
+          "swept_site_conflict": false,
+          "swept_cap_exceeded": false,
+          "fallback": "pedestrian_only"
+        },
+        "stage1": {
+          "status": "skipped",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0,
+          "n_binaries": 0,
+          "n_detached": 0,
+          "coverage_targets": 0,
+          "coverage_served": 0,
+          "coverage_upper_bound": 0,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 250.84668829730987,
+          "solve_s": 15.949964761734009,
+          "n_binaries": 204,
+          "n_detached": 0,
+          "coverage_targets": 43,
+          "coverage_served": 43,
+          "coverage_upper_bound": 43,
+          "start_feasible": true,
+          "used_start_as_result": false
+        },
+        "geometry_review": {
+          "contact_tolerance_m": 0.01,
+          "components": [
+            {
+              "length_m": 21.305087506650487,
+              "contact_count": 1
+            },
+            {
+              "length_m": 35.21996727346465,
+              "contact_count": 1
+            },
+            {
+              "length_m": 40.008073255792276,
+              "contact_count": 1
+            },
+            {
+              "length_m": 24.587735185295596,
+              "contact_count": 1
+            },
+            {
+              "length_m": 33.96116995923045,
+              "contact_count": 1
+            },
+            {
+              "length_m": 16.43493018240151,
+              "contact_count": 1
+            },
+            {
+              "length_m": 6.827128917379215,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.902001611503442,
+              "contact_count": 1
+            }
+          ],
+          "contacts": [
+            {
+              "xy": [
+                782135.0035043675,
+                1432990.3251575085
+              ],
+              "within_footprint": false,
+              "component_length_m": 40.008073255792276
+            },
+            {
+              "xy": [
+                782100.2479203205,
+                1433001.274108431
+              ],
+              "within_footprint": false,
+              "component_length_m": 35.21996727346465
+            },
+            {
+              "xy": [
+                782123.2101429622,
+                1432999.3804288865
+              ],
+              "within_footprint": false,
+              "component_length_m": 33.96116995923045
+            },
+            {
+              "xy": [
+                782076.7600614283,
+                1432992.4499488098
+              ],
+              "within_footprint": false,
+              "component_length_m": 24.587735185295596
+            },
+            {
+              "xy": [
+                782105.5028824154,
+                1432969.1796748175
+              ],
+              "within_footprint": false,
+              "component_length_m": 21.305087506650487
+            },
+            {
+              "xy": [
+                782100.2947422148,
+                1433001.3968884868
+              ],
+              "within_footprint": false,
+              "component_length_m": 16.43493018240151
+            },
+            {
+              "xy": [
+                782125.8883997892,
+                1432962.3905053297
+              ],
+              "within_footprint": false,
+              "component_length_m": 6.827128917379215
+            },
+            {
+              "xy": [
+                782135.135366012,
+                1432990.729267976
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.902001611503442
+            }
+          ]
+        }
+      }
+    },
+    "JCW_NAGAR": {
+      "boundary": {
+        "status": "OPTIMAL",
+        "plan_mode": "two_tier",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 126,
+        "n_unserved_k1": 0,
+        "n_street_roots": 273,
+        "total_vehicular_length_m": 67.79599168724721,
+        "total_pedestrian_length_m": 264.14695110084705,
+        "vehicle_screen": null,
+        "stage1": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 479.28933948258174,
+          "solve_s": 0.981116771697998,
+          "n_binaries": 751,
+          "n_detached": 0,
+          "coverage_targets": 9,
+          "coverage_served": 9,
+          "coverage_upper_bound": 9,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 535.6113499334467,
+          "solve_s": 12.178117752075195,
+          "n_binaries": 802,
+          "n_detached": 0,
+          "coverage_targets": 61,
+          "coverage_served": 61,
+          "coverage_upper_bound": 61,
+          "start_feasible": false,
+          "used_start_as_result": false
+        }
+      },
+      "mapped": {
+        "status": "PARTIAL",
+        "plan_mode": "pedestrian_only",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 126,
+        "n_unserved_k1": 15,
+        "n_street_roots": 235,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 379.89988812772845,
+        "vehicle_screen": {
+          "status": "rejected",
+          "profile": "Mini Fire Tender (Cape Town s.12)",
+          "swept_severe_demolitions": 21,
+          "swept_loss_m2": 494.749211095826,
+          "noncompliant_bends": 53,
+          "junction_turn_failures": 95,
+          "dead_end_violations": 0,
+          "unrooted_components": 0,
+          "swept_site_conflict": false,
+          "swept_cap_exceeded": false,
+          "fallback": "pedestrian_only"
+        },
+        "stage1": {
+          "status": "skipped",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0010020732879638672,
+          "n_binaries": 0,
+          "n_detached": 0,
+          "coverage_targets": 0,
+          "coverage_served": 0,
+          "coverage_upper_bound": 0,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Time limit reached",
+          "gap": 0.04707744675208378,
+          "objective": 839.3525916816619,
+          "solve_s": 20.05971598625183,
+          "n_binaries": 791,
+          "n_detached": 0,
+          "coverage_targets": 102,
+          "coverage_served": 102,
+          "coverage_upper_bound": 102,
+          "start_feasible": true,
+          "used_start_as_result": false
+        },
+        "geometry_review": {
+          "contact_tolerance_m": 0.01,
+          "components": [
+            {
+              "length_m": 33.35574498172674,
+              "contact_count": 1
+            },
+            {
+              "length_m": 19.910051522022865,
+              "contact_count": 1
+            },
+            {
+              "length_m": 8.350292938741745,
+              "contact_count": 1
+            },
+            {
+              "length_m": 13.308264428036136,
+              "contact_count": 1
+            },
+            {
+              "length_m": 3.377303055032673,
+              "contact_count": 1
+            },
+            {
+              "length_m": 14.422824653141465,
+              "contact_count": 1
+            },
+            {
+              "length_m": 43.65073846650465,
+              "contact_count": 1
+            },
+            {
+              "length_m": 12.942185451737963,
+              "contact_count": 1
+            },
+            {
+              "length_m": 93.83552982684427,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.448967441790174,
+              "contact_count": 1
+            },
+            {
+              "length_m": 28.446023382873506,
+              "contact_count": 1
+            },
+            {
+              "length_m": 25.500749799970503,
+              "contact_count": 1
+            },
+            {
+              "length_m": 21.717100314604206,
+              "contact_count": 1
+            },
+            {
+              "length_m": 5.5771128889680215,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.1127524788277476,
+              "contact_count": 1
+            },
+            {
+              "length_m": 33.17417965548329,
+              "contact_count": 1
+            },
+            {
+              "length_m": 18.33475655823941,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.4353102828832662,
+              "contact_count": 1
+            }
+          ],
+          "contacts": [
+            {
+              "xy": [
+                779171.751301343,
+                1436774.062232773
+              ],
+              "within_footprint": false,
+              "component_length_m": 93.83552982684427
+            },
+            {
+              "xy": [
+                779189.4640883014,
+                1436812.8243400105
+              ],
+              "within_footprint": false,
+              "component_length_m": 43.65073846650465
+            },
+            {
+              "xy": [
+                779236.1720835523,
+                1436827.9961430281
+              ],
+              "within_footprint": false,
+              "component_length_m": 33.35574498172674
+            },
+            {
+              "xy": [
+                779115.2186186778,
+                1436757.484484435
+              ],
+              "within_footprint": false,
+              "component_length_m": 33.17417965548329
+            },
+            {
+              "xy": [
+                779142.8732402001,
+                1436763.5105587996
+              ],
+              "within_footprint": false,
+              "component_length_m": 28.446023382873506
+            },
+            {
+              "xy": [
+                779271.8078093757,
+                1436809.3168101534
+              ],
+              "within_footprint": false,
+              "component_length_m": 25.500749799970503
+            },
+            {
+              "xy": [
+                779212.5940192664,
+                1436820.5325190339
+              ],
+              "within_footprint": false,
+              "component_length_m": 21.717100314604206
+            },
+            {
+              "xy": [
+                779210.1701936866,
+                1436788.1000043685
+              ],
+              "within_footprint": false,
+              "component_length_m": 19.910051522022865
+            },
+            {
+              "xy": [
+                779200.8128123404,
+                1436816.7604985442
+              ],
+              "within_footprint": false,
+              "component_length_m": 18.33475655823941
+            },
+            {
+              "xy": [
+                779285.068951162,
+                1436813.8384087235
+              ],
+              "within_footprint": false,
+              "component_length_m": 14.422824653141465
+            },
+            {
+              "xy": [
+                779249.0784663197,
+                1436832.0816517847
+              ],
+              "within_footprint": false,
+              "component_length_m": 13.308264428036136
+            },
+            {
+              "xy": [
+                779107.1926799533,
+                1436757.512431888
+              ],
+              "within_footprint": false,
+              "component_length_m": 12.942185451737963
+            },
+            {
+              "xy": [
+                779294.0733074547,
+                1436833.7784107008
+              ],
+              "within_footprint": false,
+              "component_length_m": 8.350292938741745
+            },
+            {
+              "xy": [
+                779157.9500231817,
+                1436801.8940930576
+              ],
+              "within_footprint": false,
+              "component_length_m": 5.5771128889680215
+            },
+            {
+              "xy": [
+                779152.3212749796,
+                1436766.9627497965
+              ],
+              "within_footprint": false,
+              "component_length_m": 3.377303055032673
+            },
+            {
+              "xy": [
+                779202.7858581293,
+                1436785.401862657
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.448967441790174
+            },
+            {
+              "xy": [
+                779094.956737549,
+                1436760.2584219363
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.4353102828832662
+            },
+            {
+              "xy": [
+                779290.25,
+                1436815.6049702603
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.1127524788277476
+            }
+          ]
+        }
+      }
+    }
+  }
+}

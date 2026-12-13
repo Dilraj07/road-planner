@@ -1,0 +1,1152 @@
+{
+  "commit": "2f40fa75f58e47dbdd3a4acf1e007bbabdd9578f",
+  "time_limit_seconds": 30,
+  "threads": 1,
+  "input_sha256": {
+    "data/raw/bengaluru/vida_candidates_imagery_check.geojson": "0b2fbe579964b8edf4d8cb8d1e7b2339902577208c252be7e1586cc0f2e05ff8",
+    "data/raw/bengaluru/slum_candidates_imagery_check.geojson": "a59cf65335cc3c6d06643c252fbdebf25e80523891e58b84755554f2eb63ecd3",
+    "data/cache/streets_drive_63aae7a1508f.parquet": "26a2ea8c518f6ea4fe6095c9dbaae84f54cb9e5c2fbeca5236572847896f9897",
+    "data/clean_sites/dar_tandale/buildings.gpkg": "dd6ad8abfb71fb67cf6f8e1b28f2ea606e9a4b02c1e41af54264544d5e5a2928",
+    "data/clean_sites/dar_tandale/civic_anchors.gpkg": "262d182918b1d1d9dcef9b086c6c42dd9c7a544d7c7a6fbc566bbfdc8e0441ce",
+    "data/clean_sites/dar_tandale/existing_alleys.gpkg": "8056e393486fa43fe94919a873342d303ccded0cf42dff5184cb622385413d42",
+    "data/clean_sites/dar_tandale/roads_drive.gpkg": "406ba27c5afac2eb0b86a538c1a49fb7de7a62a3b6a0a4abc54800c3531b7be9",
+    "reports/technical_audit/tandale_partial.osm": "d6ce4cf2935dfddd9e34c2e7013e4fa9035419fe9f4ae78d51a825d31cf15767",
+    "reports/technical_audit/Kibera_GIS_Package.zip": "6a5f017a8186a1c0bbe2144c43bdc31bf436b32fdcb562bf21766fcdd95ab6ea"
+  },
+  "software": {
+    "geopandas": "1.2.0",
+    "shapely": "2.1.2",
+    "networkx": "3.6.1"
+  },
+  "synthetic_checks": {
+    "topologically_equal_polygons_retained_after_cleaning": 2,
+    "footprint_area_before_and_after_block_assignment_m2": [
+      100.0,
+      50.5
+    ],
+    "interior_polygons_created_from_separate_road_levels": 1,
+    "level_labels_in_fixture": [
+      1,
+      1,
+      0,
+      0
+    ]
+  },
+  "sites": [
+    {
+      "site": "SRI_RAM_NAGAR",
+      "inputs": {
+        "n_footprints": 45,
+        "median_footprint_m2": 30.548,
+        "footprints_crossing_outline": 12,
+        "footprint_area_outside_m2": 407.252,
+        "road_centerline_in_outline_m": 166.715,
+        "road_centerline_inside_roofs_m": 109.758,
+        "footprints_touching_road_centerline": 19,
+        "boundary_within_1_5m_of_mapped_drive_centerline_share": 0.0808,
+        "building_columns": [
+          "Slum_Name",
+          "Slum_Code",
+          "size_category",
+          "area_in_meters",
+          "confidence",
+          "geometry"
+        ],
+        "road_columns": [
+          "highway",
+          "geometry"
+        ]
+      },
+      "measured_distance_for_100_ground_m": {
+        "32643": 100.059,
+        "3857": 102.592
+      },
+      "parcel_nominal": {
+        "n_parcels_at_k1": 21,
+        "n_infinite_depth": 0,
+        "max_finite_k": 3
+      },
+      "candidate_variants": {
+        "nominal": {
+          "edges": 177,
+          "logical_components": 11,
+          "length_m": 595.721,
+          "bridge_edges": 23,
+          "centerline_roof_intersection_m": 4.625,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5965,
+              "length_share_by_footprint_and_outline_screen": 0.7041
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2705,
+              "length_share_by_footprint_and_outline_screen": 0.3063
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1092,
+              "length_share_by_footprint_and_outline_screen": 0.1248
+            }
+          },
+          "virtual_root_count": 19,
+          "virtual_roots_within_1_5m_of_drive_centerline": 3,
+          "seconds": 0.312
+        },
+        "half_wall_sample_step": {
+          "edges": 310,
+          "logical_components": 19,
+          "length_m": 690.739,
+          "bridge_edges": 93,
+          "centerline_roof_intersection_m": 7.505,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5536,
+              "length_share_by_footprint_and_outline_screen": 0.6
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2406,
+              "length_share_by_footprint_and_outline_screen": 0.2797
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0851,
+              "length_share_by_footprint_and_outline_screen": 0.1266
+            }
+          },
+          "virtual_root_count": 31,
+          "virtual_roots_within_1_5m_of_drive_centerline": 2,
+          "seconds": 0.524
+        },
+        "double_wall_sample_step": {
+          "edges": 179,
+          "logical_components": 10,
+          "length_m": 606.922,
+          "bridge_edges": 26,
+          "centerline_roof_intersection_m": 12.52,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.6013,
+              "length_share_by_footprint_and_outline_screen": 0.6717
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2705,
+              "length_share_by_footprint_and_outline_screen": 0.2961
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1048,
+              "length_share_by_footprint_and_outline_screen": 0.1068
+            }
+          },
+          "virtual_root_count": 18,
+          "virtual_roots_within_1_5m_of_drive_centerline": 3,
+          "seconds": 0.282
+        },
+        "without_bridge_fallback": {
+          "edges": 154,
+          "logical_components": 34,
+          "length_m": 567.978,
+          "bridge_edges": 0,
+          "centerline_roof_intersection_m": 0.0,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.6202,
+              "length_share_by_footprint_and_outline_screen": 0.7256
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2807,
+              "length_share_by_footprint_and_outline_screen": 0.3182
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1141,
+              "length_share_by_footprint_and_outline_screen": 0.1305
+            }
+          },
+          "virtual_root_count": 19,
+          "virtual_roots_within_1_5m_of_drive_centerline": 3,
+          "seconds": 0.289
+        },
+        "tighter_snap": {
+          "edges": 205,
+          "logical_components": 16,
+          "length_m": 616.667,
+          "bridge_edges": 44,
+          "centerline_roof_intersection_m": 3.982,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5888,
+              "length_share_by_footprint_and_outline_screen": 0.711
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2811,
+              "length_share_by_footprint_and_outline_screen": 0.3175
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1138,
+              "length_share_by_footprint_and_outline_screen": 0.1209
+            }
+          },
+          "virtual_root_count": 22,
+          "virtual_roots_within_1_5m_of_drive_centerline": 3,
+          "seconds": 0.389
+        },
+        "east_shift_0_5m": {
+          "edges": 177,
+          "logical_components": 10,
+          "length_m": 605.55,
+          "bridge_edges": 26,
+          "centerline_roof_intersection_m": 4.079,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5447,
+              "length_share_by_footprint_and_outline_screen": 0.6569
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2531,
+              "length_share_by_footprint_and_outline_screen": 0.2906
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0868,
+              "length_share_by_footprint_and_outline_screen": 0.1144
+            }
+          },
+          "virtual_root_count": 20,
+          "virtual_roots_within_1_5m_of_drive_centerline": 4,
+          "seconds": 0.313,
+          "parcel_change": {
+            "n_parcels_at_k1": 21,
+            "n_infinite_depth": 0,
+            "max_finite_k": 3,
+            "n_changed_depth": 0,
+            "n_changed_k1": 0
+          }
+        },
+        "east_shift_1m": {
+          "edges": 177,
+          "logical_components": 11,
+          "length_m": 612.802,
+          "bridge_edges": 26,
+          "centerline_roof_intersection_m": 11.254,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5654,
+              "length_share_by_footprint_and_outline_screen": 0.665
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2698,
+              "length_share_by_footprint_and_outline_screen": 0.3203
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1235,
+              "length_share_by_footprint_and_outline_screen": 0.1635
+            }
+          },
+          "virtual_root_count": 21,
+          "virtual_roots_within_1_5m_of_drive_centerline": 1,
+          "seconds": 0.337,
+          "parcel_change": {
+            "n_parcels_at_k1": 22,
+            "n_infinite_depth": 0,
+            "max_finite_k": 3,
+            "n_changed_depth": 1,
+            "n_changed_k1": 1
+          }
+        },
+        "west_shift_1m": {
+          "edges": 181,
+          "logical_components": 11,
+          "length_m": 605.449,
+          "bridge_edges": 26,
+          "centerline_roof_intersection_m": 3.578,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5897,
+              "length_share_by_footprint_and_outline_screen": 0.6755
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2706,
+              "length_share_by_footprint_and_outline_screen": 0.3424
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0973,
+              "length_share_by_footprint_and_outline_screen": 0.1467
+            }
+          },
+          "virtual_root_count": 21,
+          "virtual_roots_within_1_5m_of_drive_centerline": 4,
+          "seconds": 0.311,
+          "parcel_change": {
+            "n_parcels_at_k1": 21,
+            "n_infinite_depth": 0,
+            "max_finite_k": 3,
+            "n_changed_depth": 0,
+            "n_changed_k1": 0
+          }
+        }
+      },
+      "selected_linework_endpoint_experiment": {
+        "solver_status": "OPTIMAL",
+        "stage1_gap": 0.0,
+        "stage2_gap": 0.0,
+        "n_shared_nodes": 66,
+        "n_shared_nodes_disagreeing_above_1mm": 20,
+        "max_endpoint_move_m": 0.1659,
+        "before": {
+          "components": 24,
+          "near_mapped_street_components": 5,
+          "length_without_nearby_street_m": 106.415,
+          "component_min_street_gaps_m": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.218,
+            2.888,
+            3.484,
+            3.885,
+            4.183,
+            4.261,
+            5.045,
+            5.277,
+            5.421,
+            5.569,
+            5.58,
+            6.559,
+            6.936,
+            6.996,
+            7.015,
+            7.313,
+            7.328,
+            7.517,
+            7.889,
+            8.821
+          ]
+        },
+        "reconciled": {
+          "components": 6,
+          "near_mapped_street_components": 4,
+          "length_without_nearby_street_m": 29.615,
+          "component_min_street_gaps_m": [
+            0.0,
+            0.0,
+            0.0,
+            0.218,
+            3.484,
+            5.58
+          ]
+        },
+        "model_row_before_roof_union_overlap_m2": 54.995,
+        "model_row_after_roof_union_overlap_m2": 54.861,
+        "length_outside_outline_before_m": 0.0,
+        "length_outside_outline_after_m": 0.0
+      }
+    },
+    {
+      "site": "JCW_NAGAR",
+      "inputs": {
+        "n_footprints": 126,
+        "median_footprint_m2": 24.89,
+        "footprints_crossing_outline": 33,
+        "footprint_area_outside_m2": 452.987,
+        "road_centerline_in_outline_m": 315.667,
+        "road_centerline_inside_roofs_m": 117.961,
+        "footprints_touching_road_centerline": 26,
+        "boundary_within_1_5m_of_mapped_drive_centerline_share": 0.4535,
+        "building_columns": [
+          "Slum_Name",
+          "Slum_Code",
+          "size_category",
+          "area_in_meters",
+          "confidence",
+          "geometry"
+        ],
+        "road_columns": [
+          "highway",
+          "geometry"
+        ]
+      },
+      "measured_distance_for_100_ground_m": {
+        "32643": 100.056,
+        "3857": 102.607
+      },
+      "parcel_nominal": {
+        "n_parcels_at_k1": 65,
+        "n_infinite_depth": 0,
+        "max_finite_k": 3
+      },
+      "candidate_variants": {
+        "nominal": {
+          "edges": 472,
+          "logical_components": 44,
+          "length_m": 1390.634,
+          "bridge_edges": 79,
+          "centerline_roof_intersection_m": 23.748,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3676,
+              "length_share_by_footprint_and_outline_screen": 0.4706
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.124,
+              "length_share_by_footprint_and_outline_screen": 0.1362
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.06,
+              "length_share_by_footprint_and_outline_screen": 0.0728
+            }
+          },
+          "virtual_root_count": 101,
+          "virtual_roots_within_1_5m_of_drive_centerline": 59,
+          "seconds": 0.929
+        },
+        "half_wall_sample_step": {
+          "edges": 693,
+          "logical_components": 85,
+          "length_m": 1550.36,
+          "bridge_edges": 176,
+          "centerline_roof_intersection_m": 31.747,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3498,
+              "length_share_by_footprint_and_outline_screen": 0.389
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.1161,
+              "length_share_by_footprint_and_outline_screen": 0.1285
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.058,
+              "length_share_by_footprint_and_outline_screen": 0.0673
+            }
+          },
+          "virtual_root_count": 156,
+          "virtual_roots_within_1_5m_of_drive_centerline": 92,
+          "seconds": 1.47
+        },
+        "double_wall_sample_step": {
+          "edges": 448,
+          "logical_components": 49,
+          "length_m": 1306.897,
+          "bridge_edges": 72,
+          "centerline_roof_intersection_m": 19.105,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.433,
+              "length_share_by_footprint_and_outline_screen": 0.4841
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.1164,
+              "length_share_by_footprint_and_outline_screen": 0.131
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0635,
+              "length_share_by_footprint_and_outline_screen": 0.0774
+            }
+          },
+          "virtual_root_count": 103,
+          "virtual_roots_within_1_5m_of_drive_centerline": 55,
+          "seconds": 0.88
+        },
+        "without_bridge_fallback": {
+          "edges": 393,
+          "logical_components": 123,
+          "length_m": 1295.901,
+          "bridge_edges": 0,
+          "centerline_roof_intersection_m": 0.0,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3792,
+              "length_share_by_footprint_and_outline_screen": 0.4842
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.1277,
+              "length_share_by_footprint_and_outline_screen": 0.1397
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0614,
+              "length_share_by_footprint_and_outline_screen": 0.0745
+            }
+          },
+          "virtual_root_count": 101,
+          "virtual_roots_within_1_5m_of_drive_centerline": 59,
+          "seconds": 0.814
+        },
+        "tighter_snap": {
+          "edges": 571,
+          "logical_components": 62,
+          "length_m": 1472.221,
+          "bridge_edges": 153,
+          "centerline_roof_intersection_m": 51.561,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3593,
+              "length_share_by_footprint_and_outline_screen": 0.4553
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.1265,
+              "length_share_by_footprint_and_outline_screen": 0.1349
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0595,
+              "length_share_by_footprint_and_outline_screen": 0.0732
+            }
+          },
+          "virtual_root_count": 112,
+          "virtual_roots_within_1_5m_of_drive_centerline": 64,
+          "seconds": 1.024
+        },
+        "east_shift_0_5m": {
+          "edges": 476,
+          "logical_components": 50,
+          "length_m": 1401.524,
+          "bridge_edges": 79,
+          "centerline_roof_intersection_m": 26.784,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3764,
+              "length_share_by_footprint_and_outline_screen": 0.4749
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.1289,
+              "length_share_by_footprint_and_outline_screen": 0.1421
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0607,
+              "length_share_by_footprint_and_outline_screen": 0.0634
+            }
+          },
+          "virtual_root_count": 104,
+          "virtual_roots_within_1_5m_of_drive_centerline": 64,
+          "seconds": 0.915,
+          "parcel_change": {
+            "n_parcels_at_k1": 64,
+            "n_infinite_depth": 0,
+            "max_finite_k": 3,
+            "n_changed_depth": 1,
+            "n_changed_k1": 1
+          }
+        },
+        "east_shift_1m": {
+          "edges": 485,
+          "logical_components": 50,
+          "length_m": 1414.131,
+          "bridge_edges": 81,
+          "centerline_roof_intersection_m": 29.272,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3619,
+              "length_share_by_footprint_and_outline_screen": 0.4588
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.114,
+              "length_share_by_footprint_and_outline_screen": 0.124
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0603,
+              "length_share_by_footprint_and_outline_screen": 0.0665
+            }
+          },
+          "virtual_root_count": 111,
+          "virtual_roots_within_1_5m_of_drive_centerline": 69,
+          "seconds": 0.93,
+          "parcel_change": {
+            "n_parcels_at_k1": 62,
+            "n_infinite_depth": 0,
+            "max_finite_k": 3,
+            "n_changed_depth": 3,
+            "n_changed_k1": 3
+          }
+        },
+        "west_shift_1m": {
+          "edges": 479,
+          "logical_components": 48,
+          "length_m": 1399.702,
+          "bridge_edges": 82,
+          "centerline_roof_intersection_m": 30.501,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.3704,
+              "length_share_by_footprint_and_outline_screen": 0.4728
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.1247,
+              "length_share_by_footprint_and_outline_screen": 0.131
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0656,
+              "length_share_by_footprint_and_outline_screen": 0.0667
+            }
+          },
+          "virtual_root_count": 99,
+          "virtual_roots_within_1_5m_of_drive_centerline": 55,
+          "seconds": 0.974,
+          "parcel_change": {
+            "n_parcels_at_k1": 65,
+            "n_infinite_depth": 0,
+            "max_finite_k": 3,
+            "n_changed_depth": 0,
+            "n_changed_k1": 0
+          }
+        }
+      },
+      "selected_linework_endpoint_experiment": {
+        "solver_status": "OPTIMAL",
+        "stage1_gap": 0.0,
+        "stage2_gap": 0.0,
+        "n_shared_nodes": 121,
+        "n_shared_nodes_disagreeing_above_1mm": 45,
+        "max_endpoint_move_m": 0.1917,
+        "before": {
+          "components": 56,
+          "near_mapped_street_components": 15,
+          "length_without_nearby_street_m": 203.859,
+          "component_min_street_gaps_m": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.128,
+            0.131,
+            0.188,
+            0.395,
+            0.443,
+            1.261,
+            1.684,
+            1.708,
+            2.018,
+            2.088,
+            2.264,
+            2.345,
+            2.87,
+            3.119,
+            3.51,
+            3.867,
+            4.366,
+            4.689,
+            4.767,
+            6.397,
+            6.741,
+            6.807,
+            6.938,
+            7.75,
+            8.201,
+            8.447,
+            8.606,
+            8.96,
+            9.19,
+            9.28,
+            9.423,
+            10.596,
+            10.749,
+            11.148,
+            11.317,
+            11.389,
+            11.586,
+            11.633,
+            12.698,
+            13.463,
+            13.477,
+            13.48,
+            13.526,
+            13.625,
+            14.455,
+            14.722,
+            15.11
+          ]
+        },
+        "reconciled": {
+          "components": 17,
+          "near_mapped_street_components": 11,
+          "length_without_nearby_street_m": 42.747,
+          "component_min_street_gaps_m": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.128,
+            0.188,
+            0.395,
+            0.443,
+            1.684,
+            2.018,
+            2.264,
+            3.119,
+            3.867,
+            6.397
+          ]
+        },
+        "model_row_before_roof_union_overlap_m2": 93.413,
+        "model_row_after_roof_union_overlap_m2": 93.039,
+        "length_outside_outline_before_m": 0.0,
+        "length_outside_outline_after_m": 0.0
+      }
+    },
+    {
+      "site": "TANDALE_OSM_SAMPLE",
+      "inputs": {
+        "n_footprints": 36,
+        "median_footprint_m2": 86.298,
+        "footprints_crossing_outline": 0,
+        "footprint_area_outside_m2": 0.0,
+        "road_centerline_in_outline_m": 367.299,
+        "road_centerline_inside_roofs_m": 0.0,
+        "footprints_touching_road_centerline": 0,
+        "boundary_within_1_5m_of_mapped_drive_centerline_share": 1.0,
+        "building_columns": [
+          "osm_id",
+          "osm_way_id",
+          "name",
+          "type",
+          "aeroway",
+          "amenity",
+          "admin_level",
+          "barrier",
+          "boundary",
+          "building",
+          "craft",
+          "geological",
+          "historic",
+          "land_area",
+          "landuse",
+          "leisure",
+          "man_made",
+          "military",
+          "natural",
+          "office",
+          "place",
+          "shop",
+          "sport",
+          "tourism",
+          "other_tags",
+          "block_id",
+          "geometry"
+        ],
+        "road_columns": [
+          "osm_id",
+          "name",
+          "highway",
+          "waterway",
+          "aerialway",
+          "barrier",
+          "man_made",
+          "railway",
+          "z_order",
+          "other_tags",
+          "geometry"
+        ]
+      },
+      "measured_distance_for_100_ground_m": {
+        "32737": 99.961,
+        "3857": 100.702
+      },
+      "parcel_nominal": {
+        "n_parcels_at_k1": 24,
+        "n_infinite_depth": 0,
+        "max_finite_k": 2
+      },
+      "candidate_variants": {
+        "nominal": {
+          "edges": 155,
+          "logical_components": 2,
+          "length_m": 810.487,
+          "bridge_edges": 8,
+          "centerline_roof_intersection_m": 18.802,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5054,
+              "length_share_by_footprint_and_outline_screen": 0.5304
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2496,
+              "length_share_by_footprint_and_outline_screen": 0.2712
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.105,
+              "length_share_by_footprint_and_outline_screen": 0.1216
+            }
+          },
+          "virtual_root_count": 17,
+          "virtual_roots_within_1_5m_of_drive_centerline": 17,
+          "seconds": 0.557
+        },
+        "half_wall_sample_step": {
+          "edges": 170,
+          "logical_components": 4,
+          "length_m": 824.938,
+          "bridge_edges": 12,
+          "centerline_roof_intersection_m": 7.609,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.4524,
+              "length_share_by_footprint_and_outline_screen": 0.4829
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2525,
+              "length_share_by_footprint_and_outline_screen": 0.265
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1057,
+              "length_share_by_footprint_and_outline_screen": 0.1229
+            }
+          },
+          "virtual_root_count": 17,
+          "virtual_roots_within_1_5m_of_drive_centerline": 17,
+          "seconds": 0.533
+        },
+        "double_wall_sample_step": {
+          "edges": 149,
+          "logical_components": 6,
+          "length_m": 703.759,
+          "bridge_edges": 12,
+          "centerline_roof_intersection_m": 12.964,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5732,
+              "length_share_by_footprint_and_outline_screen": 0.56
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.3155,
+              "length_share_by_footprint_and_outline_screen": 0.3272
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1099,
+              "length_share_by_footprint_and_outline_screen": 0.147
+            }
+          },
+          "virtual_root_count": 15,
+          "virtual_roots_within_1_5m_of_drive_centerline": 15,
+          "seconds": 0.381
+        },
+        "without_bridge_fallback": {
+          "edges": 147,
+          "logical_components": 10,
+          "length_m": 772.383,
+          "bridge_edges": 0,
+          "centerline_roof_intersection_m": 0.0,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5303,
+              "length_share_by_footprint_and_outline_screen": 0.5565
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2619,
+              "length_share_by_footprint_and_outline_screen": 0.2846
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1101,
+              "length_share_by_footprint_and_outline_screen": 0.1276
+            }
+          },
+          "virtual_root_count": 17,
+          "virtual_roots_within_1_5m_of_drive_centerline": 17,
+          "seconds": 0.484
+        },
+        "tighter_snap": {
+          "edges": 155,
+          "logical_components": 2,
+          "length_m": 810.124,
+          "bridge_edges": 8,
+          "centerline_roof_intersection_m": 20.623,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5056,
+              "length_share_by_footprint_and_outline_screen": 0.5306
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2497,
+              "length_share_by_footprint_and_outline_screen": 0.2713
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.105,
+              "length_share_by_footprint_and_outline_screen": 0.1217
+            }
+          },
+          "virtual_root_count": 17,
+          "virtual_roots_within_1_5m_of_drive_centerline": 17,
+          "seconds": 0.497
+        },
+        "east_shift_0_5m": {
+          "edges": 155,
+          "logical_components": 5,
+          "length_m": 788.398,
+          "bridge_edges": 8,
+          "centerline_roof_intersection_m": 19.562,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5015,
+              "length_share_by_footprint_and_outline_screen": 0.5223
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2703,
+              "length_share_by_footprint_and_outline_screen": 0.2993
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1017,
+              "length_share_by_footprint_and_outline_screen": 0.1263
+            }
+          },
+          "virtual_root_count": 18,
+          "virtual_roots_within_1_5m_of_drive_centerline": 18,
+          "seconds": 0.465,
+          "parcel_change": {
+            "n_parcels_at_k1": 24,
+            "n_infinite_depth": 0,
+            "max_finite_k": 2,
+            "n_changed_depth": 0,
+            "n_changed_k1": 0
+          }
+        },
+        "east_shift_1m": {
+          "edges": 145,
+          "logical_components": 4,
+          "length_m": 758.346,
+          "bridge_edges": 8,
+          "centerline_roof_intersection_m": 21.011,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5202,
+              "length_share_by_footprint_and_outline_screen": 0.5472
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2674,
+              "length_share_by_footprint_and_outline_screen": 0.2853
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.1434,
+              "length_share_by_footprint_and_outline_screen": 0.1864
+            }
+          },
+          "virtual_root_count": 13,
+          "virtual_roots_within_1_5m_of_drive_centerline": 13,
+          "seconds": 0.459,
+          "parcel_change": {
+            "n_parcels_at_k1": 24,
+            "n_infinite_depth": 0,
+            "max_finite_k": 2,
+            "n_changed_depth": 0,
+            "n_changed_k1": 0
+          }
+        },
+        "west_shift_1m": {
+          "edges": 153,
+          "logical_components": 1,
+          "length_m": 823.163,
+          "bridge_edges": 8,
+          "centerline_roof_intersection_m": 16.699,
+          "widths_m": {
+            "1.5": {
+              "length_share_by_min_centerline_clearance": 0.5004,
+              "length_share_by_footprint_and_outline_screen": 0.5177
+            },
+            "4.0": {
+              "length_share_by_min_centerline_clearance": 0.2324,
+              "length_share_by_footprint_and_outline_screen": 0.2489
+            },
+            "6.0": {
+              "length_share_by_min_centerline_clearance": 0.0838,
+              "length_share_by_footprint_and_outline_screen": 0.1004
+            }
+          },
+          "virtual_root_count": 17,
+          "virtual_roots_within_1_5m_of_drive_centerline": 17,
+          "seconds": 0.507,
+          "parcel_change": {
+            "n_parcels_at_k1": 24,
+            "n_infinite_depth": 0,
+            "max_finite_k": 2,
+            "n_changed_depth": 0,
+            "n_changed_k1": 0
+          }
+        }
+      },
+      "selected_linework_endpoint_experiment": {
+        "solver_status": "OPTIMAL",
+        "stage1_gap": 0.0,
+        "stage2_gap": 0.0,
+        "n_shared_nodes": 40,
+        "n_shared_nodes_disagreeing_above_1mm": 2,
+        "max_endpoint_move_m": 0.0788,
+        "before": {
+          "components": 5,
+          "near_mapped_street_components": 3,
+          "length_without_nearby_street_m": 4.684,
+          "component_min_street_gaps_m": [
+            0.941,
+            0.969,
+            1.001,
+            17.637,
+            17.927
+          ]
+        },
+        "reconciled": {
+          "components": 3,
+          "near_mapped_street_components": 3,
+          "length_without_nearby_street_m": 0.0,
+          "component_min_street_gaps_m": [
+            0.941,
+            0.969,
+            1.001
+          ]
+        },
+        "model_row_before_roof_union_overlap_m2": 10.765,
+        "model_row_after_roof_union_overlap_m2": 10.706,
+        "length_outside_outline_before_m": 0.0,
+        "length_outside_outline_after_m": 0.0
+      }
+    }
+  ],
+  "kibera_package_schema": {
+    "buildings": {
+      "n_features": 22212,
+      "geometry_types": [
+        "Polygon"
+      ],
+      "properties": [
+        "osm_id"
+      ]
+    },
+    "kibera_extent": {
+      "n_features": 1,
+      "geometry_types": [
+        "MultiPolygon"
+      ],
+      "properties": [
+        "name",
+        "note"
+      ]
+    },
+    "landuse": {
+      "n_features": 556,
+      "geometry_types": [
+        "Polygon"
+      ],
+      "properties": [
+        "lu_class",
+        "name",
+        "osm_id",
+        "tag"
+      ]
+    },
+    "nairobi_county": {
+      "n_features": 1,
+      "geometry_types": [
+        "Polygon"
+      ],
+      "properties": [
+        "name"
+      ]
+    },
+    "nairobi_major_roads": {
+      "n_features": 1054,
+      "geometry_types": [
+        "LineString"
+      ],
+      "properties": [
+        "highway",
+        "name"
+      ]
+    },
+    "nairobi_places": {
+      "n_features": 103,
+      "geometry_types": [
+        "Point"
+      ],
+      "properties": [
+        "name",
+        "place"
+      ]
+    },
+    "places": {
+      "n_features": 41,
+      "geometry_types": [
+        "Point"
+      ],
+      "properties": [
+        "name",
+        "osm_id",
+        "place"
+      ]
+    },
+    "pois": {
+      "n_features": 5245,
+      "geometry_types": [
+        "Point"
+      ],
+      "properties": [
+        "amenity",
+        "category",
+        "name",
+        "opening_hours",
+        "operator",
+        "osm_id",
+        "source_tag",
+        "subtype"
+      ]
+    },
+    "railway": {
+      "n_features": 5,
+      "geometry_types": [
+        "LineString"
+      ],
+      "properties": [
+        "name",
+        "osm_id",
+        "railway"
+      ]
+    },
+    "roads": {
+      "n_features": 3668,
+      "geometry_types": [
+        "LineString"
+      ],
+      "properties": [
+        "bridge",
+        "highway",
+        "name",
+        "osm_id",
+        "ref",
+        "road_class",
+        "surface"
+      ]
+    },
+    "villages": {
+      "n_features": 28,
+      "geometry_types": [
+        "Polygon"
+      ],
+      "properties": [
+        "name",
+        "osm_id",
+        "place",
+        "source"
+      ]
+    },
+    "wards": {
+      "n_features": 15,
+      "geometry_types": [
+        "Polygon"
+      ],
+      "properties": [
+        "admin_level",
+        "name",
+        "osm_id"
+      ]
+    },
+    "waterways": {
+      "n_features": 124,
+      "geometry_types": [
+        "LineString"
+      ],
+      "properties": [
+        "name",
+        "osm_id",
+        "waterway"
+      ]
+    }
+  }
+}

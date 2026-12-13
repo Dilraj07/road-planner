@@ -1,0 +1,723 @@
+{
+  "commit": "476e7fb394ad62e088e8090cab1da4aaaee0f882",
+  "planner_source_sha256": {
+    "hierarchical_plan.py": "922db868a210d3d57a5cd002ddb15837d494058245941032844c92bd6c1e6d32",
+    "geometry_audit.py": "86e41754689c0f90542946d9ee3e9d51c78edc70b6d539a5706bac47603f3c5c",
+    "exact_steiner.py": "282ff582bff80b05de5f97702cd9f27e271fb08486d6811e6296a656c7ee9fbb",
+    "medial_graph.py": "83de20f7935a6e72109fcf570ada2fefdede1c69ab231fcd40ca21ae47c8a170"
+  },
+  "inputs_sha256": {
+    "vida_candidates_imagery_check.geojson": "0b2fbe579964b8edf4d8cb8d1e7b2339902577208c252be7e1586cc0f2e05ff8",
+    "slum_candidates_imagery_check.geojson": "a59cf65335cc3c6d06643c252fbdebf25e80523891e58b84755554f2eb63ecd3",
+    "streets_drive_63aae7a1508f.parquet": "26a2ea8c518f6ea4fe6095c9dbaae84f54cb9e5c2fbeca5236572847896f9897"
+  },
+  "crs": "EPSG:32643",
+  "seconds_per_solve": 20,
+  "threads": 1,
+  "preserve_footprints": true,
+  "alternative_alignments": true,
+  "cases": {
+    "SRI_RAM_NAGAR": {
+      "mapped_original": {
+        "status": "PARTIAL",
+        "plan_mode": "pedestrian_only",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 45,
+        "n_unserved_k1": 11,
+        "n_street_roots": 26,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 161.27443001198847,
+        "n_tight_vehicle_bend_edges": 0,
+        "n_incompatible_vehicle_turns": 2,
+        "n_vehicle_shortcut_sections": 0,
+        "n_walking_shortcut_sections": 0,
+        "vehicle_screen": {
+          "status": "no_spine",
+          "retried_street_entries": 0,
+          "fallback": "pedestrian_only",
+          "fallback_reason": "no_vehicle_spine_found"
+        },
+        "stage1": {
+          "status": "skipped",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0,
+          "n_binaries": 0,
+          "n_detached": 0,
+          "coverage_targets": 0,
+          "coverage_served": 0,
+          "coverage_upper_bound": 0,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 161.2744300119884,
+          "solve_s": 0.7926411628723145,
+          "n_binaries": 119,
+          "n_detached": 0,
+          "coverage_targets": 32,
+          "coverage_served": 32,
+          "coverage_upper_bound": 32,
+          "start_feasible": true,
+          "used_start_as_result": false
+        },
+        "geometry_review": {
+          "contact_tolerance_m": 0.01,
+          "components": [
+            {
+              "length_m": 25.41051012583747,
+              "contact_count": 1
+            },
+            {
+              "length_m": 78.86941231662313,
+              "contact_count": 1
+            },
+            {
+              "length_m": 25.579643466945935,
+              "contact_count": 1
+            },
+            {
+              "length_m": 24.587735185295596,
+              "contact_count": 1
+            },
+            {
+              "length_m": 6.827128917379215,
+              "contact_count": 1
+            }
+          ],
+          "contacts": [
+            {
+              "xy": [
+                782135.0035043675,
+                1432990.3251575085
+              ],
+              "within_footprint": false,
+              "component_length_m": 78.86941231662313
+            },
+            {
+              "xy": [
+                782100.2479203205,
+                1433001.274108431
+              ],
+              "within_footprint": false,
+              "component_length_m": 25.579643466945935
+            },
+            {
+              "xy": [
+                782105.5028824154,
+                1432969.1796748175
+              ],
+              "within_footprint": false,
+              "component_length_m": 25.41051012583747
+            },
+            {
+              "xy": [
+                782076.7600614283,
+                1432992.4499488098
+              ],
+              "within_footprint": false,
+              "component_length_m": 24.587735185295596
+            },
+            {
+              "xy": [
+                782125.8883997892,
+                1432962.3905053297
+              ],
+              "within_footprint": false,
+              "component_length_m": 6.827128917379215
+            }
+          ],
+          "footprint_overlap_m2": 0.0
+        }
+      },
+      "mapped": {
+        "status": "PARTIAL",
+        "plan_mode": "pedestrian_only",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 45,
+        "n_unserved_k1": 11,
+        "n_street_roots": 27,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 155.19281318468484,
+        "n_tight_vehicle_bend_edges": 0,
+        "n_incompatible_vehicle_turns": 11,
+        "n_vehicle_shortcut_sections": 0,
+        "n_walking_shortcut_sections": 7,
+        "vehicle_screen": {
+          "status": "no_spine",
+          "retried_street_entries": 0,
+          "fallback": "pedestrian_only",
+          "fallback_reason": "no_vehicle_spine_found"
+        },
+        "stage1": {
+          "status": "skipped",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0,
+          "n_binaries": 0,
+          "n_detached": 0,
+          "coverage_targets": 0,
+          "coverage_served": 0,
+          "coverage_upper_bound": 0,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 155.1928131846848,
+          "solve_s": 2.0877206325531006,
+          "n_binaries": 147,
+          "n_detached": 0,
+          "coverage_targets": 32,
+          "coverage_served": 32,
+          "coverage_upper_bound": 32,
+          "start_feasible": true,
+          "used_start_as_result": false
+        },
+        "n_added_alignments": 13,
+        "geometry_review": {
+          "contact_tolerance_m": 0.01,
+          "components": [
+            {
+              "length_m": 22.642633000513076,
+              "contact_count": 1
+            },
+            {
+              "length_m": 25.579643466945935,
+              "contact_count": 1
+            },
+            {
+              "length_m": 78.43730090409942,
+              "contact_count": 1
+            },
+            {
+              "length_m": 21.706106895840097,
+              "contact_count": 1
+            },
+            {
+              "length_m": 6.827128917379215,
+              "contact_count": 1
+            }
+          ],
+          "contacts": [
+            {
+              "xy": [
+                782135.0035043675,
+                1432990.3251575085
+              ],
+              "within_footprint": false,
+              "component_length_m": 78.43730090409942
+            },
+            {
+              "xy": [
+                782100.2479203205,
+                1433001.274108431
+              ],
+              "within_footprint": false,
+              "component_length_m": 25.579643466945935
+            },
+            {
+              "xy": [
+                782105.5175281338,
+                1432969.2199911736
+              ],
+              "within_footprint": false,
+              "component_length_m": 22.642633000513076
+            },
+            {
+              "xy": [
+                782076.7600614283,
+                1432992.4499488098
+              ],
+              "within_footprint": false,
+              "component_length_m": 21.706106895840097
+            },
+            {
+              "xy": [
+                782125.8883997892,
+                1432962.3905053297
+              ],
+              "within_footprint": false,
+              "component_length_m": 6.827128917379215
+            }
+          ],
+          "footprint_overlap_m2": 0.0
+        }
+      }
+    },
+    "JCW_NAGAR": {
+      "mapped_original": {
+        "status": "PARTIAL",
+        "plan_mode": "pedestrian_only",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 126,
+        "n_unserved_k1": 55,
+        "n_street_roots": 235,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 225.37159813207631,
+        "n_tight_vehicle_bend_edges": 1,
+        "n_incompatible_vehicle_turns": 9,
+        "n_vehicle_shortcut_sections": 0,
+        "n_walking_shortcut_sections": 0,
+        "vehicle_screen": {
+          "status": "no_spine",
+          "retried_street_entries": 0,
+          "fallback": "pedestrian_only",
+          "fallback_reason": "no_vehicle_spine_found"
+        },
+        "stage1": {
+          "status": "skipped",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0,
+          "n_binaries": 0,
+          "n_detached": 0,
+          "coverage_targets": 0,
+          "coverage_served": 0,
+          "coverage_upper_bound": 0,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 225.3715981320762,
+          "solve_s": 4.8816633224487305,
+          "n_binaries": 422,
+          "n_detached": 0,
+          "coverage_targets": 62,
+          "coverage_served": 62,
+          "coverage_upper_bound": 62,
+          "start_feasible": true,
+          "used_start_as_result": false
+        },
+        "geometry_review": {
+          "contact_tolerance_m": 0.01,
+          "components": [
+            {
+              "length_m": 22.197709282061407,
+              "contact_count": 1
+            },
+            {
+              "length_m": 72.0958435547097,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.9061592059725188,
+              "contact_count": 1
+            },
+            {
+              "length_m": 8.350292938741745,
+              "contact_count": 1
+            },
+            {
+              "length_m": 9.343418065878563,
+              "contact_count": 1
+            },
+            {
+              "length_m": 37.71336590351627,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.448967441790174,
+              "contact_count": 1
+            },
+            {
+              "length_m": 17.60193940481619,
+              "contact_count": 1
+            },
+            {
+              "length_m": 10.768245028990073,
+              "contact_count": 1
+            },
+            {
+              "length_m": 3.4429420146877248,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.610097209623196,
+              "contact_count": 1
+            },
+            {
+              "length_m": 17.139929317365816,
+              "contact_count": 1
+            },
+            {
+              "length_m": 15.637178380128773,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.680200100765199,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.4353102828832662,
+              "contact_count": 1
+            }
+          ],
+          "contacts": [
+            {
+              "xy": [
+                779233.8053947672,
+                1436796.3592785688
+              ],
+              "within_footprint": false,
+              "component_length_m": 72.0958435547097
+            },
+            {
+              "xy": [
+                779189.4640883014,
+                1436812.8243400105
+              ],
+              "within_footprint": false,
+              "component_length_m": 37.71336590351627
+            },
+            {
+              "xy": [
+                779095.0175170663,
+                1436760.1083323632
+              ],
+              "within_footprint": false,
+              "component_length_m": 22.197709282061407
+            },
+            {
+              "xy": [
+                779271.8078093757,
+                1436809.3168101534
+              ],
+              "within_footprint": false,
+              "component_length_m": 17.60193940481619
+            },
+            {
+              "xy": [
+                779126.4166494921,
+                1436757.7129267056
+              ],
+              "within_footprint": false,
+              "component_length_m": 17.139929317365816
+            },
+            {
+              "xy": [
+                779200.8128123404,
+                1436816.7604985442
+              ],
+              "within_footprint": false,
+              "component_length_m": 15.637178380128773
+            },
+            {
+              "xy": [
+                779254.5810494203,
+                1436833.8234916052
+              ],
+              "within_footprint": false,
+              "component_length_m": 10.768245028990073
+            },
+            {
+              "xy": [
+                779285.068951162,
+                1436813.8384087235
+              ],
+              "within_footprint": false,
+              "component_length_m": 9.343418065878563
+            },
+            {
+              "xy": [
+                779294.0733074547,
+                1436833.7784107008
+              ],
+              "within_footprint": false,
+              "component_length_m": 8.350292938741745
+            },
+            {
+              "xy": [
+                779249.0784663197,
+                1436832.0816517847
+              ],
+              "within_footprint": false,
+              "component_length_m": 3.4429420146877248
+            },
+            {
+              "xy": [
+                779210.1701936866,
+                1436788.1000043685
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.9061592059725188
+            },
+            {
+              "xy": [
+                779116.1809934697,
+                1436757.3351241837
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.680200100765199
+            },
+            {
+              "xy": [
+                779288.5635779451,
+                1436815.0299576654
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.610097209623196
+            },
+            {
+              "xy": [
+                779202.7858581293,
+                1436785.401862657
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.448967441790174
+            },
+            {
+              "xy": [
+                779094.956737549,
+                1436760.2584219363
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.4353102828832662
+            }
+          ],
+          "footprint_overlap_m2": 0.0
+        }
+      },
+      "mapped": {
+        "status": "PARTIAL",
+        "plan_mode": "pedestrian_only",
+        "walking_target_basis": "parcel_frontage",
+        "n_buildings": 126,
+        "n_unserved_k1": 55,
+        "n_street_roots": 238,
+        "total_vehicular_length_m": 0.0,
+        "total_pedestrian_length_m": 218.02191160966512,
+        "n_tight_vehicle_bend_edges": 1,
+        "n_incompatible_vehicle_turns": 29,
+        "n_vehicle_shortcut_sections": 0,
+        "n_walking_shortcut_sections": 7,
+        "vehicle_screen": {
+          "status": "no_spine",
+          "retried_street_entries": 0,
+          "fallback": "pedestrian_only",
+          "fallback_reason": "no_vehicle_spine_found"
+        },
+        "stage1": {
+          "status": "skipped",
+          "gap": 0.0,
+          "objective": 0.0,
+          "solve_s": 0.0,
+          "n_binaries": 0,
+          "n_detached": 0,
+          "coverage_targets": 0,
+          "coverage_served": 0,
+          "coverage_upper_bound": 0,
+          "start_feasible": false,
+          "used_start_as_result": false
+        },
+        "stage2": {
+          "status": "Optimal",
+          "gap": 0.0,
+          "objective": 218.02191160966507,
+          "solve_s": 16.176796197891235,
+          "n_binaries": 466,
+          "n_detached": 0,
+          "coverage_targets": 62,
+          "coverage_served": 62,
+          "coverage_upper_bound": 62,
+          "start_feasible": true,
+          "used_start_as_result": false
+        },
+        "n_added_alignments": 15,
+        "geometry_review": {
+          "contact_tolerance_m": 0.01,
+          "components": [
+            {
+              "length_m": 71.75548734911291,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.9061592059725188,
+              "contact_count": 1
+            },
+            {
+              "length_m": 8.350292938741745,
+              "contact_count": 1
+            },
+            {
+              "length_m": 9.343418065878563,
+              "contact_count": 1
+            },
+            {
+              "length_m": 37.71336590351627,
+              "contact_count": 1
+            },
+            {
+              "length_m": 15.457857234459247,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.448967441790174,
+              "contact_count": 1
+            },
+            {
+              "length_m": 17.60193940481619,
+              "contact_count": 1
+            },
+            {
+              "length_m": 10.768245028990073,
+              "contact_count": 1
+            },
+            {
+              "length_m": 3.4429420146877248,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.610097209623196,
+              "contact_count": 1
+            },
+            {
+              "length_m": 17.139929317365816,
+              "contact_count": 1
+            },
+            {
+              "length_m": 15.367700110916578,
+              "contact_count": 1
+            },
+            {
+              "length_m": 2.680200100765199,
+              "contact_count": 1
+            },
+            {
+              "length_m": 1.4353102828832662,
+              "contact_count": 1
+            }
+          ],
+          "contacts": [
+            {
+              "xy": [
+                779233.8053947672,
+                1436796.3592785688
+              ],
+              "within_footprint": false,
+              "component_length_m": 71.75548734911291
+            },
+            {
+              "xy": [
+                779189.4640883014,
+                1436812.8243400105
+              ],
+              "within_footprint": false,
+              "component_length_m": 37.71336590351627
+            },
+            {
+              "xy": [
+                779271.8078093757,
+                1436809.3168101534
+              ],
+              "within_footprint": false,
+              "component_length_m": 17.60193940481619
+            },
+            {
+              "xy": [
+                779126.4166494921,
+                1436757.7129267056
+              ],
+              "within_footprint": false,
+              "component_length_m": 17.139929317365816
+            },
+            {
+              "xy": [
+                779098.4208809402,
+                1436755.1481238632
+              ],
+              "within_footprint": false,
+              "component_length_m": 15.457857234459247
+            },
+            {
+              "xy": [
+                779200.8128123404,
+                1436816.7604985442
+              ],
+              "within_footprint": false,
+              "component_length_m": 15.367700110916578
+            },
+            {
+              "xy": [
+                779254.5810494203,
+                1436833.8234916052
+              ],
+              "within_footprint": false,
+              "component_length_m": 10.768245028990073
+            },
+            {
+              "xy": [
+                779285.068951162,
+                1436813.8384087235
+              ],
+              "within_footprint": false,
+              "component_length_m": 9.343418065878563
+            },
+            {
+              "xy": [
+                779294.0733074547,
+                1436833.7784107008
+              ],
+              "within_footprint": false,
+              "component_length_m": 8.350292938741745
+            },
+            {
+              "xy": [
+                779249.0784663197,
+                1436832.0816517847
+              ],
+              "within_footprint": false,
+              "component_length_m": 3.4429420146877248
+            },
+            {
+              "xy": [
+                779210.1701936866,
+                1436788.1000043685
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.9061592059725188
+            },
+            {
+              "xy": [
+                779116.1809934697,
+                1436757.3351241837
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.680200100765199
+            },
+            {
+              "xy": [
+                779288.5635779451,
+                1436815.0299576654
+              ],
+              "within_footprint": false,
+              "component_length_m": 2.610097209623196
+            },
+            {
+              "xy": [
+                779202.7858581293,
+                1436785.401862657
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.448967441790174
+            },
+            {
+              "xy": [
+                779094.956737549,
+                1436760.2584219363
+              ],
+              "within_footprint": false,
+              "component_length_m": 1.4353102828832662
+            }
+          ],
+          "footprint_overlap_m2": 0.0
+        }
+      }
+    }
+  }
+}
