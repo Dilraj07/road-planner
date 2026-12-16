@@ -142,6 +142,17 @@ The `--vehicle-profile` option in both the pilot and `scripts/hierarchical_eval.
 
 Run `python tools/reporting/sri_ram_nagar_fieldwork.py` to turn the pilot's review points into an editable QGIS GeoPackage. The [field guide](docs/SRI_RAM_NAGAR_FIELDWORK.md) explains the survey layers, which locations to visit first, and how to validate and rerun the pilot with accepted observations.
 
+### Planning comparison maps
+
+| Case | Maps |
+| --- | --- |
+| Barpak, Nepal | [Rural access test](results/figures/barpak_rural_planner_comparison.png) shows existing roads, candidate alignments, and selected walking corridors. |
+| CapeTown1, South Africa | [Shared-graph comparison](results/figures/capetown1_matched_planner_comparison.png) shows the reproduced Zheng et al. rollout, our displacement-aware plans, and the gap-based planner on the same benchmark block. |
+| Sri Ram Nagar, Bengaluru | [Pilot](results/figures/sri_ram_nagar_pilot.png), [compact-vehicle profile](results/figures/sri_ram_nagar_compact_vehicle.png), and [street geometry sensitivity](results/figures/sri_ram_nagar_street_geometry_sensitivity.png). |
+| Sri Ram Nagar, Bengaluru | [Gap-only control](results/figures/sri_ram_nagar_gap_control.png), [hybrid candidates](results/figures/sri_ram_nagar_hybrid.png), and [walking shortcuts](results/figures/sri_ram_nagar_walking_shortcuts.png). |
+
+These maps show modeled access and planar screening. Barpak and Bengaluru street inputs are from OpenStreetMap contributors. CapeTown1 uses the [Zheng et al. benchmark](https://github.com/tsinghua-fib-lab/road-planning-for-slums).
+
 ## Repository Layout
 
 | Path | Purpose & Key Components |
