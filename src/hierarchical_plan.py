@@ -26,6 +26,7 @@ Lost floor area and severe demolitions are the exact union of the spine's and th
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 from itertools import combinations
 import time
 
@@ -39,8 +40,8 @@ from entrance_access import match_entrance_approaches
 from exact_steiner import (_node_xy, block_v2_inputs, blocked_rights_of_way, edge_length, edge_line,
                            is_severe, loss_atoms_for, solve_group_steiner,
                            tier_counts, v2_kwargs)
-from geometry_audit import (_menger_radius_and_angle, audit_vehicle_alignment, build_swept_path_polygon,
-                            has_tight_internal_bend, vehicle_for_width)
+from geometry_audit import (VehicleProfile, _menger_radius_and_angle, audit_vehicle_alignment,
+                            build_swept_path_polygon, street_approach_points, tight_internal_bends, vehicle_for_width)
 from reblock_core import ROAD, build_graph, parcel_depth, tessellate
 
 
@@ -350,10 +351,14 @@ def solve_hierarchical_reblocking(
     existing_street_lines=None,
     allowed_area=None,
     protected_barriers=None,
+    preserve_footprints: bool = False,
     pedestrian_only: bool = False,
     max_severe: int | None = None,
     entrance_approaches=None,
     require_vehicle_check: bool = False,
+    vehicle_profile: VehicleProfile | None = None,
+    add_boundary_candidates: bool = False,
+    walking_shortcut_budget_m: float = 0.0,
 ) -> dict:
     """Two-stage hierarchical reblocking (module docstring). Buildings in a projected (metre) CRS.
 
@@ -377,6 +382,14 @@ def solve_hierarchical_reblocking(
     require_vehicle_check: exclude self-contained tight bends from vehicle candidates and screen
       planned vehicle bends, junctions, dead ends and swept impacts.
       If the spine fails, solve again for walking paths tied to mapped streets.
+    vehicle_profile: explicit screening envelope and maneuver parameters. The nominal road width
+      must accommodate the envelope. When omitted, retain the historical width-based profile.
+    preserve_footprints: treat occupied footprints as hard exclusions for proposed rights-of-way.
+      Door approaches still start at their own footprint boundaries.
+    add_boundary_candidates: join gap candidates and modeled parcel boundaries before routing.
+      Added alignments are costed new works and go through the standard footprint and vehicle checks.
+    walking_shortcut_budget_m: extra walking length available to reduce trips between already served
+      access points. The nominal footprint overlap area and severe-impact count may not increase.
     terminal_rule: when a building counts as served.
       "frontage" (default with a corridor_graph): the road builds half of an edge that runs along >= 1 m of its
         parcel boundary (split_for_frontage), so served means measured frontage; a building no candidate edge
@@ -400,6 +413,10 @@ def solve_hierarchical_reblocking(
       status: OPTIMAL | FEASIBLE | PARTIAL | INFEASIBLE | FAILED | NO_ENTRANCE_EVIDENCE).
     """
     mapped = existing_street_lines is not None
+    if not np.isfinite(walking_shortcut_budget_m) or walking_shortcut_budget_m < 0:
+        raise ValueError("walking_shortcut_budget_m must be finite and nonnegative")
+    if walking_shortcut_budget_m and not mapped:
+        raise ValueError("walking shortcuts require mapped streets")
     entrance_mode = entrance_approaches is not None
     if entrance_mode and not mapped:
         raise ValueError("entrance targets require mapped streets")
@@ -407,8 +424,21 @@ def solve_hierarchical_reblocking(
         raise ValueError("pedestrian_only requires mapped streets")
     if require_vehicle_check and not mapped:
         raise ValueError("the vehicle check requires mapped streets")
+    vehicle = vehicle_profile or vehicle_for_width(vehicular_width_m)
+    if vehicle_profile is not None:
+        dimensions = (vehicle.width_m, vehicle.wheelbase_m, vehicle.min_turning_radius_m, vehicle.max_dead_end_m)
+        if not require_vehicle_check or not all(np.isfinite(v) and v > 0 for v in dimensions):
+            raise ValueError("an explicit vehicle profile requires screening and positive, finite dimensions")
+        if vehicle.width_m > vehicular_width_m:
+            raise ValueError("vehicle screening envelope exceeds the nominal vehicle road width")
     bld = buildings_gdf.reset_index(drop=True)
     tess = tessellate(bld, block_poly)
+    if add_boundary_candidates:
+        from corridor_graph import with_parcel_boundaries
+        if corridor_graph is None:
+            from medial_graph import build_medial_axis_gap_graph
+            corridor_graph = build_medial_axis_gap_graph(block_poly, bld)
+        corridor_graph = with_parcel_boundaries(corridor_graph, tess.geometry.boundary)
     street_lines = list(existing_street_lines) if mapped else [block_poly.exterior]
     depth0 = access_depth(tess, street_lines) if mapped else parcel_depth(tess, block_poly)
     finite = depth0[np.isfinite(depth0)]
@@ -457,8 +487,10 @@ def solve_hierarchical_reblocking(
     groups_k1, n_unreach_k1 = _reachable(G, groups_k1)
     groups_k2, n_unreach_k2 = _reachable(G, groups_k2)
 
+    road_barriers = (shapely.union_all([protected_barriers, bld.geometry.union_all()])
+                     if preserve_footprints else protected_barriers)
     geometry_constraints = dict(civic=civic, buffer_mode=buffer_mode, allowed_area=allowed_area,
-                                protected_barriers=protected_barriers)
+                                protected_barriers=road_barriers)
     if max_severe is not None:
         geometry_constraints["min_overlap_m2"] = 0.0
     veh = block_v2_inputs(G, bld, vehicular_width_m, **geometry_constraints)
@@ -467,18 +499,22 @@ def solve_hierarchical_reblocking(
     assert edges == ped["edges"]
     tight_bend_edges = set()
     incompatible_vehicle_pairs = []
+    candidate_failures = []
     if mapped and require_vehicle_check and (not pedestrian_only or compare_flat):
-        vehicle = vehicle_for_width(vehicular_width_m)
         forbidden = set(veh["forbidden"])
-        tight_bend_edges = {
-            k for k, (u, v) in enumerate(edges)
-            if k not in forbidden and ROAD not in (u, v)
-            and has_tight_internal_bend(edge_line(G, u, v), vehicle)
-        }
+        for k, (u, v) in enumerate(edges):
+            if k in forbidden or ROAD in (u, v):
+                continue
+            for xy, radius in tight_internal_bends(edge_line(G, u, v), vehicle):
+                tight_bend_edges.add(k)
+                candidate_failures.append(dict(kind="candidate_bend", xy=xy, radius_m=radius))
         veh["forbidden"] = sorted(forbidden | tight_bend_edges)
         incompatible_vehicle_pairs = _incompatible_vehicle_turns(
-            G, edges, veh["forbidden"], vehicle, allowed_area, protected_barriers, civic,
+            G, edges, veh["forbidden"], vehicle, allowed_area, road_barriers, civic, candidate_failures,
         )
+        incompatible_vehicle_pairs.extend(_incompatible_street_entries(
+            G, edges, veh["forbidden"], vehicle, street_lines, candidate_failures,
+        ))
     common = dict(time_limit=time_limit, threads=threads, lambda_area=lambda_area, lambda_demo=lambda_demo,
                   max_severe=max_severe, deterministic_start=mapped)
     capped = max_severe is not None
@@ -490,18 +526,23 @@ def solve_hierarchical_reblocking(
         spine_targets = [g & reachable for g in groups_k2 if not reachable.isdisjoint(g)]
     n_screened_k2 = len(groups_k2) - len(spine_targets)
     t0 = time.time()
+    spine_options = common
+    if add_boundary_candidates and require_vehicle_check and spine_targets:
+        # Reserve part of the existing vehicle-stage budget for rerouting a failed connection.
+        spine_options = {**common, "time_limit": time_limit * 0.8}
     s1 = solve_group_steiner(edges, veh["lengths"], veh["roots"], spine_targets, beta_turn=beta_turn,
                              incompatible_pairs=incompatible_vehicle_pairs,
                              aggregate_flow=capped, directed=not capped,
-                             **v2_kwargs(veh), **common)
+                             **v2_kwargs(veh), **spine_options)
     s1["solve_s"] = time.time() - t0
     spine = _checked_selection(s1, veh, bld, max_severe)
     spine = [k for k in spine if ROAD not in edges[k]]
     retried_street_entries = 0
+    attempted_entry_failures = []
     if mapped and require_vehicle_check and spine:
         first_screen = _screen_vehicle_plan(
-            G, veh, bld, vehicular_width_m, s1["chosen"], spine, (),
-            allowed_area, protected_barriers, civic, max_severe, street_lines,
+            G, veh, bld, vehicle, s1["chosen"], spine, (),
+            allowed_area, road_barriers, civic, max_severe, street_lines,
         )
         failed_entries = {tuple(point) for point in first_screen.get("failed_street_entries", ())}
         blocked_links = {
@@ -511,6 +552,8 @@ def solve_hierarchical_reblocking(
         remaining = time_limit - (time.time() - t0)
         if blocked_links and remaining > 0:
             retried_street_entries = len(blocked_links)
+            attempted_entry_failures = [item for item in first_screen["maneuver_failures"]
+                                        if item["kind"] == "street_entry_turn"]
             retry_inputs = v2_kwargs(veh)
             retry_inputs["forbidden"] = sorted(set(veh["forbidden"]) | blocked_links)
             retry = solve_group_steiner(
@@ -523,12 +566,12 @@ def solve_hierarchical_reblocking(
             retry_spine = [k for k in retry_selected if ROAD not in edges[k]]
             if retry_spine:
                 retry_screen = _screen_vehicle_plan(
-                    G, veh, bld, vehicular_width_m, retry["chosen"], retry_spine, (),
-                    allowed_area, protected_barriers, civic, max_severe, street_lines,
+                    G, veh, bld, vehicle, retry["chosen"], retry_spine, (),
+                    allowed_area, road_barriers, civic, max_severe, street_lines,
                 )
                 original_share = _served(edges, s1["chosen"], veh["roots"], spine_targets, 0)
                 retry_share = _served(edges, retry_selected, veh["roots"], spine_targets, 0)
-                if retry_screen["status"] == "passed" and retry_share >= original_share:
+                if retry_screen["status"] == "passed" and (capped or retry_share >= original_share):
                     s1, spine = retry, retry_spine
             s1["solve_s"] = time.time() - t0
     spine_rows = [veh["buffers"][k] for k in spine]
@@ -556,6 +599,14 @@ def solve_hierarchical_reblocking(
     checked_spur = _checked_selection(s2, ped, bld, max_severe, fixed_rows=spine_rows)
     spine_indices = set(spine)
     spur = [k for k in checked_spur if ROAD not in edges[k] and k not in spine_indices]
+    shortcut_report = None
+    shortcut_edges = []
+    if walking_shortcut_budget_m:
+        shortcut_edges, shortcut_roots, shortcut_report = _walking_shortcuts(
+            G, ped, bld, spine, spur, spine_rows, groups_k1, street_lines, walking_shortcut_budget_m,
+        )
+        spur.extend(shortcut_edges)
+        checked_spur = list(dict.fromkeys([*checked_spur, *shortcut_edges, *shortcut_roots]))
 
     # Measured outcome: exact union loss of both tiers, and parcel layers against the new network
     bufs = [veh["buffers"][k] for k in spine] + [ped["buffers"][k] for k in spur]
@@ -583,7 +634,7 @@ def solve_hierarchical_reblocking(
     if entrance_mode:
         selected = nx.Graph()
         selected.add_node(ROAD)
-        selected.add_edges_from(edges[k] for k in s1["chosen"] + s2["chosen"])
+        selected.add_edges_from(edges[k] for k in s1["chosen"] + checked_spur)
         connected = nx.node_connected_component(selected, ROAD)
         entrance_approach_status = {}
         clear_buildings = {matched_doors[index] for index in door_groups}
@@ -633,7 +684,7 @@ def solve_hierarchical_reblocking(
         terminal_rule=rule, n_frontage_fallback=n_fallback,
         served_k2=None if pedestrian_only else
         _served(edges, s1["chosen"], veh["roots"], groups_k2, n_unreach_k2 if mapped else 0),
-        served_k1=_served(edges, s1["chosen"] + s2["chosen"], [ROAD], groups_k1, n_unreach_k1 if mapped else 0),
+        served_k1=_served(edges, s1["chosen"] + checked_spur, [ROAD], groups_k1, n_unreach_k1 if mapped else 0),
         block_k=int(finite.max()) if finite.size else 0,
         k_after_spine=int(fin(d_spine).max()) if fin(d_spine).size else 0,
         k_after_spurs=int(fin(d_all).max()) if fin(d_all).size else 0,
@@ -657,15 +708,20 @@ def solve_hierarchical_reblocking(
         n_walking_shortcut_sections=sum(G.edges[edges[k]].get("edge_type") == "clearance_shortcut" for k in spur),
         n_vehicle_curve_sections=sum(G.edges[edges[k]].get("edge_type") == "clearance_curve" for k in spine),
         n_walking_curve_sections=sum(G.edges[edges[k]].get("edge_type") == "clearance_curve" for k in spur),
+        n_vehicle_boundary_sections=sum(G.edges[edges[k]].get("edge_type") == "parcel_boundary" for k in spine),
+        n_walking_boundary_sections=sum(G.edges[edges[k]].get("edge_type") == "parcel_boundary" for k in spur),
+        walking_shortcut_edges=shortcut_edges, walking_shortcuts=shortcut_report,
     )
     if pedestrian_only:
         out["stage1"]["status"] = "skipped"
     if require_vehicle_check:
         out["vehicle_screen"] = _screen_vehicle_plan(
-            G, veh, bld, vehicular_width_m, s1["chosen"], spine, out["row_spur"],
-            allowed_area, protected_barriers, civic, max_severe, street_lines,
+            G, veh, bld, vehicle, s1["chosen"], spine, out["row_spur"],
+            allowed_area, road_barriers, civic, max_severe, street_lines,
         )
         out["vehicle_screen"]["retried_street_entries"] = retried_street_entries
+        out["vehicle_screen"]["retried_entry_failures"] = attempted_entry_failures
+        out["vehicle_screen"]["candidate_failures"] = candidate_failures
         no_admissible_spine = mapped and not pedestrian_only and not spine and spine_shortfall
         if out["vehicle_screen"]["status"] == "rejected" or no_admissible_spine:
             fallback = solve_hierarchical_reblocking(
@@ -674,9 +730,13 @@ def solve_hierarchical_reblocking(
                 threads=threads, compare_flat=compare_flat, warm_start_flat=warm_start_flat, terminal_rule=terminal_rule,
                 frontage_reach_m=frontage_reach_m, street_tol_m=street_tol_m, existing_street_lines=street_lines,
                 allowed_area=allowed_area, protected_barriers=protected_barriers, pedestrian_only=True,
+                preserve_footprints=preserve_footprints,
                 max_severe=max_severe, entrance_approaches=entrance_approaches, require_vehicle_check=True,
+                vehicle_profile=vehicle_profile,
+                walking_shortcut_budget_m=walking_shortcut_budget_m,
             )
             fallback["vehicle_screen"] = {**out["vehicle_screen"], "fallback": "pedestrian_only"}
+            fallback["rejected_vehicle_lines"] = out["spine_lines"]
             if no_admissible_spine:
                 fallback["vehicle_screen"]["fallback_reason"] = "no_vehicle_spine_found"
             fallback["n_tight_vehicle_bend_edges"] = len(tight_bend_edges)
@@ -692,8 +752,8 @@ def solve_hierarchical_reblocking(
         flat = [k for k in _checked_selection(sf, veh, bld, max_severe) if ROAD not in edges[k]]
         if require_vehicle_check:
             out["flat_vehicle_screen"] = _screen_vehicle_plan(
-                G, veh, bld, vehicular_width_m, sf["chosen"], flat, (),
-                allowed_area, protected_barriers, civic, max_severe, street_lines,
+                G, veh, bld, vehicle, sf["chosen"], flat, (),
+                allowed_area, road_barriers, civic, max_severe, street_lines,
             )
             if out["flat_vehicle_screen"]["status"] == "rejected":
                 flat = []
@@ -756,6 +816,71 @@ def _union_loss(bufs, bld, area) -> dict:
     return {int(b): float(min(1.0, a / max(area[int(b)], 1e-9))) for b, a in zip(cand, inter) if a > 1e-4}
 
 
+def _walking_shortcuts(graph, payload, buildings, spine, spurs, spine_rows, groups, streets, budget):
+    """Score added walking links on a real street network, with fixed trip endpoints."""
+    from metrics import NETWORK_GRID_M, _noded_access_graph, _valid_lines
+    from network_shortcuts import add_shortcuts
+
+    edges, lengths = payload["edges"], payload["lengths"]
+    spine_set = set(spine)
+    forbidden = set(payload["forbidden"]) - spine_set
+    candidates = [i for i, edge in enumerate(edges) if ROAD not in edge and i not in forbidden]
+    local_index = {edge_id: i for i, edge_id in enumerate(candidates)}
+    initial = [local_index[i] for i in spine + spurs]
+    street_links = {v if u == ROAD else u: i for i, (u, v) in enumerate(edges)
+                    if ROAD in (u, v) and i not in forbidden}
+    lines = [edge_line(graph, *edges[i]) for i in candidates]
+    existing = _valid_lines(streets)
+
+    def walk_graph(selection):
+        return _noded_access_graph(existing, [], [lines[i] for i in selection])[0]
+
+    original = walk_graph(initial)
+    access_points = []
+    for group in groups:
+        coords = (shapely.set_precision(shapely.Point(_node_xy(graph, node)), NETWORK_GRID_M).coords[0]
+                  for node in group if node != ROAD)
+        point = min((p for p in coords if p in original), default=None)
+        if point is not None:
+            access_points.append(point)
+    components = {node: i for i, comp in enumerate(nx.connected_components(original)) for node in comp}
+    pairs = [(a, b) for a, b in combinations(access_points, 2) if a != b and components[a] == components[b]]
+    report = dict(budget_m=budget, trip_pairs=len(pairs), added_length_m=0.0,
+                  mean_trip_before_m=None, mean_trip_after_m=None)
+    if not pairs:
+        return [], [], report
+
+    destinations = defaultdict(list)
+    for start, end in pairs:
+        destinations[start].append(end)
+    areas = payload["building_area"]
+    extra_rows = payload["buffers"]
+
+    def evaluate(selection):
+        network = walk_graph(selection)
+        distances = []
+        for start, ends in destinations.items():
+            paths = nx.single_source_dijkstra_path_length(network, start, weight="weight") if start in network else {}
+            distances.extend(paths.get(end, np.inf) for end in ends)
+        loss = _union_loss([*spine_rows, *(extra_rows[candidates[i]] for i in selection
+                                          if candidates[i] not in spine_set)], buildings, areas)
+        return dict(mean_travel_m=float(np.mean(distances)),
+                    overlap_m2=sum(areas[b] * share for b, share in loss.items()),
+                    severe_impacts=sum(is_severe(share, areas[b]) for b, share in loss.items()))
+
+    edge_hits = [{b for b, _ in payload["edge_overlaps"][i]} if i not in spine_set else set() for i in candidates]
+    base = evaluate(initial)
+    added = add_shortcuts(initial, street_links, [edges[i] for i in candidates], [lengths[i] for i in candidates],
+                          edge_hits, evaluate, sum(lengths[candidates[i]] for i in initial) + budget,
+                          max_overlap_m2=base["overlap_m2"], max_evaluations=120, min_added_length_m=0.5)
+    chosen = [candidates[i] for i in added]
+    new_roots = sorted({street_links[n] for i in chosen for n in edges[i] if n in street_links})
+    final = evaluate(initial + added) if added else base
+    report.update(added_length_m=float(sum(lengths[i] for i in chosen)),
+                  mean_trip_before_m=base["mean_travel_m"], mean_trip_after_m=final["mean_travel_m"])
+    return chosen, new_roots, report
+
+
 def _additional_loss_inputs(payload, bld, fixed_rows):
     """Measure the new loss outside the fixed spine, keeping the original footprint denominators."""
     fixed_row = shapely.union_all(fixed_rows)
@@ -789,7 +914,36 @@ def _checked_selection(solution, payload, bld, max_severe, *, fixed_rows=()):
     return solution["chosen"]
 
 
-def _incompatible_vehicle_turns(graph, edges, forbidden, vehicle, allowed_area, barriers, civic):
+def _incompatible_street_entries(graph, edges, forbidden, vehicle, streets, failures):
+    """Reject entry movements visible before longer corridors have been assembled."""
+    root_links, corridor_arms = {}, defaultdict(list)
+    forbidden = set(forbidden)
+    for index, (u, v) in enumerate(edges):
+        if index in forbidden:
+            continue
+        if ROAD in (u, v):
+            root_links[v if u == ROAD else u] = index
+            continue
+        line = edge_line(graph, u, v)
+        # The final audit samples min(3 m, half the corridor); this passage supplies the full 3 m.
+        if line.length >= 6:
+            corridor_arms[u].append((index, line.interpolate(3).coords[0]))
+            corridor_arms[v].append((index, line.interpolate(line.length - 3).coords[0]))
+    contacts = [node for node in root_links if node in corridor_arms]
+    incompatible = []
+    approach_points = street_approach_points(streets, (_node_xy(graph, n) for n in contacts))
+    for node, (xy, arms) in zip(contacts, approach_points, strict=True):
+        for edge, endpoint in corridor_arms[node]:
+            for arm in arms:
+                radius, angle = _menger_radius_and_angle(np.asarray(arm), np.asarray(xy), np.asarray(endpoint))
+                if angle >= 12 and radius < vehicle.min_turning_radius_m:
+                    failures.append(dict(kind="candidate_street_entry_turn", xy=xy, radius_m=float(radius)))
+                    incompatible.append((root_links[node], edge))
+                    break
+    return incompatible
+
+
+def _incompatible_vehicle_turns(graph, edges, forbidden, vehicle, allowed_area, barriers, civic, failures=None):
     """Screen turns with enough geometry on both sides of the shared node."""
     forbidden = set(forbidden)
     arms = defaultdict(list)
@@ -812,19 +966,26 @@ def _incompatible_vehicle_turns(graph, edges, forbidden, vehicle, allowed_area, 
             if angle < 12.0:
                 continue
             if radius < vehicle.min_turning_radius_m:
-                incompatible.append((a, b))
+                kind = "candidate_turn_radius"
             elif allowed_area is not None or barriers is not None:
                 movement = shapely.LineString([before, corner, after])
                 swept = build_swept_path_polygon([movement], vehicle)
-                if blocked_rights_of_way([swept], allowed_area, barriers)[0]:
-                    incompatible.append((a, b))
+                if not blocked_rights_of_way([swept], allowed_area, barriers)[0]:
+                    continue
+                kind = "candidate_turn_clearance"
+            else:
+                continue
+            incompatible.append((a, b))
+            if failures is not None:
+                failures.append(dict(kind=kind, xy=tuple(map(float, corner)), radius_m=float(radius)))
     return incompatible
 
 
-def _screen_vehicle_plan(original, payload, buildings, width, chosen, vehicle_edges, walking_rows,
+def _screen_vehicle_plan(original, payload, buildings, vehicle, chosen, vehicle_edges, walking_rows,
                          allowed_area, barriers, civic, max_severe, street_lines):
+    profile = dict(profile=vehicle.name, profile_parameters=asdict(vehicle))
     if not vehicle_edges:
-        return {"status": "no_spine"}
+        return {"status": "no_spine", **profile}
     edges = payload["edges"]
     graph = nx.Graph()
     for k in vehicle_edges:
@@ -834,25 +995,38 @@ def _screen_vehicle_plan(original, payload, buildings, width, chosen, vehicle_ed
         graph.add_node(v, pos=_node_xy(original, v))
         graph.add_edge(u, v, geometry=line, length_m=line.length)
     roots = {n for k in chosen if ROAD in edges[k] for n in edges[k] if n in graph}
-    audit = audit_vehicle_alignment(graph, buildings, vehicle_for_width(width), roots, street_lines)
+    audit = audit_vehicle_alignment(graph, buildings, vehicle, roots, street_lines)
     pavement = audit["road_polygon"]
     rows = [pavement, *walking_rows, *(payload["buffers"][k] for k in vehicle_edges)]
     area = payload["building_area"]
     loss = _union_loss(rows, buildings, area)
     severe = sum(is_severe(share, area[b]) for b, share in loss.items())
-    site_conflict = bool(blocked_rights_of_way([pavement], allowed_area, barriers)[0])
+    conflict_areas = []
+    if allowed_area is not None:
+        conflict_areas.append(("sweep_outside_allowed_area", pavement.difference(allowed_area)))
+    if barriers is not None:
+        conflict_areas.append(("sweep_hits_protected_barrier", pavement.intersection(barriers)))
     if civic is not None:
         civic_geometries = civic.geometry if hasattr(civic, "geometry") else civic
-        site_conflict |= any(pavement.intersects(geom) for geom in civic_geometries)
+        conflict_areas.extend(("sweep_hits_civic_feature", pavement.intersection(geom))
+                              for geom in civic_geometries)
+    conflict_locations = [dict(kind=kind, xy=part.representative_point().coords[0])
+                          for kind, geom in conflict_areas for part in shapely.get_parts(geom)
+                          if not part.is_empty]
     checks = {
         "noncompliant_bends": audit["noncompliant_bends"],
         "junction_turn_failures": audit["junction_turn_failures"],
         "dead_end_violations": audit["screened_dead_ends"],
         "unrooted_components": audit["unrooted_components"],
-        "swept_site_conflict": site_conflict,
+        "swept_site_conflict": bool(conflict_locations),
         "swept_cap_exceeded": max_severe is not None and severe > max_severe,
     }
-    return {"status": "rejected" if any(checks.values()) else "passed", "profile": audit["vehicle_profile"],
+    failures = ([dict(kind="bend_radius", **item) for item in audit["failing_bends"]]
+                + audit["failing_turns"]
+                + [dict(kind="dead_end", **item) for item in audit["dead_end_locations"]]
+                + conflict_locations)
+    return {"status": "rejected" if any(checks.values()) else "passed", **profile,
             "swept_severe_demolitions": severe, "swept_loss_m2": sum(area[b] * share for b, share in loss.items()),
             "failed_street_entries": audit["failed_street_entries"],
+            "maneuver_failures": failures,
             **checks}

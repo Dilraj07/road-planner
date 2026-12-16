@@ -211,9 +211,14 @@ def _menger_radius_and_angle(p0: np.ndarray, p1: np.ndarray, p2: np.ndarray) -> 
 
 def has_tight_internal_bend(line: LineString, vehicle: VehicleProfile) -> bool:
     """Identify bends that can be tested using only the candidate's own geometry."""
+    return next(tight_internal_bends(line, vehicle), None) is not None
+
+
+def tight_internal_bends(line: LineString, vehicle: VehicleProfile):
+    """Yield locations and estimated radii for bends wholly within a candidate."""
     chord_m = 3.0
     if line.length < 2 * chord_m:
-        return False
+        return
     coords = np.asarray(line.coords, dtype=float)
     distances = np.cumsum(np.linalg.norm(np.diff(coords, axis=0), axis=1))
     for distance, vertex in zip(distances[:-1], coords[1:-1]):
@@ -223,8 +228,7 @@ def has_tight_internal_bend(line: LineString, vehicle: VehicleProfile) -> bool:
         after = np.asarray(line.interpolate(distance + chord_m).coords[0])
         radius, angle = _menger_radius_and_angle(before, vertex, after)
         if angle >= 12.0 and radius < vehicle.min_turning_radius_m:
-            return True
-    return False
+            yield tuple(map(float, vertex)), float(radius)
 
 
 def build_swept_path_polygon(
@@ -313,7 +317,7 @@ def audit_corridor_drivability(
     total_bends = 0
     compliant_bends = 0
     sharp_turns_gt60 = 0
-    failing_bend_points: list[Point] = []
+    failing_bends = []
 
     for line in smoothed_polylines:
         if line.is_empty or line.length < 0.5:
@@ -333,7 +337,7 @@ def audit_corridor_drivability(
             if r_k >= vehicle.min_turning_radius_m:
                 compliant_bends += 1
             else:
-                failing_bend_points.append(Point(pts[i, 0], pts[i, 1]))
+                failing_bends.append(dict(xy=tuple(map(float, pts[i])), radius_m=float(r_k)))
 
     road_poly = build_swept_path_polygon(smoothed_polylines, vehicle)
     tier_counts = {"none": 0, "facade_clip": 0, "partial_retrofit": 0, "severe_demolition": 0}
@@ -363,8 +367,8 @@ def audit_corridor_drivability(
     dead_ends = audit_dead_ends(selected_graph, max_dead_end_m=vehicle.max_dead_end_m)
 
     feedback_edges: list[tuple[int, int]] = []
-    for pt in failing_bend_points:
-        zone = pt.buffer(2.5)
+    for bend in failing_bends:
+        zone = Point(bend["xy"]).buffer(2.5)
         for u, v, d in selected_graph.edges(data=True):
             geom = d.get("geometry")
             if geom is not None and geom.intersects(zone) and (u, v) not in feedback_edges and (v, u) not in feedback_edges:
@@ -378,6 +382,7 @@ def audit_corridor_drivability(
         "turn_compliance_pct": round(trc_pct, 1),
         "total_bends": total_bends,
         "noncompliant_bends": total_bends - compliant_bends,
+        "failing_bends": failing_bends,
         "sharp_turns_gt60": sharp_turns_gt60,
         "dead_end_violations": len(dead_ends),
         "dead_end_details": dead_ends,
@@ -456,6 +461,23 @@ def extract_corridor_polylines(
     return corridors
 
 
+def street_approach_points(streets, coordinates):
+    """Sample the existing street arms at each mapped contact."""
+    lines = [part for line in streets if line is not None for part in get_parts(line)
+             if isinstance(part, LineString) and not part.is_empty]
+    tree = STRtree(lines)
+    for coords in coordinates:
+        point = Point(coords)
+        arms = []
+        for index in tree.query(point, predicate="dwithin", distance=1e-6):
+            line = lines[index]
+            along = line.project(point)
+            for end in (max(0, along - 3), min(line.length, along + 3)):
+                if abs(end - along) > 1e-6:
+                    arms.append(line.interpolate(end).coords[0])
+        yield coords, arms
+
+
 def audit_vehicle_alignment(graph: nx.Graph, buildings, vehicle: VehicleProfile, street_nodes, streets=()) -> dict:
     """Screen the drawn alignment, junction movements and dead ends using a planar vehicle profile."""
     corridors = extract_corridor_polylines(graph, anchor_nodes=street_nodes)
@@ -482,19 +504,10 @@ def audit_vehicle_alignment(graph: nx.Graph, buildings, vehicle: VehicleProfile,
             junctions[line.coords[0]].append((line.interpolate(d).coords[0], True))
         if line.coords[-1] in junctions:
             junctions[line.coords[-1]].append((line.interpolate(line.length - d).coords[0], True))
-    street_lines = [part for line in streets if line is not None for part in get_parts(line)
-                    if isinstance(part, LineString) and not part.is_empty]
-    tree = STRtree(street_lines)
-    for n in street_nodes:
-        coords = tuple(graph.nodes[n]["pos"][:2])
-        point = Point(coords)
-        for index in tree.query(point, predicate="dwithin", distance=1e-6):
-            line = street_lines[index]
-            along = line.project(point)
-            for end in (max(0, along - 3), min(line.length, along + 3)):
-                if abs(end - along) > 1e-6:
-                    junctions[coords].append((line.interpolate(end).coords[0], False))
-    failures, turn_paths = 0, []
+    coordinates = (tuple(graph.nodes[n]["pos"][:2]) for n in street_nodes)
+    for coords, arms in street_approach_points(streets, coordinates):
+        junctions[coords].extend((arm, False) for arm in arms)
+    turn_failures, turn_paths = [], []
     failed_entries = set()
     for junction, points in junctions.items():
         for (a, new_a), (b, new_b) in combinations(points, 2):
@@ -504,11 +517,18 @@ def audit_vehicle_alignment(graph: nx.Graph, buildings, vehicle: VehicleProfile,
             if angle < 12:
                 continue
             if radius < vehicle.min_turning_radius_m:
-                failures += 1
+                turn_failures.append(dict(
+                    kind="street_entry_turn" if new_a != new_b else "junction_turn",
+                    xy=junction, approaches=(a, b), radius_m=float(radius),
+                ))
                 if new_a != new_b:
                     failed_entries.add(junction)
             turn_paths.append(LineString([a, junction, b]))
-    audit.update(junction_turn_failures=failures, screened_dead_ends=len(overdue),
+    audit.update(junction_turn_failures=len(turn_failures), failing_turns=turn_failures,
+                 screened_dead_ends=len(overdue), dead_end_locations=[
+                     dict(xy=tuple(graph.nodes[n]["pos"][:2]), distance_to_exit_m=distances.get(n))
+                     for n in overdue
+                 ],
                  failed_street_entries=sorted(failed_entries),
                  unrooted_components=unrooted,
                  road_polygon=unary_union([audit["road_polygon"], build_swept_path_polygon(turn_paths, vehicle)]))

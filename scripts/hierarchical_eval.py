@@ -58,6 +58,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from data_loader import assign_buildings, clean_buildings, load_area, polygonize_blocks  # noqa: E402
 from entrance_access import ENTRANCE_STATES  # noqa: E402
 from exact_steiner import TAU_DEMO  # noqa: E402
+from geometry_audit import VEHICLE_PROFILES  # noqa: E402
 from hierarchical_plan import UNSERVED_REASONS, solve_hierarchical_reblocking  # noqa: E402
 from metrics import compute_network_access_metrics  # noqa: E402
 from reblock_core import parcel_depth, tessellate  # noqa: E402
@@ -71,7 +72,8 @@ COLUMNS = [
     "status", "stage1_status", "stage1_gap", "stage2_status", "stage2_gap", "flat_status", "flat_gap",
     "stage1_targets", "stage1_covered", "stage1_coverage_upper", "stage1_start_used",
     "stage2_targets", "stage2_covered", "stage2_coverage_upper", "stage2_start_used",
-    "require_vehicle_check", "vehicle_screen", "flat_vehicle_screen",
+    "require_vehicle_check", "vehicle_profile", "vehicle_screen", "flat_vehicle_screen",
+    "walking_shortcut_budget_m", "walking_shortcuts",
     "stage1_s", "stage2_s", "flat_s", "detached_edges", "graph", "terminal_rule", "n_candidate_edges",
     "civic_mode", "n_civic", "vehicular_width_m", "pedestrian_width_m", "lambda_area", "lambda_demo", "beta_turn",
     "tau_demo", "n_unserved_k1", "unserved_no_cell", "unserved_no_frontage_edge", "unserved_vertex_rule",
@@ -284,13 +286,26 @@ def run(a):
     out = shard_path(a.out, a.shard)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
+    fields = COLUMNS
     if out.exists() and out.stat().st_size:
         prev = pd.read_csv(out, dtype=str)       # solved or definitively unmatched; load errors are retried
         cap_key = "" if a.max_severe is None else str(a.max_severe)
-        if (list(prev.columns) != COLUMNS or set(prev.street_root_mode.dropna()) - {a.street_roots}
+        optional = set()
+        if not a.vehicle_profile and "vehicle_profile" not in prev:
+            optional.add("vehicle_profile")
+        if not a.walking_shortcut_budget and "walking_shortcut_budget_m" not in prev:
+            optional.update(("walking_shortcut_budget_m", "walking_shortcuts"))
+        fields = [field for field in COLUMNS if field not in optional]
+        profiles_match = ("vehicle_profile" not in fields
+                          or ("vehicle_profile" in prev and prev.vehicle_profile.fillna("").eq(a.vehicle_profile or "").all()))
+        if (list(prev.columns) != fields or set(prev.street_root_mode.dropna()) - {a.street_roots}
+                or set(prev.graph.dropna()) - {a.graph}
                 or set(prev.plan_mode.dropna()) - {plan_mode}
                 or set(prev.walking_target_basis.dropna()) - {target_basis}
                 or prev.require_vehicle_check.fillna("False").ne(str(a.require_vehicle_check)).any()
+                or not profiles_match
+                or ("walking_shortcut_budget_m" in prev and pd.to_numeric(
+                    prev.walking_shortcut_budget_m, errors="coerce").fillna(0).ne(a.walking_shortcut_budget).any())
                 or prev.max_severe.fillna("").ne(cap_key).any()
                 or set(prev.evidence_id.dropna()) - {evidence_id}):
             raise ValueError(f"{out} has a different schema, plan settings or evidence; choose a new --out")
@@ -320,7 +335,7 @@ def run(a):
     commit = commit_id()
     print(f"hierarchical eval shard {a.shard}: {len(targets)} blocks, graph {a.graph}, commit {commit}", flush=True)
     fh = open(out, "a", newline="", encoding="utf-8")
-    w = csv.DictWriter(fh, fieldnames=COLUMNS)
+    w = csv.DictWriter(fh, fieldnames=fields)
     if out.stat().st_size == 0:
         w.writeheader()
     areas = {}
@@ -344,6 +359,10 @@ def run(a):
                     time_limit_s=a.time_limit, commit=commit, street_root_mode=a.street_roots, plan_mode=plan_mode,
                     evidence_id=evidence_id, max_severe=a.max_severe, walking_target_basis=target_basis,
                     require_vehicle_check=a.require_vehicle_check)
+        if "vehicle_profile" in fields:
+            base["vehicle_profile"] = a.vehicle_profile
+        if "walking_shortcut_budget_m" in fields:
+            base["walking_shortcut_budget_m"] = a.walking_shortcut_budget
         try:
             alleys = civic = None
             if site is not None:
@@ -378,7 +397,7 @@ def run(a):
                 civic = None if civic_g is None else list(civic_g.geometry)
                 base["n_civic"] = 0 if civic is None else len(civic)
             G = None
-            if a.graph in ("medial", "medial-shortcuts", "medial-curves"):
+            if a.graph in ("medial", "medial-shortcuts", "medial-curves", "hybrid"):
                 from medial_graph import add_clearance_curves, add_clearance_shortcuts, build_medial_axis_gap_graph
                 G = build_medial_axis_gap_graph(poly, b, existing_alleys_gdf=alleys, sample_step_m=1.5)
                 if a.graph in ("medial-shortcuts", "medial-curves"):
@@ -396,7 +415,12 @@ def run(a):
                                               protected_barriers=barriers, pedestrian_only=a.pedestrian_only,
                                               max_severe=a.max_severe,
                                               entrance_approaches=approaches if a.entrance_targets else None,
-                                              require_vehicle_check=a.require_vehicle_check)
+                                              require_vehicle_check=a.require_vehicle_check,
+                                              vehicle_profile=VEHICLE_PROFILES.get(a.vehicle_profile),
+                                              add_boundary_candidates=a.graph == "hybrid",
+                                              walking_shortcut_budget_m=a.walking_shortcut_budget)
+            if "walking_shortcuts" in fields:
+                base["walking_shortcuts"] = json.dumps(r["walking_shortcuts"])
             tiers, ftiers = r["damage_tiers"], r["flat_damage_tiers"]
             why = list(r["unserved_k1"].values())
             extra = {"n_unserved_k1": r["n_unserved_k1"],
@@ -485,6 +509,8 @@ def load_rows(out):
     if (d.street_root_mode.nunique() > 1 or d.plan_mode.nunique() > 1 or d.evidence_id.nunique() > 1
             or d.walking_target_basis.nunique() > 1
             or d.require_vehicle_check.nunique() > 1
+            or d.vehicle_profile.fillna("").nunique() > 1
+            or d.walking_shortcut_budget_m.fillna(0).nunique() > 1
             or d.max_severe.fillna(-1).nunique() > 1):
         raise ValueError("Results with different plan settings or spatial evidence need separate directories")
     d["_solved"] = d.status.notna().astype(int)
@@ -562,7 +588,7 @@ def main():
     ap.add_argument("--eligible", action="store_true", help="only slums that pass the site eligibility gate")
     ap.add_argument("--eligible-csv", default=str(ROOT / "results" / "audit" / "bengaluru_eligibility_funnel.csv"))
     ap.add_argument("--site", default=None, help="curated site in data/clean_sites (e.g. dar_tandale)")
-    ap.add_argument("--graph", choices=["tess", "medial", "medial-shortcuts", "medial-curves"], default="tess")
+    ap.add_argument("--graph", choices=["tess", "medial", "medial-shortcuts", "medial-curves", "hybrid"], default="tess")
     ap.add_argument("--street-roots", choices=["mapped", "boundary"], default="mapped",
                     help="use mapped street ties, or the historical perimeter assumption")
     ap.add_argument("--allowed-area", help="polygon layer covering permitted works and street tie-ins")
@@ -570,6 +596,8 @@ def main():
     ap.add_argument("--entrance-approaches", help="walking LineStrings digitized from doors towards the road network")
     ap.add_argument("--entrance-targets", action="store_true", help="use mapped door approaches as walking targets")
     ap.add_argument("--pedestrian-only", action="store_true", help="build only walking paths tied to mapped streets")
+    ap.add_argument("--walking-shortcut-budget", type=float, default=0.0, metavar="METRES",
+                    help="extra walking length to reduce trips without increasing modeled footprint overlap")
     ap.add_argument("--civic", choices=["all", "structures", "none"], default="all",
                     help="--site: which civic anchors are never cut (select_civic)")
     ap.add_argument("--sample", type=int, default=45, help="stratified sample size; 0 = every block")
@@ -582,6 +610,8 @@ def main():
     ap.add_argument("--max-severe", type=int, help="cap severe footprint impacts across the proposed rights-of-way")
     ap.add_argument("--require-vehicle-check", action=argparse.BooleanOptionalAction, default=None,
                     help="screen vehicle maneuvers and use a walking plan if the spine fails (default for mapped runs)")
+    ap.add_argument("--vehicle-profile", choices=VEHICLE_PROFILES,
+                    help="select a vehicle screening envelope independently of --width")
     ap.add_argument("--beta-turn", type=float, default=8.0)
     ap.add_argument("--time-limit", type=float, default=120.0, help="seconds per MILP solve")
     ap.add_argument("--threads", type=int, default=0)
@@ -600,8 +630,14 @@ def main():
         ap.error("--entrance-targets requires --entrance-approaches")
     if a.pedestrian_only and a.street_roots != "mapped":
         ap.error("--pedestrian-only requires mapped streets")
+    if not np.isfinite(a.walking_shortcut_budget) or a.walking_shortcut_budget < 0:
+        ap.error("--walking-shortcut-budget must be finite and nonnegative")
+    if a.walking_shortcut_budget and a.street_roots != "mapped":
+        ap.error("--walking-shortcut-budget requires mapped streets")
     if a.require_vehicle_check and a.street_roots != "mapped":
         ap.error("--require-vehicle-check requires mapped streets")
+    if a.vehicle_profile and (not a.require_vehicle_check or VEHICLE_PROFILES[a.vehicle_profile].width_m > a.width):
+        ap.error("--vehicle-profile requires screening and an envelope no wider than --width")
     if a.max_severe is not None and a.max_severe < 0:
         ap.error("--max-severe requires a nonnegative integer")
     if a.out is None:
@@ -616,6 +652,12 @@ def main():
             run_mode += f"_severe_{a.max_severe}"
         if a.require_vehicle_check:
             run_mode += "_vehicle_checked"
+        if a.vehicle_profile:
+            run_mode += f"_{a.vehicle_profile}"
+        if a.graph == "hybrid":
+            run_mode += "_hybrid"
+        if a.walking_shortcut_budget:
+            run_mode += f"_walk_shortcuts_{a.walking_shortcut_budget:g}m"
         a.out = str(OUT_DIR / run_mode / "hier_blocks.csv")
     summarise(a) if a.summarise else run(a)
 

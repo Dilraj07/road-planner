@@ -529,12 +529,20 @@ def solve_group_steiner(edges, lengths, roots, groups, lam: float = 0.0, edge_hi
             h.setSolution(nE, idx, start_y)
         except Exception:
             pass
-    h.run()
-    status = h.modelStatusToString(h.getModelStatus())
-    solution = h.getSolution()
-    info = h.getInfo()
-    used_fallback = not solution.value_valid and status == "Time limit reached" and feasible_start is not None
-    if not (solution.value_valid or used_fallback) or status in ("Infeasible", "Unbounded", "ModelError"):
+    try:
+        h.run()
+        status = h.modelStatusToString(h.getModelStatus())
+        solution = h.getSolution()
+        info = h.getInfo()
+    except MemoryError:
+        if not deterministic_start:
+            raise
+        del h
+        status, solution, info = "Memory limit reached", None, None
+    incumbent = solution is not None and solution.value_valid
+    used_fallback = (not incumbent and status in ("Time limit reached", "Memory limit reached")
+                     and feasible_start is not None)
+    if not (incumbent or used_fallback) or status in ("Infeasible", "Unbounded", "ModelError"):
         return fail(status)
     chosen = feasible_start if used_fallback else [k for k in range(nE) if solution.col_value[k] > 0.5]
     dead = _detached([E[k] for k in chosen], R)    # time-limit incumbents can carry flowless edges: drop them

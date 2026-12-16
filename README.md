@@ -119,6 +119,29 @@ Mapped solves start with a deterministic set of routes. Evaluation CSVs report
 the number of admitted targets, targets covered, the coverage upper bound,
 and whether the solver returned the start after reaching its time limit.
 
+Use `--graph hybrid` to combine the gap-based graph with modeled parcel boundaries.
+Where the gaps run out, those boundaries give the solver additional costed alignments.
+Every proposed corridor still goes through the same footprint, site and vehicle checks.
+For the Sri Ram Nagar pilot, use `--hybrid` and choose a separate `--out` directory.
+Use `--walking-shortcut-budget 20` to let a mapped run spend up to 20 additional metres on walking connections.
+The search compares trips between the same served access points, follows actual street geometry, and keeps the original footprint overlap and severe-impact limits. Candidate connections shorter than 0.5 m are excluded. The scorecard reports trips before and after the search.
+
+### Sri Ram Nagar planning pilot
+
+```powershell
+python tools/reporting/run_sri_ram_nagar_pilot.py --vehicle-profile mini_fire_tender
+```
+
+The pilot uses the frozen Bengaluru street snapshot identified in the [matched comparison](results/audit/bengaluru_screening_ablation/README.md).
+It writes `options.png`, `scorecard.json` and `field_review_points.geojson` to `reports/sri_ram_nagar_pilot/`.
+The three panels show existing access, a walking upgrade and the outcome of vehicle screening. The scorecard reports modeled frontage and building entrance outcomes. Missing entrance evidence counts as unknown. The GeoJSON marks proposed street contacts, source street lines crossing mapped footprints, and locations flagged by the vehicle screen.
+
+Supply `--entrance-approaches`, `--allowed-area` and `--protected-barriers` to rerun with local evidence.
+Use `--exclude-footprint-crossings --out reports/sri_ram_nagar_pilot_street_check` for a sensitivity run that cuts street lines at mapped footprints and drops the fragments disconnected from streets outside the study boundary.
+The `--vehicle-profile` option in both the pilot and `scripts/hierarchical_eval.py` selects the screening envelope and maneuver parameters independently of the nominal `--width`. The named profiles are assumptions for desktop comparison. Confirm the service vehicle, grades, usable clearances and street movements on site before advancing a design.
+
+Run `python tools/reporting/sri_ram_nagar_fieldwork.py` to turn the pilot's review points into an editable QGIS GeoPackage. The [field guide](docs/SRI_RAM_NAGAR_FIELDWORK.md) explains the survey layers, which locations to visit first, and how to validate and rerun the pilot with accepted observations.
+
 ## Repository Layout
 
 | Path | Purpose & Key Components |
@@ -132,7 +155,7 @@ and whether the solver returned the start after reaching its time limit.
 | `scripts/compare_geometry_v1_v2.py` | Statistical & visual benchmark comparator (Centroid Voronoi vs. Medial Axis). |
 | `scripts/run_eligibility_gate.py` | Evaluates settlement blocks against the 4-rule feasibility gate. |
 | `tools/reporting/generate_dilraj_showcase.py` | Generates 300 DPI 4-panel master presentation visual (`results/figures/dilraj_geometry_showcase.png`). |
-| `results/export_layers/dar_tandale/` | Clean exported GeoPackages and drivability scorecard for Dar es Salaam Tandale ground truth. |
+| `results/export_layers/dar_tandale/` | GeoPackages and a candidate-geometry scorecard from the synthetic Tandale fixture. |
 | `tests/` | Solver, geometry, access and evaluation regression tests. |
 | `docs/audits/DILRAJ_GEOMETRY_DRIVABILITY_REPORT.md` | Formal engineering specification, empirical benchmarks, and oral defense script. |
 

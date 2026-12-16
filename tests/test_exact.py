@@ -4,9 +4,21 @@ import random
 import sys
 
 import networkx as nx
+import highspy
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 from exact_steiner import solve_group_steiner  # noqa: E402
+
+
+def test_memory_limit_preserves_checked_start(monkeypatch):
+    def exhaust_memory(_):
+        raise MemoryError
+
+    monkeypatch.setattr(highspy.Highs, "run", exhaust_memory)
+    result = solve_group_steiner([(0, 1), (1, 2)], [1, 1], {0}, [{2}], deterministic_start=True)
+    assert result["status"] == "Memory limit reached"
+    assert result["chosen"] == [0, 1]
+    assert result["coverage_served"] == 1 and result["used_start_as_result"]
 
 
 def _brute(E, L, H, roots, groups, lam):
