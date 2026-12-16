@@ -73,8 +73,8 @@ def generate_master_showcase(out_path: Path = Path("results/figures/dilraj_geome
     # Centroids and Voronoi
     c1, c2, c3 = large_house.centroid, small_shack.centroid, corner_house.centroid
     ax1.scatter([c1.x, c2.x, c3.x], [c1.y, c2.y, c3.y], color="#78281f", s=50, zorder=5, label="Centroid Seeds")
-    ax1.annotate("120 m² House", (15, 20), ha="center", va="center", fontsize=10, fontweight="bold", color="#78281f")
-    ax1.annotate("15 m² Shack", (32, 18), ha="center", va="center", fontsize=9, fontweight="bold", color="#78281f")
+    ax1.annotate("600 m² House", (15, 20), ha="center", va="center", fontsize=10, fontweight="bold", color="#78281f")
+    ax1.annotate("36 m² Shack", (32, 18), ha="center", va="center", fontsize=9, fontweight="bold", color="#78281f")
 
     # Midpoint inside large house
     mid_x, mid_y = (c1.x + c2.x) / 2, (c1.y + c2.y) / 2
@@ -143,8 +143,8 @@ def generate_master_showcase(out_path: Path = Path("results/figures/dilraj_geome
         arrowprops=dict(facecolor="#1e8449", shrink=0.08, width=1.5, headwidth=6),
         fontsize=9, fontweight="bold", color="#145a32", bbox=dict(boxstyle="round,pad=0.3", fc="#d5f5e3", ec="#27ae60")
     )
-    ax2.annotate("120 m² House\n(Spared)", (15, 20), ha="center", va="center", fontsize=10, fontweight="bold", color="#196f3d")
-    ax2.annotate("15 m² Shack\n(Spared)", (32, 18), ha="center", va="center", fontsize=9, fontweight="bold", color="#196f3d")
+    ax2.annotate("600 m² House\n(Spared)", (15, 20), ha="center", va="center", fontsize=10, fontweight="bold", color="#196f3d")
+    ax2.annotate("36 m² Shack\n(Spared)", (32, 18), ha="center", va="center", fontsize=9, fontweight="bold", color="#196f3d")
 
     ax2.set_xlim(-2, 62)
     ax2.set_ylim(-2, 42)
@@ -167,8 +167,8 @@ def generate_master_showcase(out_path: Path = Path("results/figures/dilraj_geome
     ax3 = fig.add_subplot(gs[1, 0])
     ax3.set_facecolor("#ffffff")
     ax3.set_title(
-        "3. Ground-Truth Deployment: Dar es Salaam (Tandale)\n"
-        "64 Surveyed Dwellings | Collision-Aware Elastic Band Smoothing",
+        "3. Geometry Demo: Dar es Salaam Fixture (Tandale)\n"
+        "64 Synthetic Dwellings | Collision-Aware Elastic Band Smoothing",
         fontsize=13, fontweight="bold", color="#1b4f72", pad=10
     )
 
@@ -197,7 +197,7 @@ def generate_master_showcase(out_path: Path = Path("results/figures/dilraj_geome
 
     ax3.set_axis_off()
     custom_legend_3 = [
-        mpatches.Patch(facecolor="#eaeded", edgecolor="#7f8c8d", label="Surveyed Dwellings (64)"),
+        mpatches.Patch(facecolor="#eaeded", edgecolor="#7f8c8d", label="Fixture Dwellings (64)"),
         plt.Line2D([0], [0], color="#a9dfbf", lw=1.5, label="Void Candidate Graph (310 edges)"),
         mpatches.Patch(facecolor="#aed6f1", edgecolor="#2980b9", alpha=0.6, label="Swept-Path Carriageway (4.0m)"),
         plt.Line2D([0], [0], color="#1b4f72", lw=2.5, label="Elastic Band Smoothed Corridors"),

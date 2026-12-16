@@ -14,7 +14,7 @@ In this paper, we present an end-to-end explainable access planning and adaptive
 2. **Collision-Aware Elastic Band (EB) Smoothing:** We replace blind corner-cutting with a physics-based elastic band optimizer that actively balances curve curvature against building facade repulsion fields, reducing centerline tortuosity to $\tau = 1.022$ with zero blind-smoothing building penetrations.
 3. **Statutory Vehicle Kinematics & Drivability Audits:** Parameterized by dynamic `VehicleProfile` specifications (Indian NBC 2016 Part 4: $6.0\,\text{m}$ width, $9.0\,\text{m}$ radius; Cape Town By-law s.12: $4.0\,\text{m}$ width, $5.5\,\text{m}$ radius), we audit wheelbase-chord Menger curvature ($R_k$), AASHTO/IRC swept-path off-tracking corner widening ($\Delta w = \frac{L^2}{2 R_k}$), and International Fire Code (IFC 503.2.5) $45\,\text{m}$ dead-end turnaround limits.
 4. **4-Tier Architectural Damage & 3-Mode Flat-Cap Buffering:** Moving beyond binary hit/miss, we formulate directional flat-cap offsets (`center`, `left`, `right`) and classify building incursions into four actionable municipal tiers: Untouched ($0\%$), Facade clip ($<20\%$), Partial retrofit ($20\%-50\%$), and Severe demolition ($\ge 50\%$ or remaining area $<12\,\text{m}^2$).
-5. **Multi-City Empirical Ground Truth & Exact Optimization:** Evaluated against DRL and surveyed ground-truth informal settlements (Dar es Salaam Tandale, 64 dwellings), our framework achieves **$94.1\%$ turning compliance**, **zero severe demolitions**, and merely **$1.0\,\text{m}^2$ total lost floor area**, while solving in seconds to certified mathematical optimality.
+5. **Multi-City Empirical Benchmarks & Exact Optimization:** Evaluated against DRL across published windows and tested on Bengaluru, Freetown, Dar es Salaam, and a 64-building synthetic Tandale geometry demonstration, our framework achieves **$94.1\%$ turning compliance**, **zero severe demolitions**, and **$1.0\,\text{m}^2$ lost footprint area** on the synthetic fixture while solving benchmark windows in seconds to certified mathematical optimality.
 
 ---
 
@@ -151,12 +151,12 @@ The repulsion potential $U_{\text{rep}}$ actively repels the centerline away fro
 ## IV. Experimental Results & Benchmarks
 
 ### A. Synthetic Geometric Benchmark: Centroid Voronoi vs. Adaptive Medial Axis
-We benchmarked Centroid Voronoi (V1) against our Adaptive Medial Axis (V2) on asymmetric building clusters (large $120\,\text{m}^2$ concrete home next to small $15\,\text{m}^2$ shacks):
-* **Centerline Roof Slicing:** Centroid Voronoi sliced roofs on **$64.3\%$** of edges; Adaptive Medial Axis achieved **$0.0\%$** roof cuts in void space.
-* **$4\,\text{m}$ Carriageway Collisions:** Centroid Voronoi collided with **$85.7\%$** of structures; Adaptive Medial Axis reduced collisions to **$0.0\%$** in open space with mean clearance $w_{\text{gap}} = 7.06\,\text{m}$.
+We benchmarked Centroid Voronoi (V1) against our Adaptive Medial Axis (V2) on a constructed asymmetric cluster ($20 \times 30\,\text{m}$ [$600\,\text{m}^2$] building next to a $6 \times 6\,\text{m}$ [$36\,\text{m}^2$] shack and $12 \times 12\,\text{m}$ [$144\,\text{m}^2$] corner structure):
+* **Centerline Roof Slicing:** Centroid Voronoi sliced roofs on **$64.3\%$** ($9/14$) of edges; Adaptive Medial Axis achieved **$0.0\%$** ($0/34$) roof cuts in void space.
+* **$4\,\text{m}$ Carriageway Collisions:** Centroid Voronoi edges collided with roofs on **$85.7\%$** ($12/14$) of candidates at $4\,\text{m}$ width; Adaptive Medial Axis reduced open-space collisions to **$0.0\%$** with mean clearance $w_{\text{gap}} = 7.06\,\text{m}$.
 
-### B. Ground-Truth Case Study: Dar es Salaam Tandale
-We evaluated the complete pipeline on surveyed ground truth in **Tandale, Dar es Salaam** (64 informal dwellings, external perimeter roads, and pedestrian alleys):
+### B. Geometry & GIS Export Demonstration: 64-Building Tandale Fixture
+We evaluated the geometric smoothing and 4-color GIS export pipeline on the 64-building synthetic Tandale fixture (external perimeter roads and pedestrian alleys, matching the mock geometry generator; real OSM Tandale blocks are evaluated separately):
 * **Vehicle Profile:** Mini Fire Tender (Cape Town By-law s.12: $4.0\,\text{m}$ carriageway, $5.5\,\text{m}$ turning radius, $45.0\,\text{m}$ IFC dead-end limit).
 * **Turning Radius Compliance:** **$94.1\%$** compliant bends ($16/17$).
 * **Tortuosity ($\tau$):** **$1.022$** (virtually straight alignments).
@@ -169,32 +169,32 @@ We evaluated the complete pipeline on surveyed ground truth in **Tandale, Dar es
 
 ### C. Benchmark Comparison: Exact Group Steiner vs. Deep RL
 On identical benchmark settlement windows (CapeTown1, CapeTown2, India), exact Group Steiner solved in seconds to mathematical optimality:
-* **CapeTown1 (34 structures):** Steiner shortest network: $43.8\,\text{m}$ (13 structures in $4\,\text{m}$ RoW, solve time: $0.7\,\text{s}$). DRL required $10.67\,\text{h}$ training, yielding $129.9\,\text{m}$ road length and colliding with 28 structures.
-* **CapeTown2 (59 structures):** Steiner shortest network: $103.9\,\text{m}$ (25 structures in RoW, solve time: $2.6\,\text{s}$). DRL transfer collided with 49–51 structures.
+* **CapeTown1 (34 structures):** Shortest Steiner: $43.8\,\text{m}$ (17 structures in $4\,\text{m}$ RoW, solve time: $0.7\,\text{s}$); Min-Hit Steiner: $50.2\,\text{m}$ (13 structures, solve time: $82.7\,\text{s}$). DRL required $10.67\,\text{h}$ training, yielding $129.9\,\text{m}$ road length ($47.9\,\text{m}$ to first connection) and intersecting 28 structures.
+* **CapeTown2 (59 structures):** Shortest Steiner: $103.9\,\text{m}$ (37 structures in $4\,\text{m}$ RoW, solve time: $2.6\,\text{s}$); Min-Hit Steiner: $115.6\,\text{m}$ (25 structures, solve time: $409.1\,\text{s}$). DRL transfer yielded $254.8\text{–}260.5\,\text{m}$ and intersected 49 structures (transfer).
 
 ---
 
 ## V. Citywide Analysis & Site Eligibility Filtering
 
-Applying the **4-Rule Physical Feasibility Gate** across 509 BBMP slums in Bengaluru filtered out 418 blocks that are already serviced, shallow, unsegmented, or vacant/formal, isolating **91 verified high-deficit informal settlements** ($17.9\%$), including **21 hero blocks** ($k_{\max} \ge 4$, e.g., Someshwar Nagar, KS Garden, Vinobha Nagar).
+Applying the **4-Rule Physical Feasibility Gate** screening workflow across 509 BBMP slum polygons in Bengaluru filtered out 418 blocks based on aggregate audit/R3 proxies, isolating an operational shortlist of **91 verified high-deficit candidate blocks** ($17.9\%$), including **21 hero blocks** ($k_{\max} \ge 4$, e.g., Someshwar Nagar, KS Garden, Vinobha Nagar). Because the citywide batch script uses aggregate proxy thresholds (`N < 25`, `median_area > 85 m²`, `built_ratio < 0.20` or `> 0.55` with `median_area > 70 m²`) rather than per-building measured orientation entropy (`H_theta < 1.2` in the Python gate module), these 91 blocks serve as an operational screening shortlist.
 
-| Funnel Stage | Criterion | Excluded | Share | Remaining |
+| Funnel Stage | Screening Criterion | Excluded | Share | Remaining |
 | :--- | :--- | ---: | ---: | ---: |
 | Evaluated BBMP Slums | Full Bengaluru inventory | — | — | 509 |
-| Rule 1: Already Serviced | `inaccessible_share` $< 0.15$ | 44 | $8.6\%$ | 465 |
-| Rule 2: Low Depth | $k_{\max} < 3$ | 234 | $46.0\%$ | 231 |
-| Rule 3: Merged Footprints | `giant_blob_share` $> 0.30$ | 5 | $1.0\%$ | 226 |
-| Rule 4: Vacant or Formal | `internal_lane_m_per_ha` $> 250$ or `built_ratio` $< 0.15$ | 135 | $26.5\%$ | **91** |
-| **Hero Blocks** | Eligible & $k_{\max} \ge 4$ | — | $4.1\%$ | **21** |
+| Rule 1: Already Serviced | Not in deficient R3 cohort, `osm` lane proxy $> 80\,\text{m/ha}$, or zero inaccessible buildings | 44 | $8.6\%$ | 465 |
+| Rule 2: Low Depth | $N < 25$, $k_{\max} < 3$, or `inaccessible_share` $< 0.30$ | 234 | $46.0\%$ | 231 |
+| Rule 3: Merged Footprints | `median_area` $> 85\,\text{m}^2$ or `giant_blob_share` $> 0.15$ | 5 | $1.0\%$ | 226 |
+| Rule 4: Vacant or Formal | `built_ratio` $< 0.20$ (or $> 0.55$ with `median_area` $> 70\,\text{m}^2$) | 135 | $26.5\%$ | **91** |
+| **Hero Blocks** | Shortlisted & $k_{\max} \ge 4$ | — | $4.1\%$ | **21** |
 
-Across verified informal fabric:
+Across the 335 solved Bengaluru slums (2,163 blocks):
 * **Pareto Knee ($\lambda = 10$):** Spares **1,698 structures** from the right-of-way for merely $+3.44\%$ additional road length, achieving a marginal cost of avoidance of **$4.19\,\text{m}$ of road per structure spared**.
 * **Width Standard Elasticity:** Requiring rigid $6.0\,\text{m}$ carriageways (Indian NBC fire tender standard) increases severe structural demolitions by **$6.8\times$** compared to $4.0\,\text{m}$ corridors, without increasing 45 m emergency hose reach (which reaches $100\%$ saturation at $4.0\,\text{m}$).
 
 ---
 
 ## VI. Limitations & Threats to Validity
-* **Turning-Radius Edge Cases:** In the Tandale case study, 1 of 17 bends ($5.9\%$) remains below the $5.5\,\text{m}$ turning radius threshold after elastic-band smoothing, requiring either localized corner widening or speed/vehicle-class restriction.
+* **Turning-Radius Edge Cases:** In the 64-building synthetic Tandale demonstration, 1 of 17 bends ($5.9\%$) remains below the $5.5\,\text{m}$ turning radius threshold after elastic-band smoothing, requiring either localized corner widening or speed/vehicle-class restriction.
 * **Combinatorial Scaling on Large Blocks:** While blocks up to ~250 dwellings solve to proven optimality in seconds to minutes, dense high-depth blocks ($k_{\max} \ge 8$, $>400$ dwellings) can still hit solver time limits with nonzero optimality gaps.
 * **Footprint & Entrance Data Quality:** Satellite-derived building polygons can merge adjacent structures (mitigated by Rule 3 in the eligibility gate), and unmapped building door locations limit entrance-level walkability verification to parcel-frontage proxies.
 
@@ -209,8 +209,8 @@ This paper resolves the long-standing physical and mathematical gaps in computat
 [1] UN-Habitat, *World Cities Report 2026: Enhancing the Value of Urban Life (2024 Baseline)*, United Nations Human Settlements Programme, Nairobi, 2026 (reporting 1.16 billion informal settlement residents).  
 [2] C. Brelsford, T. Martin, J. Hand, and L. M. A. Bettencourt, "Toward cities without slums: Topology and the spatial evolution of neighborhoods," *Science Advances*, vol. 4, no. 8, p. eaar4644, 2018.  
 [3] C. Brelsford, T. Martin, and L. M. A. Bettencourt, "Optimal reblocking as a practical tool for neighborhood development," *Environment and Planning B: Urban Analytics and City Science*, vol. 46, no. 2, pp. 303–321, 2019.  
-[4] S. Soman, C. Brelsford, and L. M. A. Bettencourt, "Universal access to basic services in informal settlements," *ISPRS International Journal of Geo-Information*, vol. 9, no. 11, p. 685, 2020.  
-[5] Y. Zheng, G. Su, J. Ding, D. Jin, and Y. Li, "Road Planning for Slums via Deep Reinforcement Learning," in *Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '23)*, 2023, pp. 3583–3594.  
+[4] S. Soman, A. Beukes, C. Nederhood, N. Marchio, and L. M. A. Bettencourt, "Worldwide Detection of Informal Settlements via Topological Analysis of Crowdsourced Digital Maps," *ISPRS International Journal of Geo-Information*, vol. 9, no. 11, p. 685, 2020. DOI: 10.3390/ijgi9110685.  
+[5] Y. Zheng, H. Su, J. Ding, D. Jin, and Y. Li, "Road Planning for Slums via Deep Reinforcement Learning," in *Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '23)*, 2023, pp. 5695–5706. DOI: 10.1145/3580305.3599901.  
 [6] Kenya Informal Settlements Improvement Project (KISIP), *Abbreviated Resettlement Action Plan for Maili Nne Settlement*, Ministry of Transport, Infrastructure, Housing and Urban Development, Nairobi, 2019.  
 [7] L. M. A. Bettencourt and N. Marchio, "Infrastructure deficits and informal settlements in sub-Saharan Africa," *Nature*, vol. 645, no. 8080, pp. 399–406, 2025. DOI: 10.1038/s41586-025-09465-2.  
 [8] M. Accorsi, A. Lodi, and D. Vigo, "Guidelines for the computational testing of machine learning methods for combinatorial optimization," *Operations Research Letters*, vol. 50, no. 5, pp. 621–626, 2022.  

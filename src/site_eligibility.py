@@ -14,7 +14,6 @@ import warnings
 import numpy as np
 import geopandas as gpd
 import shapely
-from shapely.geometry import Polygon, MultiPolygon
 
 
 def get_dominant_orientation(geom) -> float:

@@ -13,7 +13,7 @@ Universal street access is the primary objective of informal settlement upgradin
 
 We provide an end-to-end framework combining **Adaptive Void-Space Medial Axis Skeletonization** ($0.0\%$ roof cuts in void space), **Collision-Aware Elastic Band (EB) Corridor Smoothing** ($\tau = 1.022$), **Dynamic Vehicle Kinematics Audits** (Indian NBC 2016 Part 4, Cape Town By-law s.12, IFC 503), **3-Mode Flat-Cap Buffering**, and **Exact Group Steiner Optimization** (HiGHS MILP).
 
-Evaluated on surveyed ground-truth informal settlements (Dar es Salaam Tandale, 64 dwellings), our framework achieves **$94.1\%$ turning compliance**, **zero severe demolitions**, and merely **$1.0\,\text{m}^2$ total lost floor area**, proving exact mathematical optimality and physical drivability.
+Evaluated on the 64-building synthetic Tandale geometry demonstration (and separately across Bengaluru, Freetown, Dar es Salaam OSM blocks, and Mshini Wam Cape Town), our framework achieves **$94.1\%$ turning compliance**, **zero severe demolitions**, and **$1.0\,\text{m}^2$ lost footprint area** on the fixture while proving exact mathematical optimality on real blocks.
 
 ---
 
@@ -57,7 +57,7 @@ Evaluated on surveyed ground-truth informal settlements (Dar es Salaam Tandale, 
 * **Centroid Voronoi (Baseline):** $64.3\%$ roof cuts, $85.7\%$ 4 m carriageway collisions.
 * **Adaptive Medial Axis (Ours):** $0.0\%$ roof cuts in void space, mean clearance $w_{\text{gap}} = 7.06\,\text{m}$.
 
-### Benchmark B: Ground Truth Settlement (Dar es Salaam Tandale, 64 Dwellings)
+### Benchmark B: 64-Building Synthetic Tandale Fixture (`dar_tandale`)
 * **Turning Compliance ($R_k \ge 5.5\,\text{m}$):** **$94.1\%$** compliant bends ($16/17$).
 * **Tortuosity ($\tau$):** **$1.022$**.
 * **Dead-End Violations:** **0** violations ($0.0\,\text{m}$ non-compliant spurs).

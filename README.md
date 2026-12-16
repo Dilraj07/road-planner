@@ -38,14 +38,14 @@ When every home in an informal settlement is given municipal street access, how 
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Run unit and drivability test suites (< 4 seconds)
-python -m pytest -v tests/test_drivability.py tests/test_physical_feasibility.py
+# 2. Run unit and drivability test suites
+python3 -m pytest -v tests/test_drivability.py tests/test_physical_feasibility.py
 
-# 3. Export standardized GIS layers for a settlement
-python scripts/export_geometric_layers.py --site dar_tandale --vehicle mini_fire_tender
+# 3. Export standardized GIS layers for a synthetic geometry fixture
+python3 scripts/export_geometric_layers.py --site dar_tandale --vehicle mini_fire_tender
 
 # 4. Generate the master 4-panel drivability showcase visual
-python tools/reporting/generate_dilraj_showcase.py
+python3 tools/reporting/generate_dilraj_showcase.py
 ```
 
 ---

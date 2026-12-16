@@ -15,7 +15,7 @@
   * Implemented **3-Mode Directional Flat-Cap Buffering** and **4-Tier Architectural Severity Classification**.
   * Implemented **4-Rule Physical Feasibility Site Eligibility Gate** filtering out false-positive formal sites and isolating verified Hero Blocks.
 * **Empirical Validation:**
-  * Tested and verified on surveyed ground truth in **Tandale, Dar es Salaam** (64 informal dwellings): **$94.1\%$ turning compliance**, **zero severe demolitions**, **$1.0\,\text{m}^2$ total settlement floor area trimmed**.
+  * Verified geometric pipeline and GIS exporter on the **64-building synthetic Tandale geometry fixture** (`data/clean_sites/dar_tandale`): **$94.1\%$ turning compliance**, **zero severe demolitions**, **$1.0\,\text{m}^2$ total lost footprint area** (real OSM Tandale blocks evaluated separately in `results/hierarchical/dar_paper/`).
   * Unit test suite: **17 of 17 tests passing in $< 3.0\,\text{s}$** (`tests/test_drivability.py`).
 
 ---
@@ -68,5 +68,5 @@
 2. **Ayush Streamlit Simulator Integration:**
    * Connect Streamlit interactive app (`app_demo.py`) to load exported GeoPackages from `results/export_layers/`.
 3. **Manuscript Packaging:**
-   * Finalize IEEE / EPB manuscript draft in `docs/CONFERENCE_PAPER.md`.
+   * Finalize manuscript drafts in `docs/FIRST_AUTHOR_DRAFT.md`, `docs/MAP_LED_MANUSCRIPT.md`, and `docs/CONFERENCE_PAPER.md`.
    * Prepare Croissant dataset metadata and Zenodo DOI for public reproducibility release.

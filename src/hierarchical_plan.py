@@ -163,7 +163,7 @@ def link_mapped_streets(G, street_lines, max_connector_m: float):
         else:
             street_node = ("street_tie", node)
             H.add_node(street_node, pos=tuple(tie.coords[-1]))
-            H.add_edge(node, street_node, geometry=tie, length_m=tie.length, is_street_connector=True)
+            H.add_edge(node, street_node, geometry=tie, length_m=tie.length, weight=tie.length, is_street_connector=True)
             H.add_edge(ROAD, street_node, weight=0.0)
     return H
 

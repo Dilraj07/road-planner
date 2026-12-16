@@ -44,7 +44,7 @@ def add_shortcuts(initial, roots, edges, lengths, edge_hits, evaluate_plan, max_
             if max_evaluations is not None and evaluations >= max_evaluations:
                 break
             added_length = sum(lengths[i] for i in ids)
-            if added_length < min_added_length_m or added_length > remaining + 1e-8:
+            if (not prioritize_saving and added_length <= 0) or added_length < min_added_length_m or added_length > remaining + 1e-8:
                 continue
             if len(built_hits.union(*(edge_hits[i] for i in ids))) > hit_cap:
                 continue
