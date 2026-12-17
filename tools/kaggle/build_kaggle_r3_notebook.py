@@ -3,7 +3,7 @@
     python tools/kaggle/build_kaggle_r3_notebook.py
     python tools/kaggle/build_kaggle_r3_notebook.py --out test.ipynb --set LIMIT=4 --set TIME_BUDGET_HOURS=0.5
 
-Embeds src/, scripts/r3_slums.py, the unit tests and the BBMP slum polygons (OpenCity, public domain), so it
+Embeds src/, scripts/03_r3_slums.py, the unit tests and the BBMP slum polygons (OpenCity, public domain), so it
 needs nothing from this private repo. Footprints (VIDA, ODbL) and streets (OSM, ODbL) are downloaded city-wide
 once per session. Each configuration in RUNS (k target x buffer mode) runs on all cores, resumable across
 sessions. Rebuild after editing any embedded file.
@@ -16,11 +16,11 @@ import re
 from build_kaggle_notebook import code_cell, md_cell
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-EMBED = ["src/reblock_core.py", "src/data_loader.py", "src/exact_steiner.py", "scripts/r3_slums.py",
+EMBED = ["src/reblock_core.py", "src/data_loader.py", "src/exact_steiner.py", "scripts/03_r3_slums.py",
          "tests/test_core.py", "tests/test_exact.py", "data/raw/bengaluru/slum_boundaries.geojson"]
 
 INTRO = """# R3 on Kaggle: universal street access in all Bengaluru slums
-Runs `scripts/r3_slums.py` for every BBMP slum at widths 3, 3.7, 4, 6, 6.1 m and λ = 0, 1, 10, 100, for each
+Runs `scripts/03_r3_slums.py` for every BBMP slum at widths 3, 3.7, 4, 6, 6.1 m and λ = 0, 1, 10, 100, for each
 configuration in `RUNS` (access target k and road-buffer mode). Built by `tools/kaggle/build_kaggle_r3_notebook.py`.
 
 **Kaggle settings:** Accelerator **None (CPU)** · Internet **On** · keep **Private**.
@@ -120,7 +120,7 @@ for mode in sorted({m for _, _, m in RUNS}):
     out = f"/tmp/smoke_{mode}.csv"
     if os.path.exists(out):
         os.remove(out)
-    r = run_logged([sys.executable, "-u", "scripts/r3_slums.py", "--limit", "1", "--buffer-mode", mode, "--out", out],
+    r = run_logged([sys.executable, "-u", "scripts/03_r3_slums.py", "--limit", "1", "--buffer-mode", mode, "--out", out],
                    f"smoke_{mode}.txt", 3600)
     ok = r.returncode == 0 and os.path.exists(out)
     d = pd.read_csv(out) if ok else None
@@ -150,7 +150,7 @@ for tag, k, mode in RUNS:
     procs = []
     for i in range(WORKERS):
         log = open(os.path.join(WORK, "logs", f"{tag}_shard{i}.txt"), "a")
-        cmd = [sys.executable, "-u", "scripts/r3_slums.py", "--max-k", str(k), "--buffer-mode", mode,
+        cmd = [sys.executable, "-u", "scripts/03_r3_slums.py", "--max-k", str(k), "--buffer-mode", mode,
                "--shard", f"{i}/{WORKERS}", "--stop-file", stop_file, *LIMIT_ARGS,
                "--out", os.path.join(WORK, f"r3_{tag}_shard{i}.csv")]
         procs.append((subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=RB), log))

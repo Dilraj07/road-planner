@@ -4,7 +4,7 @@
 
 Block 0 of the Tandale clean site (860 buildings) ran out of memory ("bad allocation") in every civic mode on the
 laptop. This notebook embeds the solver code at the current commit (Kaggle caps the source at 1 MB, so the site's four
-GeoPackages travel as a private Kaggle dataset: notebooks/dar_tandale_site.zip, written by this script), then runs scripts/hierarchical_eval.py on that block alone with the laptop runs' settings
+GeoPackages travel as a private Kaggle dataset: notebooks/dar_tandale_site.zip, written by this script), then runs scripts/03_hierarchical_eval.py on that block alone with the laptop runs' settings
 (--graph medial --max-inaccessible 1000 --time-limit 1800) for --civic structures and none, one after the other.
 Output: dar_block0_<mode>.csv rows in the hier_blocks.csv format, with the commit column set to the embedded commit.
 """
@@ -15,7 +15,7 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EMBED = ["src/data_loader.py", "src/exact_steiner.py", "src/hierarchical_plan.py", "src/medial_graph.py",
-         "src/reblock_core.py", "scripts/hierarchical_eval.py", "scripts/fetch_clean_sites.py"]
+         "src/reblock_core.py", "scripts/03_hierarchical_eval.py", "scripts/01_fetch_clean_sites.py"]
 SITE = "data/clean_sites/dar_tandale"
 LAYERS = ["roads_drive.gpkg", "existing_alleys.gpkg", "buildings.gpkg", "civic_anchors.gpkg"]
 
@@ -64,9 +64,9 @@ print("ready; CPU cores", os.cpu_count()); os.system("free -g")
 
 CHECK = r"""# which block does shard 0/8 pick? It must be block 0 with ~860 buildings, as on the laptop.
 code = '''
-import sys; sys.argv = ["x"]
+import importlib, sys; sys.argv = ["x"]
 sys.path.insert(0, "/tmp/rb/src"); sys.path.insert(0, "/tmp/rb/scripts")
-import hierarchical_eval as he
+he = importlib.import_module("03_hierarchical_eval")
 s = he.load_clean_site("dar_tandale")
 t = he.site_targets("dar_tandale", s[0], s[1], 1000)
 print(t.to_string())
@@ -78,7 +78,7 @@ print(r.stdout[-3000:], r.stderr[-3000:])
 RUN = r"""import pandas as pd
 for mode in MODES:
     out = os.path.join(WORK, f"dar_block0_{mode}.csv")
-    cmd = [sys.executable, "-u", "scripts/hierarchical_eval.py", "--site", "dar_tandale", "--civic", mode,
+    cmd = [sys.executable, "-u", "scripts/03_hierarchical_eval.py", "--site", "dar_tandale", "--civic", mode,
            "--max-inaccessible", "1000", "--graph", "medial", "--time-limit", str(TIME_LIMIT),
            "--threads", str(THREADS), "--shard", "0/8", "--out", out]
     t = time.time()

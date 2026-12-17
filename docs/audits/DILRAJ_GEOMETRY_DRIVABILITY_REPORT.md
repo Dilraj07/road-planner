@@ -19,7 +19,7 @@ Prior literature on automated informal settlement reblocking (*Brelsford et al.,
 **The Geometric Failure:** In real-world settlements, building sizes are highly asymmetric. When a $120\text{ m}^2$ concrete home sits adjacent to a small $15\text{ m}^2$ shack, the centroid bisector sits equidistant between their geometric centers. Because the large building extends far from its center, the candidate road cuts directly through the roof of the large house—even when a wide, unobstructed $2\text{–}3\text{ m}$ open alley sits right beside them.
 
 ### 1.2 Quantitative Prior Art Benchmark
-Using our deterministic benchmark tool (`scripts/compare_geometry_v1_v2.py`), we evaluated Centroid Voronoi (V1) against our Adaptive Medial-Axis Void Graph (V2) on asymmetric building arrangements:
+Using our deterministic benchmark tool (`scripts/02_compare_geometry_v1_v2.py`), we evaluated Centroid Voronoi (V1) against our Adaptive Medial-Axis Void Graph (V2) on asymmetric building arrangements:
 
 | Metric | Centroid Voronoi (V1 - Prior Art) | Adaptive Medial-Axis (V2 - Dilraj) | Improvement |
 | :--- | :---: | :---: | :---: |
@@ -115,7 +115,7 @@ tests/test_drivability.py::test_extract_corridors_and_smooth_and_audit_plan PASS
 We executed our complete pipeline on the Ramani Huria community ground-truth dataset (`data/clean_sites/dar_tandale`):
 
 ```bash
-python scripts/export_geometric_layers.py --site dar_tandale --vehicle mini_fire_tender
+python scripts/04_export_geometric_layers.py --site dar_tandale --vehicle mini_fire_tender
 ```
 
 ### Results Summary:

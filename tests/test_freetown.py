@@ -1,3 +1,4 @@
+import importlib
 import pathlib
 import sys
 
@@ -8,7 +9,7 @@ from shapely.geometry import Polygon
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
-import r3_freetown as ft  # noqa: E402
+ft = importlib.import_module("03_r3_freetown")  # noqa: E402
 from reblock_core import ROAD, cut_off_terminals  # noqa: E402
 
 

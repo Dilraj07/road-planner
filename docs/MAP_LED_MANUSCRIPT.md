@@ -65,7 +65,7 @@ The figure generator records the source commit, hashes of the three input layers
 | `streets_drive_63aae7a1508f.parquet` | Cached drive network from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The local file identifies the exact geometry used through its hash. The source snapshot date remains unverified. |
 
 ```powershell
-.venv/Scripts/python.exe tools/reporting/compare_mapped_layouts.py --footprints data/raw/bengaluru/vida_candidates_imagery_check.geojson --boundaries data/raw/bengaluru/slum_candidates_imagery_check.geojson --streets data/cache/streets_drive_63aae7a1508f.parquet --out results/figures/mapped_layout_comparison
+.venv/Scripts/python.exe tools/reporting/03_compare_mapped_layouts.py --footprints data/raw/bengaluru/vida_candidates_imagery_check.geojson --boundaries data/raw/bengaluru/slum_candidates_imagery_check.geojson --streets data/cache/streets_drive_63aae7a1508f.parquet --out results/figures/mapped_layout_comparison
 ```
 
 ## References

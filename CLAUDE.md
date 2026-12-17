@@ -44,12 +44,12 @@ Targets: CUPUM 2027 (12 Feb 2027, confirmed), KDD 2027 Datasets & Benchmarks (~8
 src/              library: reblock_core.py (tessellate -> graph -> displacement -> Steiner front, k targets,
                   hit definitions, 45 m reach), data_loader.py (VIDA + OSM blocks in UTM, city caches),
                   exact_steiner.py (HiGHS group-Steiner MILP)
-scripts/          one runnable script per experiment: r1_windows.py (R1), r3_slums.py (R3 Bengaluru),
-                  slum_audit.py (data gate), run_area.py (any bbox), run_demo.py (synthetic demo)
+scripts/          one runnable script per experiment: 03_r1_windows.py (R1), 03_r3_slums.py (R3 Bengaluru),
+                  01_slum_audit.py (data gate), 03_run_area.py (any bbox), 03_run_demo.py (synthetic demo)
 tools/drl/        DRL baseline: setup/train .ps1 (Windows laptop), drl_export_plan.py, env_probe.py,
                   smoke.yaml, make_drl_summary.py
 tools/kaggle/     notebook builders (rebuild after editing the patch, tools/drl/ or the R1 code), kaggle_check.sh
-tools/reporting/  make_progress_report.py (PDF), make_r3_preview.py + template (shareable R3 page)
+tools/reporting/  05_make_progress_report.py (PDF), 05_make_r3_preview.py + template (shareable R3 page)
 notebooks/        generated Kaggle notebooks: kaggle_drl_train.ipynb, kaggle_r1_exact.ipynb, kaggle_r3.ipynb (R3)
 patches/          tsinghua_fixes.patch (4 crash fixes + opt-in speedup; docs/TSINGHUA_SETUP.md)
 results/          r1/, r3/ metric CSVs (committed); drl/ runs (git-ignored, Tsinghua data)
@@ -61,16 +61,16 @@ docs/  research/  plan, claims, data, compute, Kaggle guides; research notes + r
 ```bash
 pip install -r requirements.txt
 python -m pytest -q tests
-python scripts/run_demo.py --buildings 500 --width 4
-python scripts/r3_slums.py                 # resumable; appends to results/r3/bengaluru_r3_blocks.csv
-python tools/reporting/make_progress_report.py
+python scripts/03_run_demo.py --buildings 500 --width 4
+python scripts/03_r3_slums.py                 # resumable; appends to results/r3/bengaluru_r3_blocks.csv
+python tools/reporting/05_make_progress_report.py
 ```
 
 ## Progress on the code plan
 1. Real-data loader — done 4 Oct (`src/data_loader.py`); terminals = buildings deeper than the k target.
 2. Distinct-building penalty — done (`plan_distinct`); still open: offset-buffer sensitivity.
 3. 45 m emergency-reach metric — done (`emergency_reach_share`).
-4. R1 adapter on the Tsinghua windows — done (`scripts/r1_windows.py`, scored with their MyGraph code).
+4. R1 adapter on the Tsinghua windows — done (`scripts/03_r1_windows.py`, scored with their MyGraph code).
 5. Exact Steiner — done (`src/exact_steiner.py`, HiGHS, bidirected flow since 7 Oct): R1 shortest networks proven
    optimal on all four windows in minutes; fewest-structures status/gap per row in `results/r1/r1_windows.csv`.
 Open decisions: "hit" definition (any / >= 10% / >= 50%), Bengaluru data gate (imagery check), households metric,

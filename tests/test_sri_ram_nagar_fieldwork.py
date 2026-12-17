@@ -1,3 +1,4 @@
+import importlib
 from pathlib import Path
 import sys
 
@@ -7,8 +8,8 @@ import pytest
 from shapely.geometry import LineString, Point, box
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "reporting"))
-import sri_ram_nagar_fieldwork as fieldwork  # noqa: E402
-from run_sri_ram_nagar_pilot import externally_connected_streets  # noqa: E402
+fieldwork = importlib.import_module("05_sri_ram_nagar_fieldwork")  # noqa: E402
+externally_connected_streets = importlib.import_module("03_run_sri_ram_nagar_pilot").externally_connected_streets  # noqa: E402
 
 
 def test_field_package_round_trip_filters_pending_and_narrow_streets(tmp_path, monkeypatch):

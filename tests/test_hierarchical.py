@@ -515,9 +515,11 @@ def test_solver_reports_unserved_and_row_polygons():
 
 
 def test_civic_impacts_counts_culverts_taps_and_toilets():
+    import importlib
     import geopandas as gpd
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-    from hierarchical_eval import civic_impacts, select_civic
+    _he = importlib.import_module("03_hierarchical_eval")
+    civic_impacts, select_civic = _he.civic_impacts, _he.select_civic
 
     civic = gpd.GeoDataFrame({
         "amenity": [None, None, "drinking_water", "toilets", "school", "drinking_water"],

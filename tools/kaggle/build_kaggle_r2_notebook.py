@@ -3,7 +3,7 @@
     python tools/kaggle/build_kaggle_r2_notebook.py
     python tools/kaggle/build_kaggle_r2_notebook.py --out test.ipynb
 
-Embeds src/, scripts/r2_exact_fronts.py, unit tests, BBMP slum boundaries, and the
+Embeds src/, scripts/03_r2_exact_fronts.py, unit tests, BBMP slum boundaries, and the
 stratified 198-block candidate sample. Bengaluru footprints and streets are downloaded
 city-wide once in the setup step. Runs 4 parallel workers across all 4 CPU cores.
 """
@@ -19,7 +19,7 @@ EMBED = [
     "src/reblock_core.py",
     "src/data_loader.py",
     "src/exact_steiner.py",
-    "scripts/r2_exact_fronts.py",
+    "scripts/03_r2_exact_fronts.py",
     "tests/test_core.py",
     "tests/test_exact.py",
     "data/raw/bengaluru/slum_boundaries.geojson",
@@ -27,7 +27,7 @@ EMBED = [
 ]
 
 INTRO = """# R2 on Kaggle: exact bi-objective Pareto fronts via epsilon-constraint MILP
-Runs `scripts/r2_exact_fronts.py` on a stratified sample of representative Bengaluru slum blocks.
+Runs `scripts/03_r2_exact_fronts.py` on a stratified sample of representative Bengaluru slum blocks.
 Proves the true integer-exact Pareto frontier between new road length and building displacement,
 and measures the exact optimality gap of the fast heuristic λ-sweep. Built by
 `tools/kaggle/build_kaggle_r2_notebook.py`.
@@ -136,7 +136,7 @@ else:
     procs = []
     for i in range(WORKERS):
         log = open(os.path.join(WORK, "logs", f"r2_shard{i}.txt"), "a")
-        cmd = [sys.executable, "-u", "scripts/r2_exact_fronts.py",
+        cmd = [sys.executable, "-u", "scripts/03_r2_exact_fronts.py",
                "--shard", f"{i}/{WORKERS}", "--stop-file", stop_file,
                "--width", str(WIDTH), "--buffer-mode", BUFFER_MODE,
                "--time-limit", str(TIME_LIMIT_PER_MIP),

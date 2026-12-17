@@ -1,4 +1,5 @@
 """Unit tests for imagery check comparison tool (Publication Plan R3-c / Week 6 Data Gate)."""
+import importlib
 import pathlib
 import sys
 import tempfile
@@ -9,7 +10,7 @@ from shapely.geometry import Point, Polygon, box
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import compare_imagery_check as cic  # noqa: E402
+cic = importlib.import_module("01_compare_imagery_check")  # noqa: E402
 
 
 def test_load_traced_file_geojson(tmp_path):
@@ -71,7 +72,7 @@ def test_merged_roof_detection(tmp_path, monkeypatch):
     monkeypatch.setattr(cic, "OUT_CSV", out_csv)
 
     # Run main with test args
-    test_args = ["compare_imagery_check.py", "--traced", str(traced_path),
+    test_args = ["01_compare_imagery_check.py", "--traced", str(traced_path),
                  "--slum", "TEST_SLUM", "--out", str(out_csv)]
     monkeypatch.setattr(sys, "argv", test_args)
 

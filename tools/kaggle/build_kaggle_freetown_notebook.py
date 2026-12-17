@@ -13,7 +13,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-EMBED = ["src/reblock_core.py", "src/data_loader.py", "src/exact_steiner.py", "scripts/r3_freetown.py",
+EMBED = ["src/reblock_core.py", "src/data_loader.py", "src/exact_steiner.py", "scripts/03_r3_freetown.py",
          "tests/test_core.py", "tests/test_exact.py", "tests/test_freetown.py"]
 
 INTRO = """# R3 on Kaggle: Universal street access in Freetown, Sierra Leone
@@ -99,7 +99,7 @@ else:
 """
 
 SMOKE_CELL = r"""import pandas as pd
-r = run_logged([sys.executable, "-u", "scripts/r3_freetown.py", "--limit-blocks", "3",
+r = run_logged([sys.executable, "-u", "scripts/03_r3_freetown.py", "--limit-blocks", "3",
                 "--out", os.path.join(WORK, "smoke_freetown.csv")], "smoke_freetown.txt", 3600)
 print(r.stdout[-1500:])
 if r.returncode != 0:
@@ -146,7 +146,7 @@ for run_name, max_k, buf_mode in RUNS:
     procs = []
     for w in range(WORKERS):
         log = open(os.path.join(WORK, "logs", f"{run_name}_shard{w}.txt"), "a", buffering=1)
-        cmd = [sys.executable, "-u", f"{RB}/scripts/r3_freetown.py", "--max-k", str(max_k), "--buffer-mode", buf_mode,
+        cmd = [sys.executable, "-u", f"{RB}/scripts/03_r3_freetown.py", "--max-k", str(max_k), "--buffer-mode", buf_mode,
                "--shard", f"{w}/{WORKERS}", "--stop-file", stop_file,
                "--out", os.path.join(WORK, f"{run_name}_shard{w}.csv")]
         procs.append((subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=RB), log))
@@ -180,7 +180,7 @@ for run_name, max_k, buf_mode in RUNS:
     if not ids:
         print(f"{run_name}: no unconnected blocks"); continue
     out = os.path.join(WORK, f"{run_name}_connect_shard0.csv")
-    r = run_logged([sys.executable, "-u", f"{RB}/scripts/r3_freetown.py", "--max-k", str(max_k), "--buffer-mode", buf_mode,
+    r = run_logged([sys.executable, "-u", f"{RB}/scripts/03_r3_freetown.py", "--max-k", str(max_k), "--buffer-mode", buf_mode,
                     "--connect-cut-off", "--only-blocks", ",".join(map(str, ids)), "--out", out],
                    f"{run_name}_connect.txt", 7200)
     print(run_name, "connector pass for blocks", ids, "-> exit", r.returncode)

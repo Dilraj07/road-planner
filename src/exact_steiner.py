@@ -690,7 +690,7 @@ def block_v2_inputs(G, buildings, width: float, *, root="ROAD", civic=None, buff
     Dilraj's medial-axis graph: edge 'geometry' polylines and 'length_m' are used when present, see edge_line /
     edge_length) whose street-front vertices link to `root` by zero-length edges.
 
-    Edge order follows scripts/r2_exact_fronts.py: non-root edges first, then the root links.
+    Edge order follows scripts/03_r2_exact_fronts.py: non-root edges first, then the root links.
       edge_overlaps: given (Dilraj's flat-cap module, {k: [(b, alpha)]} over the non-root edges) or computed
                      here: flat-cap right-of-way of `width` m, centred or, with buffer_mode="best", the centred /
                      left / right buffer that touches the fewest buildings (reblock_core's rule).

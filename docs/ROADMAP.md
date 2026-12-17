@@ -56,7 +56,7 @@
 | **Solver Handoff Payload** | ✅ Done | Complete handoff dictionary with tangents, clearance, discount flags, bridge costs, and frontage terminals. | `prepare_solver_inputs()` |
 | **4-Rule Site Eligibility Gate** | ✅ Done | Evaluated across 509 BBMP slums; isolates 21 Hero Blocks in Bengaluru; filters unneeded sites. | `src/site_eligibility.py` |
 | **Ground-Truth Datasets** | ✅ Done | Dar es Salaam (Tandale), Nairobi (Kibera), Cape Town, Bengaluru (Priyanka Nagar, Vinobha Nagar). | `data/clean_sites/` |
-| **Standardized GIS Exporter** | ✅ Done | Exports 4 standardized GeoPackages (`candidate_medial_graph.gpkg`, `smoothed_carriageways.gpkg`, etc.). | `scripts/export_geometric_layers.py` |
+| **Standardized GIS Exporter** | ✅ Done | Exports 4 standardized GeoPackages (`candidate_medial_graph.gpkg`, `smoothed_carriageways.gpkg`, etc.). | `scripts/04_export_geometric_layers.py` |
 | **Master Presentation Visual** | ✅ Done | High-definition 4-panel visual ($2400 \times 1600$, 300 DPI). | `results/figures/dilraj_geometry_showcase.png` |
 
 ---

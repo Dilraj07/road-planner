@@ -1,4 +1,5 @@
 """Bookkeeping in the R3 analysis scripts: duplicate rows, slum-type spellings, unconnected blocks, coverage."""
+import importlib
 import pathlib
 import sys
 
@@ -8,8 +9,8 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import analyze_freetown as af  # noqa: E402
-import analyze_r3 as ar  # noqa: E402
+af = importlib.import_module("04_analyze_freetown")  # noqa: E402
+ar = importlib.import_module("04_analyze_r3")  # noqa: E402
 
 
 def _rows(code, name, block, stype="Notified", connected=True, lams=(0.0, 10.0)):
@@ -100,7 +101,7 @@ def test_r2_exact_fronts_bookkeeping_counts():
 
 def test_duplicate_and_missing_block_ids_bookkeeping(tmp_path):
     """Duplicate and missing block_ids are handled deterministically without silent corruption."""
-    import hierarchical_eval as he
+    he = importlib.import_module("03_hierarchical_eval")
 
     # 1. R3 clean() with duplicate block_id and missing block_id
     rows = _rows(1.0, "SLUM_A", 10) + _rows(1.0, "SLUM_A", 10) + [
@@ -114,7 +115,7 @@ def test_duplicate_and_missing_block_ids_bookkeeping(tmp_path):
     assert checks["blocks_solved"] == 1
     assert len(solved) == 2
 
-    # 2. hierarchical_eval.load_rows() keeps solved & longest time_limit_s over failed/shorter retries
+    # 2. 03_hierarchical_eval.load_rows() keeps solved & longest time_limit_s over failed/shorter retries
     h1 = pd.DataFrame([
         dict(slum_name="S1", slum_code="1", block_id=5.0, status="FEASIBLE", flat_status="Time limit reached", time_limit_s=60.0),
         dict(slum_name="S2", slum_code="2", block_id=np.nan, status=np.nan, flat_status=np.nan, time_limit_s=60.0),
@@ -240,7 +241,7 @@ def test_metric_output_schema_and_non_negative_area_loss():
 def test_hierarchical_result_consistency():
     """Verify eligible_medial hierarchical CSVs match summary.json and physical invariants."""
     import json
-    import hierarchical_eval as he
+    he = importlib.import_module("03_hierarchical_eval")
 
     summary_path = ROOT / "results" / "hierarchical" / "eligible_medial" / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8"))

@@ -3,7 +3,7 @@
     python tools/kaggle/build_kaggle_r1_notebook.py
     python tools/kaggle/build_kaggle_r1_notebook.py --out test.ipynb --set HOURS_PER_SOLVE=0.02 --set WORK='"/tmp/w"'
 
-Embeds src/exact_steiner.py, src/reblock_core.py and scripts/r1_windows.py (no private repo access needed);
+Embeds src/exact_steiner.py, src/reblock_core.py and scripts/03_r1_windows.py (no private repo access needed);
 clones the public Tsinghua repo for the window data. Rebuild after editing any of them.
 """
 import argparse
@@ -15,7 +15,7 @@ from build_kaggle_notebook import code_cell, md_cell
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 EMBED = {"src/exact_steiner.py": "src/exact_steiner.py", "src/reblock_core.py": "src/reblock_core.py",
-         "scripts/r1_windows.py": "scripts/r1_windows.py"}
+         "scripts/03_r1_windows.py": "scripts/03_r1_windows.py"}
 
 INTRO = """# R1 exact Steiner solves on Kaggle (CapeTown2, india)
 Runs the hard group-Steiner MILPs for R1 with hours instead of minutes, so the paper can report proven optima
@@ -58,7 +58,7 @@ if missing:
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *missing], check=True)
 print("ready; installed:", missing or "nothing", "| cores:", os.cpu_count())"""
 
-SMOKE = r"""r = subprocess.run([sys.executable, f"{RB}/scripts/r1_windows.py", "--windows", "CapeTown1", "--methods", "length", "min_hit",
+SMOKE = r"""r = subprocess.run([sys.executable, f"{RB}/scripts/03_r1_windows.py", "--windows", "CapeTown1", "--methods", "length", "min_hit",
                     "--widths", str(WIDTH), "--time-limit", "120", "--out", "/tmp/smoke.csv"],
                    capture_output=True, text=True, timeout=1200)
 open(os.path.join(WORK, "logs", "smoke.txt"), "w").write(r.stdout + r.stderr)
@@ -76,7 +76,7 @@ procs = []
 for window, methods in jobs:
     tag = f"{window}_{'_'.join(methods)}"
     log = open(os.path.join(WORK, "logs", f"{tag}.txt"), "w")
-    cmd = [sys.executable, "-u", f"{RB}/scripts/r1_windows.py", "--windows", window, "--methods", *methods,
+    cmd = [sys.executable, "-u", f"{RB}/scripts/03_r1_windows.py", "--windows", window, "--methods", *methods,
            "--widths", "3", "4", "6", "--time-limit", str(limit_s), "--threads", "1",
            "--out", os.path.join(WORK, f"r1_{tag}.csv")]
     procs.append((tag, subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log))

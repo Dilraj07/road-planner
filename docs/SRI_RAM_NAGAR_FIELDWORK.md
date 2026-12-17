@@ -24,10 +24,10 @@ Use `review_status` values `pending`, `accepted`, or `blocked`. Fill `observed_d
 
 ```powershell
 $survey = 'reports/sri_ram_nagar_fieldwork/sri_ram_nagar.gpkg'
-python tools/reporting/run_sri_ram_nagar_pilot.py --field-survey $survey --check-survey --vehicle-profile mini_fire_tender
-python tools/reporting/run_sri_ram_nagar_pilot.py --field-survey $survey --vehicle-profile mini_fire_tender --out reports/sri_ram_nagar_survey_run
+python tools/reporting/03_run_sri_ram_nagar_pilot.py --field-survey $survey --check-survey --vehicle-profile mini_fire_tender
+python tools/reporting/03_run_sri_ram_nagar_pilot.py --field-survey $survey --vehicle-profile mini_fire_tender --out reports/sri_ram_nagar_survey_run
 ```
 
 Replace the illustrative profile once the service vehicle is agreed. The check reports which street segments meet the chosen envelope width and how much of that network connects to an accepted street outside the study boundary. The rerun uses that connected network as its starting point and matched, accepted approaches as walking targets. Buildings without entrance evidence remain unknown. If the permitted works layer has no accepted geometry, the output lacks a surveyed land envelope. Review grades, surfaces, legal passage, drainage and actual vehicle movements before advancing any alignment.
 
-To regenerate a clean package for another reviewer, use `python tools/reporting/sri_ram_nagar_fieldwork.py --out <new-file.gpkg>`. Keep the edited package as the record of the field visit.
+To regenerate a clean package for another reviewer, use `python tools/reporting/05_sri_ram_nagar_fieldwork.py --out <new-file.gpkg>`. Keep the edited package as the record of the field visit.
